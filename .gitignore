@@ -131,3 +131,8 @@ stow/kitty/.config/kitty/theme.local.conf
 *.img
 .OVMF*
 arch-vmtest/
+
+# Installer-dropped tools in stow/contour/.local/bin (~/.local/bin folds here).
+# Keep the tracked contour wrapper; ignore everything else (binaries + host symlinks).
+stow/contour/.local/bin/*
+!stow/contour/.local/bin/contour
