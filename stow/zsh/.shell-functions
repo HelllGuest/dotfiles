@@ -422,7 +422,7 @@ _rice_starship() {
     local st pal src="${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
     st=$(_rice_state)
     if pal=$(_rice_get starship) && [[ -f $src ]] && mkdir -p "$st" \
-        && sed "s/^palette = .*/palette = '${pal}'/" "$src" >"$st/starship.toml"; then
+        && sed "s/^palette = .*/palette = '${pal}'/" "$src" >|"$st/starship.toml"; then
         export STARSHIP_CONFIG="$st/starship.toml"
     elif [[ ${STARSHIP_CONFIG:-} == "$st/starship.toml" ]]; then
         unset STARSHIP_CONFIG
@@ -466,7 +466,7 @@ _rice_contour() {
     scheme=$(_rice_get contour) || { rm -f -- "$dst"; return 0; }
     [[ -f $src ]] || return 0
     mkdir -p "$st" || return 1
-    sed -E "s/^([[:space:]]*)colors:[[:space:]].*/\\1colors: ${scheme}/" "$src" >"$dst"
+    sed -E "s/^([[:space:]]*)colors:[[:space:]].*/\\1colors: ${scheme}/" "$src" >|"$dst"
 }
 _rice_contour
 # Contour CLI: stowed ~/.local/bin/contour (passthrough for help/version; desktop uses it).
@@ -515,7 +515,7 @@ btop() {
     local t st src="${XDG_CONFIG_HOME:-$HOME/.config}/btop"
     st=$(_rice_state)
     if ! _rice_has_config_flag "$@" && t=$(_rice_get btop) && [[ -f $src/btop.conf ]] && mkdir -p "$st" \
-        && sed "s/^color_theme = .*/color_theme = \"${t}\"/" "$src/btop.conf" >"$st/btop.conf"; then
+        && sed "s/^color_theme = .*/color_theme = \"${t}\"/" "$src/btop.conf" >|"$st/btop.conf"; then
         command btop -c "$st/btop.conf" --themes-dir "$src/themes" "$@"
     else
         command btop "$@"
@@ -532,7 +532,7 @@ htop() {
     fi
     pal=$(_rice_get starship) || pal=gruvbox_dark
     [[ $pal == secops ]] && scheme=7
-    if mkdir -p "$st" && sed "s/^color_scheme=.*/color_scheme=${scheme}/" "$src" >"$st/htoprc"; then
+    if mkdir -p "$st" && sed "s/^color_scheme=.*/color_scheme=${scheme}/" "$src" >|"$st/htoprc"; then
         HTOPRC="$st/htoprc" command htop "$@"
     else
         command htop "$@"
@@ -563,7 +563,7 @@ ff-preset() {
     esac
     [[ -f "$dir/$name.jsonc" ]] || { echo "ff-preset: unknown preset '$name' (run 'ff-preset' to list)" >&2; return 1; }
     if [[ $action == use ]]; then
-        mkdir -p "$st" && printf '%s\n' "$name" >"$st/fastfetch" || return 1
+        mkdir -p "$st" && printf '%s\n' "$name" >|"$st/fastfetch" || return 1
         echo "✓ fastfetch default (local) → $name"
         _has fastfetch && fastfetch --config "$dir/$name.jsonc"
         return 0
@@ -657,13 +657,13 @@ rice-theme() {
     mkdir -p "$st" || return 1
     local updated=() rc=0
     if [[ -f $cfg/fastfetch/$name.jsonc ]]; then
-        printf '%s\n' "$name" >"$st/fastfetch" && updated+=(fastfetch) || rc=1
+        printf '%s\n' "$name" >|"$st/fastfetch" && updated+=(fastfetch) || rc=1
     fi
     if [[ -f $cfg/btop/btop.conf && -f $cfg/btop/themes/$bt.theme ]]; then
-        printf '%s\n' "$bt" >"$st/btop" && updated+=(btop) || rc=1
+        printf '%s\n' "$bt" >|"$st/btop" && updated+=(btop) || rc=1
     fi
     if [[ -f $cfg/starship.toml ]]; then
-        if printf '%s\n' "$sp" >"$st/starship" && _rice_starship; then
+        if printf '%s\n' "$sp" >|"$st/starship" && _rice_starship; then
             updated+=(starship)
         else
             rc=1
@@ -681,14 +681,14 @@ rice-theme() {
         ln -sfn "themes/$name.conf" "$cfg/kitty/theme.local.conf" && updated+=(kitty) || rc=1
     fi
     if [[ -f $cfg/nvim/colors/${nv}.lua || -f $cfg/nvim/colors/${nv}.vim ]]; then
-        printf '%s\n' "$nv" >"$st/nvim" && updated+=(nvim) || rc=1
+        printf '%s\n' "$nv" >|"$st/nvim" && updated+=(nvim) || rc=1
     fi
     if [[ -f $cfg/contour/contour.yml ]]; then
         if [[ $cs == gruvbox-dark ]]; then
             rm -f -- "$st/contour" "$st/contour.yml"
             updated+=(contour)
         else
-            printf '%s\n' "$cs" >"$st/contour" && _rice_contour && updated+=(contour) || rc=1
+            printf '%s\n' "$cs" >|"$st/contour" && _rice_contour && updated+=(contour) || rc=1
         fi
     fi
     _rice_gnome "$name" && updated+=(gnome)
