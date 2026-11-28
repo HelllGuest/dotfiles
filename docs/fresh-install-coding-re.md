@@ -35,7 +35,7 @@ Installed by `./install.sh`:
 | Mobile | Flatpak Android Studio (`as`), `ANDROID_HOME` in `.shell-exports` |
 | AI stack | `sync-agent-skills`, Headroom (`hr-*`), optional RTK (`install-rtk.sh`), OpenCode, Kimi, Caveman, Ponytail, Obscura, Continue FIM → Ollama (P15) |
 | Containers | Rootless Podman primary (`DOCKER_HOST` wired automatically; setup & Docker escape hatch in [README — Containers](../README.md#containers-podman-first)) |
-| Labs | `lab-triage`, `lab-re`, `lab-android`, `lab-web`, `lab-detonate`, `lab-mcp` (`firewalld-lab-zones.sh` then `labs-setup.sh`) |
+| Labs | `lab-triage`, `lab-re`, `lab-android`, `lab-web`, `lab-detonate`, `lab-mcp` (`firewalld-lab-zones.sh` then `labs-setup.sh`; wrappers fail with `/srv/lab/samples missing` until setup runs) |
 
 Sanity check: `bash ~/dotfiles/scripts/check.sh --all`, `fnm current`, `podman info` (`Rootless: true`).
 

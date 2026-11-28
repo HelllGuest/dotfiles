@@ -262,7 +262,7 @@ sudo firewall-cmd --permanent --zone=lab-malware --list-all
 # target: DROP; masquerade: no; interfaces: virbr-malware; sources: 192.168.200.0/24
 ```
 
-`virbr-malware` sets `zone="lab-malware"` and `<dns enable="no"/>` (DHCP only, advertises `192.168.200.1` for INetSim; override bind IP with `LAB_CAPTURE_BIND`; Alpine detonation guest password defaults to `DETONATE_LINUX_PASS=detonate`; no ICMP). Lab wrappers (`lab-triage`, `lab-re`, `lab-android`, `lab-web`, `lab-detonate`, `lab-mcp`) refuse mounting `$HOME`, dotfiles, `/srv/lab/samples`, system paths, or socket dirs as `/work` and fall back to `/srv/lab/out` — `cd` into a project dir first. Full RE & disposable Kali guide: [docs/fresh-install-coding-re.md](docs/fresh-install-coding-re.md).
+`virbr-malware` sets `zone="lab-malware"` and `<dns enable="no"/>` (DHCP only, advertises `192.168.200.1` for INetSim; override bind IP with `LAB_CAPTURE_BIND`; Alpine detonation guest password defaults to `DETONATE_LINUX_PASS=detonate`; no ICMP). Lab wrappers (`lab-triage`, `lab-re`, `lab-android`, `lab-web`, `lab-detonate`, `lab-mcp`) refuse mounting `$HOME`, dotfiles, `/srv/lab/samples`, system paths, or socket dirs as `/work` and fall back to `/srv/lab/out` — `cd` into a project dir first. Run `bash labs/scripts/labs-setup.sh` once before the wrappers: it creates `/srv/lab/{samples,out}` and the Podman images. Until then `lab-*` exits with `/srv/lab/samples missing` (or a missing `localhost/lab-*:latest`); the first `lab-android` start also seeds the Flutter/SDK volumes over the network. Full RE & disposable Kali guide: [docs/fresh-install-coding-re.md](docs/fresh-install-coding-re.md).
 
 #### How to: Stage B on a Stage A qcow2
 
@@ -293,6 +293,7 @@ bash provision/scripts/vm-stageb-run.sh
 | `check.sh`: Chrome/Brave policies ✗ | `/etc` policy files missing or stale | `bash security/scripts/browser-hardening.sh` |
 | `virbr-malware` under `libvirt` / `INVALID_ZONE` | Lab zones not configured before `labs-setup.sh` | `bash security/scripts/firewalld-lab-zones.sh` |
 | `lab: refusing to mount /home/… as /work` | Expected safety guardrail (`labs/lib/lab-workdir.sh`) | `cd ~/path/to/project` before running `lab-*` |
+| `lab-*`: `/srv/lab/samples missing` or `localhost/lab-*:latest` not found | Lab host dirs/images never built on this host | `bash labs/scripts/labs-setup.sh` (sudo, multi-GB builds) |
 | Ghostty needs 2 clicks from app grid | systemd notify unit race | `stow -R -d stow -t ~ ghostty && systemctl --user daemon-reload` |
 | `headroom doctor`: Base URL unset | Shell never sourced rc | `source ~/.zshrc`, open a new terminal, or export `ANTHROPIC_BASE_URL=http://127.0.0.1:8787` / `OPENAI_BASE_URL=http://127.0.0.1:8787/v1` |
 | Headroom proxy down after reboot | Persistent user unit not enabled or no linger | `systemctl --user enable --now hr-proxy.service && loginctl enable-linger "$USER"` |
