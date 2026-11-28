@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- docs(labs): document the one-time `labs-setup.sh` prerequisite and the `/srv/lab/samples missing` / missing-image troubleshooting path for `lab-*` (README, docs/fresh-install-coding-re.md).
 - fix(aur,vm): skip `paru --sudoloop` in `provision/scripts/install-aur.sh` when `sudo -n true` works without `sudo -n -v` (`verifypw=all`), and set `(ALL:ALL)` + `Defaults:$GUEST_NAME verifypw = any` in `provision/scripts/vm-stageb-guest.sh`; verified full clean Stage A + Stage B VM rehearsal (`PASS_HEADLESS`, all 7 AUR + 27 Flatpak + pacman + config checks).
 - feat(install,ui): add Back/Previous navigation across Stage B menus (`install.sh`, `configure.sh`, `theme-packs.sh`) and Stage A wizard steps (including intra-step sub-prompt rewind, empty-history Back safety, `04-hardware.sh` re-entry, and dynamic Review Back/Jump filtering); enable `whiptail --fullbuttons` with adjusted list/message heights and fix 8-color-safe dark + cyan focus palette in `provision/lib/ui-menu.sh` and inactive button contrast in `stage-a/lib/11-ui-theme.sh`; expanded unit, wizard-loop, palette, and 80×24 PTY tests.
 - fix(theme): align all 12 GNOME theme packs in `desktop/scripts/theme-packs.sh` with upstream install/uninstall flags and dependencies (`rice-setup.sh` + isolated git hook config in `tests/theme-packs.test.sh`).
