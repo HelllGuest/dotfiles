@@ -699,7 +699,7 @@ gnome-text-editor \
 gnome-system-monitor \
 gnome-calculator \
 loupe \
-evince \
+papers \
 gnome-disk-utility \
 xdg-user-dirs-gtk \
 xdg-desktop-portal \
@@ -710,9 +710,17 @@ fwupd \
 bolt \
 pipewire \
 pipewire-pulse \
+pipewire-alsa \
+gst-plugin-pipewire \
 wireplumber \
 rtkit \
 evolution-data-server \
+malcontent \
+gvfs-mtp \
+gvfs-gphoto2 \
+gvfs-smb \
+gvfs-dnssd \
+gst-thumbnailers \
 earlyoom \
 power-profiles-daemon \
 sof-firmware \

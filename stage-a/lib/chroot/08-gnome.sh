@@ -16,10 +16,12 @@ if yn_on "$DESKTOP"; then
   _gnome_pkgs=(
     gnome-shell gnome-session gdm gnome-control-center gnome-keyring
     gnome-backgrounds nautilus gnome-console gnome-text-editor
-    gnome-system-monitor gnome-calculator loupe evince gnome-disk-utility
+    gnome-system-monitor gnome-calculator loupe papers gnome-disk-utility
     xdg-user-dirs-gtk xdg-desktop-portal xdg-desktop-portal-gnome polkit
-    flatpak fwupd pipewire pipewire-pulse wireplumber earlyoom
+    flatpak fwupd pipewire pipewire-pulse pipewire-alsa gst-plugin-pipewire
+    wireplumber earlyoom
     rtkit evolution-data-server
+    malcontent gvfs-mtp gvfs-gphoto2 gvfs-smb gvfs-dnssd gst-thumbnailers
     sof-firmware alsa-ucm-conf
     gnome-software
   )

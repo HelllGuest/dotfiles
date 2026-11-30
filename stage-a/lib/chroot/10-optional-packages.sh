@@ -8,9 +8,12 @@ stage 78 92 "optional packages"
 # archdi print stack (optional)
 if yn_on "${INSTALL_CUPS}"; then
   say "installing CUPS printing stack"
-  if pkg_try "CUPS" cups cups-pdf ghostscript; then
+  _cups_pkgs=(cups cups-pdf ghostscript)
+  yn_on "$DESKTOP" && _cups_pkgs+=(system-config-printer)
+  if pkg_try "CUPS" "${_cups_pkgs[@]}"; then
     systemctl enable cups.service
   fi
+  unset -v _cups_pkgs
 fi
 
 # CLI tools

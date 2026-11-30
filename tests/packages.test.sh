@@ -11,6 +11,10 @@ for p in curlie gnome-shell-extension-vitals; do
   list pacman.txt | grep -qx "$p" || fail "pacman.txt must include $p (official extra)"
   ! list aur.txt | grep -qx "$p" || fail "aur.txt must not list $p (official extra)"
 done
+# GNOME runtime optional deps that break core Settings/Shell/Files/portal UX if omitted.
+for p in malcontent gst-plugin-pipewire pipewire-alsa gvfs-mtp system-config-printer gst-thumbnailers papers; do
+  list pacman.txt | grep -qx "$p" || fail "pacman.txt must include $p (GNOME runtime dep)"
+done
 dup="$(comm -12 <(list pacman.txt | sort -u) <(list aur.txt | sort -u))"
 [[ -z $dup ]] || fail "packages in both pacman.txt and aur.txt: $dup"
 
