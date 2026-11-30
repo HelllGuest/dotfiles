@@ -58,6 +58,24 @@ unzip
 libgda6
 # gnome-shell CalendarServer needs libecal/libedataserver
 evolution-data-server
+# GNOME runtime optional deps (missing these breaks core Settings/Shell/Files features):
+# malcontent: Settings -> Apps ("Unable to List Apps" without it) + gnome-software
+# gst-plugin-pipewire: gnome-shell built-in screen recording
+# pipewire-alsa: ALSA apps routed through PipeWire
+# gvfs-*: Android/MTP, PTP cameras, SMB shares, and Avahi/mDNS discovery in Nautilus
+# system-config-printer: Settings -> Printers driver lookup (scp-dbus-service)
+# gst-thumbnailers: video/audio thumbnails in Nautilus
+# papers: xdg-desktop-portal-gnome print previews (GNOME 51 document viewer)
+malcontent
+gst-plugin-pipewire
+pipewire-alsa
+gvfs-mtp
+gvfs-gphoto2
+gvfs-smb
+gvfs-dnssd
+system-config-printer
+gst-thumbnailers
+papers
 # Wi-Fi regulatory.db (dmesg -2 without this)
 wireless-regdb
 gping
