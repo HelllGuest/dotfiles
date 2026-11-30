@@ -143,6 +143,10 @@
 	auto     = false
 	strategy = incremental
 
+[maintenance "prefetch"]
+	# Avoid hourly background network fetches failing right after suspend wake
+	enabled  = false
+
 [credential]
 	helper = /usr/lib/git-core/git-credential-libsecret
 

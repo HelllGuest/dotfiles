@@ -51,6 +51,48 @@ if "51" not in sv:
 PY
 }
 
+# Patch Shell 51 JS API breaks in extensions whose upstream EGO zip lags 51.
+patch_shell_51_compat() {
+    local uuid="$1" ext_js="$EXT_ROOT/$1/extension.js"
+    [[ -f $ext_js ]] || return 0
+    python3 - "$uuid" "$ext_js" <<'PY'
+import re, sys
+
+uuid, path = sys.argv[1], sys.argv[2]
+with open(path, encoding="utf-8") as f:
+    src = f.read()
+orig = src
+
+if uuid == "custom-osd@neuromorph":
+    # Mutter 51 removed Meta.{get,add,remove}_clutter_debug_flags.
+    src = src.replace(
+        "const enabledFlags = Meta.get_clutter_debug_flags();",
+        "const enabledFlags = typeof Meta.get_clutter_debug_flags === 'function' ? Meta.get_clutter_debug_flags() : [];",
+    )
+    src = re.sub(
+        r"^([ \t]*)Meta\.(add|remove)_clutter_debug_flags\(([^;\n]+)\);",
+        r"\1if (typeof Meta.\2_clutter_debug_flags === 'function') Meta.\2_clutter_debug_flags(\3);",
+        src,
+        flags=re.MULTILINE,
+    )
+elif uuid == "restartto@tiagoporsch.github.io":
+    # GJS requires `new` when instantiating a Gio.DBusProxy.makeProxyWrapper class.
+    src = src.replace(
+        "this.proxy = Gio.DBusProxy.makeProxyWrapper(",
+        "this.proxy = new (Gio.DBusProxy.makeProxyWrapper(",
+    )
+    src = src.replace(
+        "        </node>`)(",
+        "        </node>`))(",
+    )
+
+if src != orig:
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(src)
+    print(f"  patched {uuid} extension.js for Shell 51")
+PY
+}
+
 install_ego_zip() {
     local uuid="$1" version_tag="$2" label="$3"
     local patch51="${4:-0}" expected_sha="${5:-}" url_override="${6:-}"
@@ -85,7 +127,10 @@ install_ego_zip() {
         glib-compile-schemas "$dir/schemas"
     fi
     rm -rf "$tmp"
-    [[ $patch51 == 1 ]] && patch_shell_51 "$uuid"
+    if [[ $patch51 == 1 ]]; then
+        patch_shell_51 "$uuid"
+        patch_shell_51_compat "$uuid"
+    fi
     return 0
 }
 

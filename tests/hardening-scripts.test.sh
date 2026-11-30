@@ -227,6 +227,59 @@ XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" DASH2DOCK_SHA256="$_good_sh
 grep -q '"51"' "$_fhome/gnome-shell/extensions/dash2dock-lite@icedman.github.com/metadata.json" \
   || fail "fetch-gnome-extensions.sh --only dash2dock must patch shell-version 51"
 
+# Behavioral: Shell 51 JS compat patches for custom-osd and restartto are applied and idempotent.
+mkdir -p "$T/osd_src" "$T/rt_src"
+printf '{"uuid":"custom-osd@neuromorph","shell-version":["48"]}\n' >"$T/osd_src/metadata.json"
+cat >"$T/osd_src/extension.js" <<'EOF'
+const enabledFlags = Meta.get_clutter_debug_flags();
+  Meta.add_clutter_debug_flags(null, Clutter.DrawDebugFlag.DISABLE_CLIPPED_REDRAWS, null);
+  Meta.remove_clutter_debug_flags(null, Clutter.DrawDebugFlag.DISABLE_CLIPPED_REDRAWS, null);
+EOF
+(cd "$T/osd_src" && python3 -c 'import zipfile; z=zipfile.ZipFile("../osd.zip","w"); z.write("metadata.json"); z.write("extension.js"); z.close()')
+_osd_sha="$(sha256sum "$T/osd.zip" | awk '{print $1}')"
+cat >"$_fbin/curl_osd" <<EOF
+#!/bin/sh
+out=""
+while [ \$# -gt 0 ]; do [ "\$1" = -o ] && { out="\$2"; shift 2; continue; }; shift; done
+cp "$T/osd.zip" "\$out"
+EOF
+chmod +x "$_fbin/curl_osd"
+XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl_osd" CUSTOM_OSD_SHA256="$_osd_sha" \
+  bash "$FE" --only custom-osd@neuromorph >/dev/null \
+  || fail "fetch-gnome-extensions.sh --only custom-osd failed"
+_osd_js="$_fhome/gnome-shell/extensions/custom-osd@neuromorph/extension.js"
+grep -q "typeof Meta.get_clutter_debug_flags === 'function'" "$_osd_js" \
+  || fail "custom-osd patch must guard Meta.get_clutter_debug_flags"
+grep -q "typeof Meta.add_clutter_debug_flags === 'function'" "$_osd_js" \
+  || fail "custom-osd patch must guard Meta.add_clutter_debug_flags"
+grep -q "typeof Meta.remove_clutter_debug_flags === 'function'" "$_osd_js" \
+  || fail "custom-osd patch must guard Meta.remove_clutter_debug_flags"
+
+printf '{"uuid":"restartto@tiagoporsch.github.io","shell-version":["50"]}\n' >"$T/rt_src/metadata.json"
+cat >"$T/rt_src/extension.js" <<'EOF'
+        this.proxy = Gio.DBusProxy.makeProxyWrapper(`<node>
+        </node>`)(
+            Gio.DBus.system,
+        );
+EOF
+(cd "$T/rt_src" && python3 -c 'import zipfile; z=zipfile.ZipFile("../rt.zip","w"); z.write("metadata.json"); z.write("extension.js"); z.close()')
+_rt_sha="$(sha256sum "$T/rt.zip" | awk '{print $1}')"
+cat >"$_fbin/curl_rt" <<EOF
+#!/bin/sh
+out=""
+while [ \$# -gt 0 ]; do [ "\$1" = -o ] && { out="\$2"; shift 2; continue; }; shift; done
+cp "$T/rt.zip" "\$out"
+EOF
+chmod +x "$_fbin/curl_rt"
+XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl_rt" RESTARTTO_SHA256="$_rt_sha" \
+  bash "$FE" --only restartto@tiagoporsch.github.io >/dev/null \
+  || fail "fetch-gnome-extensions.sh --only restartto failed"
+_rt_js="$_fhome/gnome-shell/extensions/restartto@tiagoporsch.github.io/extension.js"
+grep -q 'this.proxy = new (Gio.DBusProxy.makeProxyWrapper(' "$_rt_js" \
+  || fail "restartto patch must construct makeProxyWrapper with new"
+grep -q '</node>`))(' "$_rt_js" \
+  || fail "restartto patch must close new (...) wrapper"
+
 # Behavioral: install-dash2dock.sh honors DASH2DOCK_URL and adds UUID to gsettings enabled-extensions.
 _d2bin="$T/d2bin"
 _d2home="$T/d2home"
