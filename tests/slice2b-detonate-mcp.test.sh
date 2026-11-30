@@ -194,4 +194,33 @@ rm -f "$_T/nohup.log"; printf 'tampered\n' >>"$_T/cl/PolarProxy"
 _cap >/dev/null; ! _started || fail "PolarProxy changed after verification must not start"
 rm -rf -- "$_T"; unset -v _det _run _f _set _T _o _fl _good _cu; unset -f _pp _al _cap _started
 
+# Behavioral: _lab_fw_unbind_legacy skips --remove-interface when virbr-malware is not
+# bound to block/libvirt (avoids firewalld ZONE_CONFLICT journal errors), and removes when bound.
+_FW_T="$(mktemp -d)"
+mkdir -p "$_FW_T/bin"
+cat >"$_FW_T/bin/firewall-cmd" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"${FW_LOG:?}"
+case "$*" in
+  *"--zone=libvirt --list-interfaces"*) [[ -n ${FW_IN_LIBVIRT:-} ]] && echo "virbr0 virbr-malware" || echo "virbr0" ;;
+  *"--list-interfaces"*) echo "" ;;
+esac
+EOF
+printf '#!/bin/sh\nwhile [ "$1" = -n ]; do shift; done\nexec "$@"\n' >"$_FW_T/bin/sudo"
+chmod +x "$_FW_T/bin/firewall-cmd" "$_FW_T/bin/sudo"
+: >"$_FW_T/fw.log"
+PATH="$_FW_T/bin:$PATH" FW_LOG="$_FW_T/fw.log" \
+  bash -c 'source "$1"; _lab_fw_unbind_legacy' _ "$ZONE_LIB"
+! grep -q -- '--remove-interface=virbr-malware' "$_FW_T/fw.log" \
+  || fail "_lab_fw_unbind_legacy must not remove virbr-malware when not bound: $(cat "$_FW_T/fw.log")"
+: >"$_FW_T/fw.log"
+PATH="$_FW_T/bin:$PATH" FW_LOG="$_FW_T/fw.log" FW_IN_LIBVIRT=1 \
+  bash -c 'source "$1"; _lab_fw_unbind_legacy' _ "$ZONE_LIB"
+grep -qx -- '--permanent --zone=libvirt --remove-interface=virbr-malware' "$_FW_T/fw.log" \
+  && grep -qx -- '--zone=libvirt --remove-interface=virbr-malware' "$_FW_T/fw.log" \
+  || fail "_lab_fw_unbind_legacy must remove virbr-malware when bound to libvirt: $(cat "$_FW_T/fw.log")"
+! grep -q -- '--zone=block --remove-interface=virbr-malware' "$_FW_T/fw.log" \
+  || fail "_lab_fw_unbind_legacy must not remove from block when only in libvirt"
+rm -rf -- "$_FW_T"; unset -v _FW_T
+
 echo "PASS: slice2b-detonate-mcp.test.sh"

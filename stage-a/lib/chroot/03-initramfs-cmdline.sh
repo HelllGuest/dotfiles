@@ -163,7 +163,7 @@ _sys_install etc/udev/rules.d/71-thinkpad-t14s-touchpad-wakeup.rules /etc/udev/r
 # ThinkPad T14s Gen 3 AMD (21CQ/21CR): disable I2C touchpad wakeup from s2idle.
 # Prevents spurious wakeups when the lid flexes in transit (ArchWiki T14s Gen 3 AMD).
 # Matches both Elan (i2c-ELAN0678:00) and Synaptics (i2c-SYNA8018:00) SKUs.
-ACTION=="add|change", SUBSYSTEM=="i2c", KERNEL=="i2c-ELAN0678:*|i2c-SYNA8018:*", ATTR{power/wakeup}="disabled"
+ACTION=="add|bind|change", SUBSYSTEM=="i2c", KERNEL=="i2c-ELAN0678:*|i2c-SYNA8018:*", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"
 EOF
 _sys_install etc/systemd/logind.conf.d/thinkpad-lid.conf /etc/systemd/logind.conf.d/thinkpad-lid.conf 0644 <<'EOF'
 [Login]
