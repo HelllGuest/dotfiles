@@ -200,7 +200,7 @@ ui_checklist() {
         zargs+=("$flag" "$tag" "$item")
       done
       zenity --list --checklist --title="$UI_APP_TITLE" --text="$title" \
-        --width=840 --height=620 \
+        --width=840 --height=620 --cancel-label="$cancel_lbl" \
         --column="Run" --column="Tag" --column="Description" \
         --hide-column=2 --print-column=2 --separator=$'\n' \
         "${zargs[@]}" || return 1
@@ -236,16 +236,33 @@ ui_checklist() {
           printf '  [ ] %s — %s\n' "$tag" "$item" >&2
         fi
       done
-      printf 'Enter tags to enable (space-separated, empty=defaults on, NONE=none, BACK=back):\n' >&2
-      local ans
-      read -r ans || true
-      if [[ ${ans^^} == BACK ]]; then
+      printf 'Enter tags to enable (space/comma-separated, empty=defaults on, none=none, b/back=back):\n' >&2
+      local ans="" trimmed=""
+      if ! read -r ans; then
+        # Interactive Ctrl-D cancels; non-TTY </dev/null keeps headless one-shot defaults.
+        if [[ -z $ans && -t 0 ]]; then
+          return 1
+        fi
+      fi
+      trimmed="${ans#"${ans%%[![:space:]]*}"}"
+      trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
+      if [[ ${trimmed,,} == b || ${trimmed,,} == back ]]; then
         return 1
       fi
-      if [[ -n $ans ]]; then
-        read -r -a out <<<"$ans"
+      if [[ ${trimmed,,} == none ]]; then
+        return 0
       fi
-      printf '%s\n' "${out[@]}"
+      if [[ -n $trimmed ]]; then
+        local _tok raw_toks=()
+        out=()
+        IFS=$', \t' read -r -a raw_toks <<<"$trimmed"
+        for _tok in "${raw_toks[@]}"; do
+          [[ -n $_tok ]] && out+=("$_tok")
+        done
+      fi
+      if (( ${#out[@]} > 0 )); then
+        printf '%s\n' "${out[@]}"
+      fi
       ;;
   esac
 }
@@ -289,7 +306,7 @@ ui_menu() {
         zargs+=("$flag" "$t" "$d")
       done
       pick="$(zenity --list --radiolist --title="$UI_APP_TITLE" --text="$title" \
-        --width=760 --height=480 \
+        --width=760 --height=480 --cancel-label="$cancel_lbl" \
         --column="" --column="Action" --column="Description" \
         --hide-column=2 --print-column=2 \
         "${zargs[@]}")" || return 1

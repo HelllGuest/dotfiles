@@ -242,21 +242,23 @@ elif [[ $INSTALL_MODE == menu || ( $INSTALL_MODE == auto && ( ( -t 0 && -t 1 ) |
                     _valid=()
                     _bad=()
                     while IFS= read -r _s; do
-                        [[ -z $_s || $_s == NONE ]] && continue
+                        [[ -z $_s ]] && continue
                         if _install_valid_section "$_s"; then
-                            _valid+=("$_s")
+                            _seen=0
+                            for _e in "${_valid[@]}"; do [[ $_e == "$_s" ]] && _seen=1; done
+                            (( _seen == 0 )) && _valid+=("$_s")
                         else
                             _bad+=("$_s")
                         fi
                     done <<<"$_sel"
                     if [[ ${#_bad[@]} -gt 0 ]]; then
                         ui_msg "Unknown section(s): ${_bad[*]}"
-                        unset _sel _valid _bad _s
+                        unset _sel _valid _bad _s _e _seen
                         continue
                     fi
                     if [[ ${#_valid[@]} -eq 0 ]]; then
                         ui_msg "No sections selected."
-                        unset _sel _valid _bad _s
+                        unset _sel _valid _bad _s _e _seen
                         continue
                     fi
                     INSTALL_SECTIONS="$(printf '%s\n' "${_valid[@]}")"
@@ -264,7 +266,7 @@ elif [[ $INSTALL_MODE == menu || ( $INSTALL_MODE == auto && ( ( -t 0 && -t 1 ) |
                         CONFIGURE=1
                         SKIP_CONFIGURE=0
                     fi
-                    unset _sel _valid _bad _s
+                    unset _sel _valid _bad _s _e _seen
                     break
                 fi
                 ;;
