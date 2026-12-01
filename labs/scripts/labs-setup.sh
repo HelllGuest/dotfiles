@@ -34,10 +34,13 @@ sudo podman image exists localhost/lab-capture:latest \
 ANDROID_UDEV_USR="${ANDROID_UDEV_USR:-/usr/lib/udev/rules.d/51-android.rules}"
 ANDROID_UDEV_ETC="${ANDROID_UDEV_ETC:-/etc/udev/rules.d/51-android.rules}"
 _legacy_udev=0
-if [[ -f "$ANDROID_UDEV_ETC" ]] && grep -qE '0666|plugdev' "$ANDROID_UDEV_ETC" 2>/dev/null; then
+if sudo test -f "$ANDROID_UDEV_ETC" 2>/dev/null && sudo grep -qE '0666|plugdev' "$ANDROID_UDEV_ETC" 2>/dev/null; then
   _legacy_udev=1
 fi
-if [[ $_legacy_udev -eq 0 ]] && { [[ -f "$ANDROID_UDEV_USR" ]] || [[ -f "$ANDROID_UDEV_ETC" ]]; }; then
+if [[ $_legacy_udev -eq 0 ]] && { [[ -f "$ANDROID_UDEV_USR" ]] || sudo test -f "$ANDROID_UDEV_ETC" 2>/dev/null; }; then
+  if sudo test -f "$ANDROID_UDEV_ETC" 2>/dev/null; then
+    sudo chmod 0644 "$ANDROID_UDEV_ETC"
+  fi
   echo "○ Android udev rules already present"
 else
   if [[ $_legacy_udev -eq 1 ]]; then
@@ -56,6 +59,7 @@ SUBSYSTEM=="usb", ATTR{idVendor}=="12d1", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="24e3", MODE="0660", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTR{idVendor}=="05c6", MODE="0660", TAG+="uaccess"
 EOF
+  sudo chmod 0644 "$ANDROID_UDEV_ETC"
   sudo udevadm control --reload-rules 2>/dev/null || true
 fi
 unset _legacy_udev

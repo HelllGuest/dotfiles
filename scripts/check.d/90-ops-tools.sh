@@ -24,6 +24,11 @@ else
 fi
 if systemctl is-active --quiet usbguard 2>/dev/null; then
     echo "✓ usbguard active"
+    if systemctl is-active --quiet usbguard-dbus 2>/dev/null; then
+        echo "✓ usbguard-dbus active (GNOME USB protection)"
+    else
+        echo "○ usbguard-dbus inactive — sudo systemctl enable --now usbguard-dbus.service"
+    fi
 else
     echo "○ usbguard inactive — bash security/scripts/usbguard-setup.sh (allowlists plugged devices first)"
 fi

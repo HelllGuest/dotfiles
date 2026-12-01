@@ -351,18 +351,28 @@ PY
   chmod +x "$_ut/bin/sudo" "$_ut/bin/udevadm"
   _udev_block="$(sed -n '/^# adb udev (host)/,/^unset _legacy_udev$/p' "$ROOT/labs/scripts/labs-setup.sh")"
   [[ -n "$_udev_block" ]] || fail "labs-setup.sh missing udev block"
-  # 1. Fresh install writes 0660 + TAG+="uaccess", no 0666/plugdev
-  PATH="$_ut/bin:$PATH" ANDROID_UDEV_USR="$_ut/usr/51-android.rules" \
-    ANDROID_UDEV_ETC="$_ut/etc/51-android.rules" bash -euo pipefail -c "$_udev_block" >/dev/null
+  # 1. Fresh install writes 0660 + TAG+="uaccess", no 0666/plugdev, and mode 0644 even under umask 077
+  (umask 077; PATH="$_ut/bin:$PATH" ANDROID_UDEV_USR="$_ut/usr/51-android.rules" \
+    ANDROID_UDEV_ETC="$_ut/etc/51-android.rules" bash -euo pipefail -c "$_udev_block" >/dev/null)
   grep -q 'TAG+="uaccess"' "$_ut/etc/51-android.rules" || fail "labs-setup udev fresh install missing uaccess"
   grep -qE '0666|plugdev' "$_ut/etc/51-android.rules" && fail "labs-setup udev fresh install wrote 0666/plugdev" || true
-  # 2. Legacy /etc file with 0666/plugdev is rewritten even when /usr/lib exists; /usr/lib stays untouched
+  [[ "$(stat -c '%a' "$_ut/etc/51-android.rules")" == 644 ]] || fail "labs-setup udev rule must be mode 0644"
+  # Re-running normalizes an existing 0600 rule to 0644
+  chmod 0600 "$_ut/etc/51-android.rules"
+  PATH="$_ut/bin:$PATH" ANDROID_UDEV_USR="$_ut/usr/51-android.rules" \
+    ANDROID_UDEV_ETC="$_ut/etc/51-android.rules" bash -euo pipefail -c "$_udev_block" >/dev/null
+  [[ "$(stat -c '%a' "$_ut/etc/51-android.rules")" == 644 ]] || fail "labs-setup must normalize existing udev rule to 0644"
+  # 2. Legacy /etc file with 0666/plugdev is rewritten even when /usr/lib exists and mode is 0600; /usr/lib stays untouched
   printf '# distro copy\n' >"$_ut/usr/51-android.rules"
   printf 'SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", MODE="0666", GROUP="plugdev"\n' >"$_ut/etc/51-android.rules"
+  chmod 0600 "$_ut/etc/51-android.rules"
+  grep -q 'sudo grep -qE .0666|plugdev.' "$ROOT/labs/scripts/labs-setup.sh" \
+    || fail "labs-setup must probe legacy udev rule via sudo grep (handles 0600 root files)"
   PATH="$_ut/bin:$PATH" ANDROID_UDEV_USR="$_ut/usr/51-android.rules" \
     ANDROID_UDEV_ETC="$_ut/etc/51-android.rules" bash -euo pipefail -c "$_udev_block" >/dev/null
   grep -q 'TAG+="uaccess"' "$_ut/etc/51-android.rules" || fail "labs-setup failed to upgrade legacy 0666/plugdev rule"
   grep -qE '0666|plugdev' "$_ut/etc/51-android.rules" && fail "labs-setup left 0666/plugdev in upgraded rule" || true
+  [[ "$(stat -c '%a' "$_ut/etc/51-android.rules")" == 644 ]] || fail "upgraded legacy udev rule must be mode 0644"
   [[ "$(cat "$_ut/usr/51-android.rules")" == "# distro copy" ]] || fail "labs-setup modified /usr/lib udev copy"
   # 3. Clean /usr/lib copy with no /etc file is left alone (no /etc file created)
   rm -f "$_ut/etc/51-android.rules"
@@ -467,9 +477,20 @@ toml_files = [
 for p in toml_files:
     data = tomllib.loads(p.read_text())
     if p.name == "starship.toml":
-        for pal in ("gruvbox_dark", "secops"):
+        for pal in ("gruvbox_dark", "secops", "arch_os"):
             assert pal in data["palettes"], f"starship missing palette {pal}"
+        assert "default" not in data["env_var"]["LAB_BADGE"], \
+            "LAB_BADGE default='' emits a stray leading space on every prompt"
 PY
+if command -v starship >/dev/null 2>&1; then
+  _sp_err="$(TERM=xterm-256color STARSHIP_CONFIG="$ROOT/stow/starship/.config/starship.toml" \
+    env -u LAB_BADGE starship prompt 2>&1 >/dev/null)"
+  [[ -z $_sp_err ]] || fail "starship prompt emitted warnings: $_sp_err"
+  _sp_out="$(TERM=xterm-256color STARSHIP_CONFIG="$ROOT/stow/starship/.config/starship.toml" \
+    LAB_BADGE='[MALWARE]' starship prompt 2>/dev/null)"
+  grep -qF '[MALWARE]' <<<"$_sp_out" || fail "starship prompt must render LAB_BADGE when set"
+  unset -v _sp_err _sp_out
+fi
 for _bt in gruvbox_dark secops; do
   _bf="$ROOT/stow/btop/.config/btop/themes/${_bt}.theme"
   [[ -f "$_bf" ]] || fail "missing btop theme $_bt"
@@ -493,7 +514,7 @@ _match_any() {
   return 1
 }
 _match_any "$ROOT/stow/fastfetch/.config/fastfetch/config.jsonc" \
-  "$ROOT"/stow/fastfetch/.config/fastfetch/{gruvbox,minimal,secops}.jsonc \
+  "$ROOT"/stow/fastfetch/.config/fastfetch/{goku,gruvbox,minimal,secops}.jsonc \
   || fail "fastfetch/config.jsonc drifted from shipped presets"
 _match_any "$ROOT/stow/ghostty/.config/ghostty/theme.conf" \
   "$ROOT"/stow/ghostty/.config/ghostty/themes/*.conf \
@@ -511,13 +532,30 @@ grep -qx 'config-file = ?theme.local.conf' "$ROOT/stow/ghostty/.config/ghostty/c
   || fail "ghostty config must load optional theme.local.conf"
 grep -qx 'include theme.local.conf' "$ROOT/stow/kitty/.config/kitty/kitty.conf" \
   || fail "kitty.conf must include theme.local.conf"
-grep -q '"type": "auto"' "$ROOT/stow/fastfetch/.config/fastfetch/gruvbox.jsonc" \
-  || fail "fastfetch gruvbox must use logo type auto (PNG + fallback)"
+grep -q '"type": "kitty-direct"' "$ROOT/stow/fastfetch/.config/fastfetch/goku.jsonc" \
+  || fail "fastfetch goku must use logo type kitty-direct (renders PNG without imagemagick)"
+grep -q '"type": "kitty-direct"' "$ROOT/stow/fastfetch/.config/fastfetch/gruvbox.jsonc" \
+  || fail "fastfetch gruvbox must use logo type kitty-direct (renders PNG without imagemagick)"
+grep -q '"type": "kitty-direct"' "$ROOT/stow/fastfetch/.config/fastfetch/secops.jsonc" \
+  || fail "fastfetch secops must use logo type kitty-direct (renders PNG without imagemagick)"
+if command -v fastfetch >/dev/null 2>&1; then
+  _ff_t="$(mktemp -d)"
+  mkdir -p "$_ff_t/.config/fastfetch"
+  ln -s "$ROOT/stow/fastfetch/.config/fastfetch/logos" "$_ff_t/.config/fastfetch/logos"
+  _ff_img="$(HOME="$_ff_t" TERM=xterm-kitty fastfetch --config "$ROOT/stow/fastfetch/.config/fastfetch/goku.jsonc" --pipe false 2>/dev/null || true)"
+  grep -q $'\033_G' <<<"$_ff_img" || fail "fastfetch goku.jsonc must emit Kitty graphics APC sequence for goku.png"
+  ! grep -q $'\211PNG' <<<"$_ff_img" || fail "fastfetch goku.jsonc printed raw PNG bytes as text"
+  rm -rf -- "$_ff_t"
+  unset -v _ff_t _ff_img
+fi
+grep -q 'logos/goku.png' "$ROOT/stow/fastfetch/.config/fastfetch/goku.jsonc" \
+  || fail "fastfetch goku must point at logos/goku.png"
 grep -q 'logos/gruvbox.png' "$ROOT/stow/fastfetch/.config/fastfetch/gruvbox.jsonc" \
   || fail "fastfetch gruvbox must point at logos/gruvbox.png"
 grep -q 'logos/secops.png' "$ROOT/stow/fastfetch/.config/fastfetch/secops.jsonc" \
   || fail "fastfetch secops must point at logos/secops.png"
-[[ -f $ROOT/stow/fastfetch/.config/fastfetch/logos/gruvbox.png \
+[[ -f $ROOT/stow/fastfetch/.config/fastfetch/logos/goku.png \
+  && -f $ROOT/stow/fastfetch/.config/fastfetch/logos/gruvbox.png \
   && -f $ROOT/stow/fastfetch/.config/fastfetch/logos/secops.png ]] \
   || fail "missing fastfetch logo PNGs"
 grep -qE '^[[:space:]]*colors: gruvbox-dark$' "$ROOT/stow/contour/.config/contour/contour.yml" \

@@ -52,7 +52,7 @@ fi
 # Repo stays clean; 'rice-theme secops|reset' switches later.
 if [[ -f $HOME/.shell-functions ]]; then
   echo "→ Applying rice-theme gruvbox..."
-  if ! bash -c 'source "$HOME/.shell-functions" && rice-theme gruvbox' >/dev/null; then
+  if ! bash -c 'source "$HOME/.shell-functions" && rice-theme gruvbox && ff-preset reset' >/dev/null; then
     fail_rice "rice-theme gruvbox failed"
   fi
 fi

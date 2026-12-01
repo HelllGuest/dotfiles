@@ -149,15 +149,25 @@ awww
 tailscale
 tmux
 wl-clipboard
+# Virtualization (TPM 2.0 emulator for Windows 11 / Secure Boot guests in virt-manager)
+swtpm
+# Desktop notifications when earlyoom terminates a runaway process
+systembus-notify
+# Archive preview & extraction in yazi
+7zip
 yazi
 zoxide
 zram-generator
 zsh
 firewalld
+firewall-config
 # Ops hygiene / privacy tooling (security/scripts/ops-hygiene.sh, usbguard-setup.sh, dnscrypt-setup.sh)
 pacman-contrib
 mat2
 perl-image-exiftool
 bleachbit
 usbguard
+# AppArmor desktop denial notifications (aa-notify imports both notify2 and tkinter)
+python-notify2
+tk
 dnscrypt-proxy

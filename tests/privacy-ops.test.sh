@@ -26,6 +26,32 @@ grep -q 'list-devices && sudo usbguard allow-device' "$ROOT/security/scripts/usb
   || fail "usbguard hint: list-devices then allow-device -p (not list-devices -p)"
 ! grep -q 'list-devices -p' "$ROOT/security/scripts/usbguard-setup.sh" \
   || fail "usbguard list-devices does not take -p"
+grep -q 'usbguard-dbus.service' "$ROOT/security/scripts/usbguard-setup.sh" \
+  || fail "usbguard-setup must enable usbguard-dbus.service for GNOME USB protection"
+
+# usbguard: ensure_ipc_wheel_group idempotently grants wheel IPC access with mode 0600.
+_ug_fn="$(awk '/^ensure_ipc_wheel_group\(\) \{/{f=1} f; f&&/^}$/{exit}' "$ROOT/security/scripts/usbguard-setup.sh")"
+[[ -n $_ug_fn ]] || fail "usbguard-setup must define ensure_ipc_wheel_group"
+_ug_t="$(mktemp -d)"
+_ug_run() { bash -euo pipefail -c "$_ug_fn"$'\n''ensure_ipc_wheel_group "$1"' _ "$1"; }
+printf 'IPCAllowedGroups=\n' >"$_ug_t/empty.conf"
+_ug_run "$_ug_t/empty.conf"
+grep -qx 'IPCAllowedGroups=wheel' "$_ug_t/empty.conf" || fail "empty IPCAllowedGroups must become wheel"
+[[ $(stat -c %a "$_ug_t/empty.conf") == 600 ]] || fail "usbguard-daemon.conf must stay mode 0600"
+printf 'IPCAllowedGroups=plugdev wheel-extra\n' >"$_ug_t/exist.conf"
+_ug_run "$_ug_t/exist.conf"
+grep -qx 'IPCAllowedGroups=plugdev wheel-extra wheel' "$_ug_t/exist.conf" || fail "must append wheel without matching wheel-extra"
+_ug_run "$_ug_t/exist.conf"
+grep -qx 'IPCAllowedGroups=plugdev wheel-extra wheel' "$_ug_t/exist.conf" || fail "ensure_ipc_wheel_group must be idempotent"
+printf 'IPCAllowedGroups= wheel\n' >"$_ug_t/leadspace.conf"
+_ug_run "$_ug_t/leadspace.conf"
+grep -qx 'IPCAllowedGroups= wheel' "$_ug_t/leadspace.conf" || fail "leading-space wheel must not be duplicated"
+printf 'PresentDevicePolicy=apply-policy\n' >"$_ug_t/missing.conf"
+_ug_run "$_ug_t/missing.conf"
+grep -qx 'IPCAllowedGroups=wheel' "$_ug_t/missing.conf" || fail "missing IPCAllowedGroups must be appended"
+grep -q 'sudo bash -euo pipefail -c' "$ROOT/security/scripts/usbguard-setup.sh" \
+  || fail "usbguard-setup must run ensure_ipc_wheel_group under -euo pipefail"
+rm -rf -- "$_ug_t"; unset -f _ug_run; unset -v _ug_fn _ug_t
 grep -q "listen_addresses = \\['127.0.0.1:53', '\\[::1\\]:53'\\]" \
   "$ROOT/security/scripts/dnscrypt-setup.sh" \
   || fail "dnscrypt-setup must listen on 127.0.0.1 and ::1"

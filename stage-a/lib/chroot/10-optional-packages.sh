@@ -57,7 +57,7 @@ fi
 # libvirt / qemu
 if yn_on "${INSTALL_VIRT}"; then
   say "installing libvirt + qemu + virt-manager"
-  if pkg_try "libvirt/qemu" libvirt qemu-desktop virt-manager edk2-ovmf dnsmasq; then
+  if pkg_try "libvirt/qemu" libvirt qemu-desktop virt-manager edk2-ovmf dnsmasq swtpm; then
     systemctl enable libvirtd.service
     usermod -aG libvirt "$USERNAME" || true
   fi
