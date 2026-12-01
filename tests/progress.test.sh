@@ -462,14 +462,55 @@ grep -q 'Unknown section(s): badtag' <<<"$_pm_out" \
   || fail "install.sh --plain must warn on mistyped section: $_pm_out"
 [[ "$(tr '\n' ' ' <"$IR/ran")" == "check validate-configs " ]] \
   || fail "install.sh --plain ran wrong scripts: $(cat "$IR/ran")"
-# UI_CANCEL_LABEL=Back: ui_menu accepts b/back and ui_checklist accepts BACK (both return 1).
+# UI_CANCEL_LABEL=Back: ui_menu accepts b/back and ui_checklist accepts b/BACK, EOF returns 1,
+# none/NONE returns empty (rc=0), comma-separated input splits cleanly, zenity gets --cancel-label.
+grep -q -- '--cancel-label="\$cancel_lbl"' "$ROOT/provision/lib/ui-menu.sh" \
+  || fail "ui-menu.sh must pass --cancel-label to zenity"
 bash -euo pipefail -c '
   source "$1"; ui_init plain
   rc=0; UI_CANCEL_LABEL=Back ui_menu "Sub" a "A" <<<b >/dev/null 2>&1 || rc=$?
   [[ $rc -eq 1 ]] || exit 11
   rc=0; UI_CANCEL_LABEL=Back ui_checklist "Sub" a "A" on <<<BACK >/dev/null 2>&1 || rc=$?
   [[ $rc -eq 1 ]] || exit 12
-' _ "$ROOT/provision/lib/ui-menu.sh" || fail "ui-menu.sh plain BACK/b failed"
+  rc=0; UI_CANCEL_LABEL=Back ui_checklist "Sub" a "A" on <<<b >/dev/null 2>&1 || rc=$?
+  [[ $rc -eq 1 ]] || exit 13
+  out="$(ui_checklist "Sub" a "A" on </dev/null 2>/dev/null)"
+  [[ $out == a ]] || exit 18
+  out="$(ui_checklist "Sub" a "A" on <<<none 2>/dev/null)"
+  [[ -z $out ]] || exit 15
+  out="$(ui_checklist "Sub" a "A" off b "B" off <<<"" 2>/dev/null)"
+  [[ -z $out ]] || exit 16
+  out="$(ui_checklist "Sub" a "A" off b "B" off <<<"a, b" 2>/dev/null)"
+  [[ $out == "$(printf "a\nb")" ]] || exit 17
+' _ "$ROOT/provision/lib/ui-menu.sh" || fail "ui-menu.sh plain checklist/EOF/comma checks failed"
+# Interactive TTY Ctrl-D (EOF) cancels checklist (rc=1) instead of running defaults.
+if command -v python3 >/dev/null 2>&1; then
+  python3 - "$ROOT/provision/lib/ui-menu.sh" <<'PY' || fail "ui_checklist TTY Ctrl-D must cancel (rc=1)"
+import os, pty, select, subprocess, sys
+m, s = pty.openpty()
+p = subprocess.Popen(
+    ["bash", "-c", 'source "$1"; ui_init plain; ui_checklist "Sub" a "A" on', "_", sys.argv[1]],
+    stdin=s, stdout=subprocess.PIPE, stderr=s, preexec_fn=os.setsid, close_fds=True,
+)
+os.close(s)
+select.select([m], [], [], 1.0)
+os.write(m, b"\x04")
+out, _ = p.communicate(timeout=5)
+os.close(m)
+assert p.returncode == 1 and out.strip() == b"", f"rc={p.returncode} out={out!r}"
+PY
+fi
+# Plain custom checklist accepts comma-separated tags and deduplicates Selected sections.
+: >"$IR/ran"
+_cc_out="$(printf '1\ndev,check,check\n' | PATH="$IR/bin-ok:$PATH" \
+  bash "$IR/install.sh" --plain 2>&1)" \
+  || fail "install.sh --plain comma-separated custom failed: $_cc_out"
+[[ "$(tr '\n' ' ' <"$IR/ran")" == "git-setup nvim-setup check validate-configs " ]] \
+  || fail "install.sh --plain comma-separated custom ran wrong scripts: $(cat "$IR/ran")"
+grep -q 'Selected sections: dev check' <<<"$_cc_out" \
+  && ! grep -q 'Selected sections: dev check check' <<<"$_cc_out" \
+  || fail "install.sh custom must deduplicate Selected sections: $_cc_out"
+unset -v _cc_out
 # CLI option validation: empty --only/--skip must exit 2 (never silently run full install);
 # conflicting --only/--skip with --all/--menu must exit 2; repeated --only merges.
 for _bad_args in "--only=" "--skip=" "--skip ," "--only check --all" "--only check --menu" "--skip check --all" "--all --menu" "--menu -y"; do
