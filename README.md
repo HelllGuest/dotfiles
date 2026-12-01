@@ -114,7 +114,7 @@ reject EUID==0 → parse flags (--all/--minimal/--gui/--tui/--plain/--only/--ski
 → install-aur.sh (bootstraps paru after rustup default stable; --sudoloop unless NOPASSWD without verifypw=any)
 → tmp-semgrep-cleanup.timer → chsh zsh → fnm Node 22 → atuin import → zram-setup.sh
 → gnome-session-setup.sh → location-setup.sh → gnome-console-setup.sh → gdm-setup.sh
-→ theme-setup.sh (stock Adwaita) → rice-setup.sh (Contour/htop/fastfetch/GNOME accent; rice-theme gruvbox)
+→ theme-setup.sh (stock Adwaita) → rice-setup.sh (Contour/htop/fastfetch/GNOME accent; rice-theme gruvbox + goku default fastfetch)
 → git-setup.sh → nvim-setup.sh
 → sync-agent-skills.sh → headroom-setup.sh → install-coding-agents.sh → install-caveman.sh → install-ponytail.sh
 → install-android-ui-skills.sh → install-ghidra-cli.sh → install-obscura.sh → install-re-skills.sh
@@ -151,7 +151,7 @@ bash scripts/check.sh --fix      # safe idempotent fixes (stow, agentsync, brows
 * **Bash (`.bashrc` + `.inputrc`):** optional `ble.sh` (AUR), `bash-completion`, prefix history on `↑`/`↓`, shared `fzf`/`zoxide`/`atuin`/`direnv`/`starship`.
 * **History (`Ctrl+R`):** Atuin runs with `--disable-up-arrow`. Zsh gives `^R` to **fzf**; Bash gives `^R` to **atuin**.
 * **Terminals:** `kitty` (primary: `Super+Return`, `x-scheme-handler/terminal`), `ghostty`, `gnome-console` (`kgx`, JetBrainsMono 13), optional `alacritty`/`contour`, and optional suckless `st` (`builds/scripts/build-st.sh`). Commands >15 s in unfocused windows notify natively (kitty/Ghostty/kgx) or via `notify-send` (`CMD_NOTIFY_THRESHOLD`).
-* **Rice & themes:** `rice-theme <gruvbox|secops|reset>` (`--dry` to preview; `ff-preset` for Fastfetch only) switches Starship, Fastfetch (custom PNG logos), btop, htop, Ghostty, Alacritty, Kitty, Contour, Neovim, bat/fzf, and GNOME accent/Text Editor via untracked state under `$XDG_STATE_HOME/dotfiles/theme/`. Optional older Crampack presets (not in this repo): `bash <(curl -fsSL "https://git.new/crampack-sh")`.
+* **Rice & themes:** `rice-theme <gruvbox|secops|reset>` (`--dry` to preview; `ff-preset` for Fastfetch only) switches Starship (`arch-os` diagonal layout with `gruvbox_dark`, `secops`, and Nord `arch_os` palettes), Fastfetch (`kitty-direct` PNG logos in Kitty/Ghostty without `imagemagick`: `goku` two-card default via `logos/goku.png`, plus `gruvbox`/`secops`/`minimal`), btop, htop, Ghostty, Alacritty, Kitty, Contour, Neovim, bat/fzf, and GNOME accent/Text Editor via untracked state under `$XDG_STATE_HOME/dotfiles/theme/`. Optional older Crampack presets (not in this repo): `bash <(curl -fsSL "https://git.new/crampack-sh")`.
 * **Shortcuts & aliases:** [desktop/gnome/keybindings.md](desktop/gnome/keybindings.md).
 
 ### Containers (Podman-first)
@@ -245,10 +245,12 @@ Boot screen: `bootvine` (`bootvine.service` + `bootvine-shutdown.service`; LUKS 
 bash security/scripts/ops-hygiene.sh      # paccache -rk2, flatpak unused, paccache.timer (auto in install.sh)
 mat2 ./file.pdf && exiftool ./photo.jpg   # strip/inspect metadata
 # Opt-in (do not enable blind on remote hosts):
-bash security/scripts/usbguard-setup.sh   # allowlists currently plugged USB devices, then enables
+bash security/scripts/usbguard-setup.sh   # allowlists plugged USB devices, sets IPCAllowedGroups=wheel, enables usbguard + usbguard-dbus (GNOME USB protection)
 bash security/scripts/dnscrypt-setup.sh   # dnscrypt-proxy on 127.0.0.1 + NM global DNS (SKIP_NM_GLOBAL=1 opts out; tailnet *.ts.net → MagicDNS)
 bash security/scripts/network-dns-setup.sh # plain DNS override without dnscrypt (skips bridges/VPNs)
 ```
+
+Companion GUI/alert packages in `packages/pacman.txt` and `packages/flatpak.txt`: `firewall-config` (firewalld GTK GUI), `Flatseal` (Flatpak permissions GUI), `swtpm` (libvirt TPM 2.0 emulator), `systembus-notify` (`earlyoom` desktop alerts), `7zip` (`yazi` archives), and `python-notify2` + `tk` (`aa-notify` AppArmor alerts; inspect denials without `auditd` via `journalctl -k -b -g 'apparmor="DENIED"'`).
 
 #### How to: firewalld lab zones / `lab-malware`
 

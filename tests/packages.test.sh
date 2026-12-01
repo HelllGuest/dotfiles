@@ -15,6 +15,12 @@ done
 for p in malcontent gst-plugin-pipewire pipewire-alsa gvfs-mtp system-config-printer gst-thumbnailers papers; do
   list pacman.txt | grep -qx "$p" || fail "pacman.txt must include $p (GNOME runtime dep)"
 done
+# Companion GUI / system optional deps (firewalld GUI, libvirt TPM, earlyoom alerts, yazi archives, AppArmor aa-notify).
+for p in firewall-config swtpm systembus-notify 7zip python-notify2 tk; do
+  list pacman.txt | grep -qx "$p" || fail "pacman.txt must include $p (companion optional dep)"
+done
+list flatpak.txt | grep -qx com.github.tchx84.Flatseal \
+  || fail "flatpak.txt must include Flatseal (Flatpak permissions GUI)"
 dup="$(comm -12 <(list pacman.txt | sort -u) <(list aur.txt | sort -u))"
 [[ -z $dup ]] || fail "packages in both pacman.txt and aur.txt: $dup"
 

@@ -19,7 +19,7 @@ if yn_on "$DESKTOP"; then
     gnome-system-monitor gnome-calculator loupe papers gnome-disk-utility
     xdg-user-dirs-gtk xdg-desktop-portal xdg-desktop-portal-gnome polkit
     flatpak fwupd pipewire pipewire-pulse pipewire-alsa gst-plugin-pipewire
-    wireplumber earlyoom
+    wireplumber earlyoom systembus-notify firewall-config
     rtkit evolution-data-server
     malcontent gvfs-mtp gvfs-gphoto2 gvfs-smb gvfs-dnssd gst-thumbnailers
     sof-firmware alsa-ucm-conf

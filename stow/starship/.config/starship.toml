@@ -1,210 +1,165 @@
+# Layout based on Arch OS prompt theme: https://github.com/murkl/starship-theme-arch-os
+# SPDX-FileCopyrightText: 2025 Moritz Schaal
+# SPDX-License-Identifier: MIT
+
 "$schema" = 'https://starship.rs/config-schema.json'
 
 # Large repos (e.g. beauty_queen) can take >1.3s on cold git status / fsmonitor wake.
 command_timeout = 3000
 
 format = """
-[](color_orange)\
-$os\
-$username\
 ${env_var.LAB_BADGE}\
-[](bg:color_yellow fg:color_orange)\
+$os\
+[](fg:color_bg bg:color_fg)\
 $directory\
-[](fg:color_yellow bg:color_aqua)\
+[](fg:color_fg bg:color_green)\
 $git_branch\
 $git_status\
-[](fg:color_aqua bg:color_blue)\
-$c\
-$cpp\
-$rust\
-$golang\
-$nodejs\
-$bun\
-$php\
-$java\
-$kotlin\
-$haskell\
-$python\
-[](fg:color_blue bg:color_bg3)\
+$package\
 $docker_context\
-$conda\
-$pixi\
-[](fg:color_bg3 bg:color_bg1)\
-$time\
-[ ](fg:color_bg1)\
-$line_break$character"""
-
+[](fg:color_green bg:color_yellow)\
+$shell\
+$shlvl\
+[](fg:color_yellow bg:color_red)\
+$username\
+[](fg:color_red bg:color_blue)\
+$hostname\
+$localip\
+[](fg:color_blue)\
+$line_break\
+$character"""
+right_format = '$cmd_duration'
+add_newline = false
 palette = 'gruvbox_dark'
 
-[palettes.secops]
-color_fg0 = '#ecfeff'
-color_bg1 = '#0f172a'
-color_bg3 = '#1e293b'
-color_blue = '#334155'
-color_aqua = '#1d4ed8'
-color_green = '#34d399'
-color_orange = '#065f46'
-color_purple = '#38bdf8'
-color_red = '#fb7185'
-color_yellow = '#0f766e'
+# Nord (upstream arch-os default): https://www.nordtheme.com
+[palettes.arch_os]
+color_fg = '#d8dee9'
+color_bg = '#2e3440'
+color_blue = '#81a1c1'
+color_red = '#bf616a'
+color_yellow = '#ebcb8b'
+color_green = '#a3be8c'
+color_purple = '#b48ead'
 
 [palettes.gruvbox_dark]
-color_fg0 = '#fbf1c7'
-color_bg1 = '#3c3836'
-color_bg3 = '#665c54'
-color_blue = '#458588'
-color_aqua = '#689d6a'
-color_green = '#98971a'
-color_orange = '#d65d0e'
-color_purple = '#b16286'
-color_red = '#cc241d'
-color_yellow = '#d79921'
+color_fg = '#ebdbb2'
+color_bg = '#282828'
+color_blue = '#83a598'
+color_red = '#fb4934'
+color_yellow = '#fabd2f'
+color_green = '#b8bb26'
+color_purple = '#d3869b'
+
+[palettes.secops]
+color_fg = '#e2e8f0'
+color_bg = '#0f172a'
+color_blue = '#38bdf8'
+color_red = '#fb7185'
+color_yellow = '#fbbf24'
+color_green = '#34d399'
+color_purple = '#a78bfa'
 
 [os]
 disabled = false
-style = "bg:color_orange fg:color_fg0"
+style = 'fg:color_fg bg:color_bg'
+format = '[  $symbol ]($style)'
 
 [os.symbols]
-Windows = "󰍲"
-Ubuntu = "󰕈"
-SUSE = ""
-Raspbian = "󰐿"
-Mint = "󰣭"
-Macos = "󰀵"
-Manjaro = ""
-Linux = "󰌽"
-Gentoo = "󰣨"
-Fedora = "󰣛"
-Alpine = ""
-Amazon = ""
-Android = ""
-AOSC = ""
-Arch = "󰣇"
-Artix = "󰣇"
-EndeavourOS = ""
-CentOS = ""
-Debian = "󰣚"
-Redhat = "󱄛"
-RedHatEnterprise = "󱄛"
-Pop = ""
+Alpine = ' '
+Android = ' '
+Arch = ' '
+Artix = ' '
+Debian = '󰣚 '
+EndeavourOS = ' '
+Fedora = '󰣛 '
+Gentoo = '󰣨 '
+Linux = '󰌽 '
+Macos = '󰀵 '
+Manjaro = ' '
+Mint = '󰣭 '
+Pop = ' '
+Redhat = '󱄛 '
+SUSE = ' '
+Ubuntu = '󰕈 '
+Unknown = ' '
+Windows = '󰍲 '
+
+[hostname]
+ssh_only = false
+ssh_symbol = ' '
+style = 'fg:color_bg bg:color_blue'
+format = '[ $ssh_symbol󱡶 $hostname ]($style)'
+
+[localip]
+disabled = false
+ssh_only = true
+style = 'fg:color_bg bg:color_blue'
+format = '[ 󰩟 $localipv4 ]($style)'
 
 [username]
 show_always = true
-style_user = "bg:color_orange fg:color_fg0"
-style_root = "bg:color_orange fg:color_fg0"
-format = '[ $user ]($style)'
+style_user = 'fg:color_bg bg:color_red'
+style_root = 'fg:color_bg bg:color_red'
+format = '[ 󰀄 $user ]($style)'
 
-[directory]
-style = "fg:color_fg0 bg:color_yellow"
-format = "[ $path ]($style)"
-truncation_length = 3
-truncation_symbol = "…/"
+[shell]
+disabled = false
+zsh_indicator = ''
+bash_indicator = '  bash '
+fish_indicator = '  fish '
+unknown_indicator = '  shell '
+style = 'fg:color_bg bg:color_yellow'
+format = '[$indicator]($style)'
 
-[directory.substitutions]
-"Documents" = "󰈙 "
-"Downloads" = " "
-"Music" = "󰝚 "
-"Pictures" = " "
-"Developer" = "󰲋 "
+[shlvl]
+disabled = false
+symbol = ''
+style = 'fg:color_bg bg:color_yellow'
+format = '[ $symbol $shlvl ]($style)'
 
 [git_branch]
-symbol = ""
-style = "bg:color_aqua"
-format = '[[ $symbol $branch ](fg:color_fg0 bg:color_aqua)]($style)'
+symbol = '󰘬'
+style = 'fg:color_bg bg:color_green'
+format = '[ $symbol $branch ]($style)'
 
 [git_status]
-style = "bg:color_aqua"
-format = '[[($all_status$ahead_behind )](fg:color_fg0 bg:color_aqua)]($style)'
+style = 'bold fg:color_bg bg:color_green'
+format = '([$all_status$ahead_behind ]($style))'
 
-[nodejs]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[bun]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[c]
-symbol = " "
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[cpp]
-symbol = " "
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[rust]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[golang]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[php]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[java]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[kotlin]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[haskell]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
-
-[python]
-symbol = ""
-style = "bg:color_blue"
-format = '[[ $symbol( $version) ](fg:color_fg0 bg:color_blue)]($style)'
+[package]
+symbol = '󰏗'
+style = 'fg:color_bg bg:color_green'
+format = '[ $symbol $version ]($style)'
 
 [docker_context]
-symbol = ""
-style = "bg:color_bg3"
-format = '[[ $symbol( $context) ](fg:color_fg0 bg:color_bg3)]($style)'
+symbol = '󰡨'
+style = 'fg:color_bg bg:color_green'
+format = '[ $symbol $context ]($style)'
 
-[conda]
-style = "bg:color_bg3"
-format = '[[ $symbol( $environment) ](fg:color_fg0 bg:color_bg3)]($style)'
-
-[pixi]
-style = "bg:color_bg3"
-format = '[[ $symbol( $version)( $environment) ](fg:color_fg0 bg:color_bg3)]($style)'
-
-[time]
-disabled = false
-time_format = "%R"
-style = "bg:color_bg1"
-format = '[[  $time ](fg:color_fg0 bg:color_bg1)]($style)'
-
-[line_break]
-disabled = false
+[directory]
+truncation_length = 5
+truncation_symbol = '../'
+read_only = '󰌾 '
+read_only_style = 'fg:color_red bg:color_fg'
+style = 'bold fg:color_bg bg:color_fg'
+format = '[ 󰉋 ]($style)[$read_only]($read_only_style)[$path ]($style)'
 
 [character]
-disabled = false
-success_symbol = '[](bold fg:color_green)'
-error_symbol = '[](bold fg:color_red)'
-vimcmd_symbol = '[](bold fg:color_green)'
-vimcmd_replace_one_symbol = '[](bold fg:color_purple)'
-vimcmd_replace_symbol = '[](bold fg:color_purple)'
-vimcmd_visual_symbol = '[](bold fg:color_yellow)'
+format = '$symbol'
+success_symbol = '[  :  ](bold fg:color_fg)'
+error_symbol = '[  :  ](bold fg:color_red)'
+vimcmd_symbol = '[    ](bold fg:color_fg)'
+vimcmd_replace_one_symbol = '[    ](bold fg:color_purple)'
+vimcmd_replace_symbol = '[    ](bold fg:color_purple)'
+vimcmd_visual_symbol = '[    ](bold fg:color_yellow)'
+
+[cmd_duration]
+min_time = 500
+style = 'fg:color_fg'
+format = '[ ◄ $duration ]($style)'
 
 # Set inside lab-* containers / wrappers (e.g. [MALWARE] [RE] [ANDROID] [WEB])
 [env_var.LAB_BADGE]
 variable = "LAB_BADGE"
-default = ""
 format = "[$env_value](bold fg:color_red) "
-

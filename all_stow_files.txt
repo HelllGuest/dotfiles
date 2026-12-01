@@ -22,7 +22,9 @@ stow/contour/.local/bin/contour
 stow/contour/.local/share/applications/org.contourterminal.Contour.desktop
 stow/cursor/.config/Cursor/User/settings.json
 stow/fastfetch/.config/fastfetch/config.jsonc
+stow/fastfetch/.config/fastfetch/goku.jsonc
 stow/fastfetch/.config/fastfetch/gruvbox.jsonc
+stow/fastfetch/.config/fastfetch/logos/goku.png
 stow/fastfetch/.config/fastfetch/logos/gruvbox.png
 stow/fastfetch/.config/fastfetch/logos/secops.png
 stow/fastfetch/.config/fastfetch/minimal.jsonc

@@ -722,6 +722,8 @@ gvfs-smb \
 gvfs-dnssd \
 gst-thumbnailers \
 earlyoom \
+systembus-notify \
+firewall-config \
 power-profiles-daemon \
 sof-firmware \
 alsa-ucm-conf \
@@ -1116,7 +1118,7 @@ flatpak remote-add --if-not-exists flathub \
 https://flathub.org/repo/flathub.flatpakrepo
 ```
 
-Apps: `packages/flatpak.txt` (browsers, Proton VPN, Android Studio, Sticky Notes). Stage A
+Apps: `packages/flatpak.txt` (browsers, Proton VPN, Android Studio, Sticky Notes, Flatseal). Stage A
 leaves first-boot Flatpaks opt-in (`INSTALL_FLATPAK_APPS=N` by default; browsers + Proton VPN
 via `t14s-flatpak-apps.timer` when enabled); `./install.sh` (`provision/scripts/install-flatpaks.sh`)
 installs the full list.
@@ -1212,7 +1214,7 @@ lab-re --check && lab-re
 bash ai/scripts/install-ghidra-cli.sh
 ```
 
-* Terminals: kitty (primary: Super+Return, `xdg-terminals.list`, `x-scheme-handler/terminal`) + ghostty + gnome-console + optional contour/alacritty; rice via `desktop/scripts/rice-setup.sh` (Gruvbox default; `rice-theme gruvbox|secops|--dry` covers Kitty/Neovim/Contour wrapper+desktop/htop/bat/fzf/GNOME accent+TextEditor + fastfetch PNG logos). Ptyxis/rio/wezterm/foot pruned.
+* Terminals: kitty (primary: Super+Return, `xdg-terminals.list`, `x-scheme-handler/terminal`) + ghostty + gnome-console + optional contour/alacritty; rice via `desktop/scripts/rice-setup.sh` (Gruvbox default; `rice-theme gruvbox|secops|--dry` covers Kitty/Neovim/Contour wrapper+desktop/htop/bat/fzf/GNOME accent+TextEditor, `arch-os` diagonal Starship prompt with `gruvbox_dark`/`secops`/`arch_os` palettes, and Fastfetch `kitty-direct` PNG logos with `goku` two-card default via `ff-preset`). Ptyxis/rio/wezterm/foot pruned.
 * ghidra-cli: cargo CLI + host skill under `ai/skills/ghidra-cli-host/`; GUI via `ghidra-gui` (cargo `ghidra` shadows `/usr/bin/ghidra`). An install failure is recorded by `./install.sh`, which exits 1 at the end
 * Host `install-rea.sh` is optional only (needs JDK≥21); Stage B AI stack skips it
 
@@ -1312,7 +1314,7 @@ Extra kits from `packages/pacman.txt` (after `./install.sh`):
 | `mat2` / `exiftool` | Strip or inspect metadata before share/upload |
 | `bleachbit` | Periodic UI / cache junk |
 | `ops-hygiene.sh` | `paccache` + `flatpak uninstall --unused` + weekly timer |
-| `usbguard-setup.sh` | Opt-in USB allowlist (BadUSB) |
+| `usbguard-setup.sh` | Opt-in USB allowlist (BadUSB) + `IPCAllowedGroups=wheel` + `usbguard-dbus` (GNOME) |
 | `dnscrypt-setup.sh` | Opt-in encrypted DNS |
 
 Howto: [README — ops / privacy kits](../README.md#how-to-ops--privacy-kits).
@@ -1445,6 +1447,8 @@ Apply AppArmor:
 ```bash
 systemctl restart apparmor
 ```
+
+Check denials in the kernel journal via `journalctl -k -b -g 'apparmor="DENIED"'` (or enable `auditd.service` to use `aa-notify` desktop alerts with `python-notify2` and `tk`).
 
 ---
 
