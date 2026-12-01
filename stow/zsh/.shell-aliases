@@ -40,14 +40,14 @@ fi
 if _has bat; then
     alias cat='bat --paging=never'
     alias less='bat --paging=always'
-else
-    alias grep='grep --color=auto'
 fi
 
+alias grep='grep --color=auto'
+_has ip && alias ip='ip -color=auto'
 _has rg && alias grep='rg'
 _has fd && alias find='fd'
 _has dust && alias du='dust'
-_has duf && alias df='duf'
+_has duf && alias df='duf -theme ansi'
 _has procs && alias ps='procs'
 _has btm && alias top='btm'
 _has gping && alias ping='gping'

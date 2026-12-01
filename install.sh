@@ -40,19 +40,21 @@ Options:
   --menu           Open interactive menu (default on interactive TTY)
   --all, -y        Run all default sections non-interactively
   --tui            Force terminal TUI (dialog / whiptail)
-  --gui            Force GNOME GUI dialogs (zenity)
+  --gui, --zenity  Force GNOME GUI dialogs (zenity)
   --plain          Force plain text prompts
-  --only LIST      Run only comma-separated sections (no menu)
-  --skip LIST      Run default sections except comma-separated ones (no menu)
+  --only LIST      Run only comma-separated sections (repeatable; no menu)
+  --skip LIST      Run default sections except comma-separated ones (repeatable; no menu)
   --minimal        Skip heavy IDE/mobile/RE package bundles (MINIMAL_PACKAGES=1)
   --list           List available section names and exit
   -h, --help       Show this help and exit
 
 Environment:
-  INSTALL_ALL=1    Same as --all
+  INSTALL_ALL=1    Same as --all (CLI --gui/--tui/--plain still open menu)
   INSTALL_UI=...   plain|tui|dialog|whiptail|gui|zenity
+  INSTALL_PAUSE=1 / GIT_SETUP_NONINTERACTIVE=1
   MINIMAL_PACKAGES=1 / SKIP_AI_IDES=1 / SKIP_MOBILE_DEV=1 / SKIP_RE_TOOLS=1
-  SKIP_THEME=1 / SKIP_RICE=1 / SKIP_OLLAMA=1 / SKIP_FOXCAGE=1 / SKIP_OPS_HYGIENE=1 / CONFIGURE=1
+  SKIP_THEME=1 / SKIP_RICE=1 / SKIP_OLLAMA=1 / SKIP_FOXCAGE=1 / SKIP_OPS_HYGIENE=1
+  CONFIGURE=1 / SKIP_CONFIGURE=1
 EOF
 }
 
@@ -85,9 +87,13 @@ _install_valid_section() {
 
 INSTALL_MODE="auto"
 INSTALL_CLI_MODE=0
+INSTALL_CLI_ALL=0
+INSTALL_CLI_MENU=0
 INSTALL_UI="${INSTALL_UI:-}"
 INSTALL_ONLY=""
+INSTALL_ONLY_SET=0
 INSTALL_SKIP=""
+INSTALL_SKIP_SET=0
 INSTALL_SECTIONS=""
 
 if [[ ${INSTALL_ALL:-0} == 1 ]]; then
@@ -96,24 +102,24 @@ fi
 
 while (($#)); do
     case "$1" in
-        --menu) INSTALL_MODE="menu"; INSTALL_CLI_MODE=1 ;;
-        --all|-y) INSTALL_MODE="all"; INSTALL_CLI_MODE=1 ;;
+        --menu) INSTALL_MODE="menu"; INSTALL_CLI_MODE=1; INSTALL_CLI_MENU=1 ;;
+        --all|-y) INSTALL_MODE="all"; INSTALL_CLI_MODE=1; INSTALL_CLI_ALL=1 ;;
         --gui|--zenity) INSTALL_UI="gui"; (( INSTALL_CLI_MODE == 0 )) && INSTALL_MODE="menu" ;;
         --tui) INSTALL_UI="tui"; (( INSTALL_CLI_MODE == 0 )) && INSTALL_MODE="menu" ;;
         --plain) INSTALL_UI="plain"; (( INSTALL_CLI_MODE == 0 )) && INSTALL_MODE="menu" ;;
         --only)
             [[ $# -ge 2 ]] || { echo "install.sh: --only requires a comma-separated list" >&2; exit 2; }
-            INSTALL_ONLY="$2"; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1; shift
+            INSTALL_ONLY="${INSTALL_ONLY:+$INSTALL_ONLY,}$2"; INSTALL_ONLY_SET=1; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1; shift
             ;;
         --only=*)
-            INSTALL_ONLY="${1#--only=}"; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1
+            INSTALL_ONLY="${INSTALL_ONLY:+$INSTALL_ONLY,}${1#--only=}"; INSTALL_ONLY_SET=1; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1
             ;;
         --skip)
             [[ $# -ge 2 ]] || { echo "install.sh: --skip requires a comma-separated list" >&2; exit 2; }
-            INSTALL_SKIP="$2"; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1; shift
+            INSTALL_SKIP="${INSTALL_SKIP:+$INSTALL_SKIP,}$2"; INSTALL_SKIP_SET=1; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1; shift
             ;;
         --skip=*)
-            INSTALL_SKIP="${1#--skip=}"; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1
+            INSTALL_SKIP="${INSTALL_SKIP:+$INSTALL_SKIP,}${1#--skip=}"; INSTALL_SKIP_SET=1; INSTALL_MODE="filter"; INSTALL_CLI_MODE=1
             ;;
         --minimal) export MINIMAL_PACKAGES=1 ;;
         --list) install_list_sections; exit 0 ;;
@@ -126,12 +132,20 @@ while (($#)); do
     shift
 done
 
-if [[ -n $INSTALL_ONLY && -n $INSTALL_SKIP ]]; then
+if (( INSTALL_CLI_ALL && INSTALL_CLI_MENU )); then
+    echo "install.sh: use either --all or --menu, not both" >&2
+    exit 2
+fi
+if (( INSTALL_ONLY_SET && INSTALL_SKIP_SET )); then
     echo "install.sh: use either --only or --skip, not both" >&2
     exit 2
 fi
+if (( (INSTALL_ONLY_SET || INSTALL_SKIP_SET) && (INSTALL_CLI_ALL || INSTALL_CLI_MENU) )); then
+    echo "install.sh: --only/--skip cannot be combined with --all or --menu" >&2
+    exit 2
+fi
 
-if [[ -n $INSTALL_ONLY ]]; then
+if (( INSTALL_ONLY_SET )); then
     IFS=',' read -r -a _req <<<"$INSTALL_ONLY"
     _chosen=()
     for _s in "${_req[@]}"; do
@@ -140,7 +154,9 @@ if [[ -n $INSTALL_ONLY ]]; then
             echo "install.sh: unknown section '$_s' (run ./install.sh --list)" >&2
             exit 2
         fi
-        _chosen+=("$_s")
+        _seen=0
+        for _e in "${_chosen[@]}"; do [[ $_e == "$_s" ]] && _seen=1; done
+        (( _seen == 0 )) && _chosen+=("$_s")
     done
     if [[ ${#_chosen[@]} -eq 0 ]]; then
         echo "install.sh: --only list is empty" >&2
@@ -151,16 +167,22 @@ if [[ -n $INSTALL_ONLY ]]; then
         CONFIGURE=1
         SKIP_CONFIGURE=0
     fi
-    unset _req _chosen _s
-elif [[ -n $INSTALL_SKIP ]]; then
+    unset _req _chosen _s _e _seen
+elif (( INSTALL_SKIP_SET )); then
     IFS=',' read -r -a _sk <<<"$INSTALL_SKIP"
+    _sk_valid=()
     for _s in "${_sk[@]}"; do
         [[ -z $_s ]] && continue
         if ! _install_valid_section "$_s"; then
             echo "install.sh: unknown section '$_s' (run ./install.sh --list)" >&2
             exit 2
         fi
+        _sk_valid+=("$_s")
     done
+    if [[ ${#_sk_valid[@]} -eq 0 ]]; then
+        echo "install.sh: --skip list is empty" >&2
+        exit 2
+    fi
     _base=("${INSTALL_DEFAULT_SECTIONS[@]}")
     if [[ ${CONFIGURE:-0} == 1 || ${CONFIGURE:-} == Y ]]; then
         _base+=(configure)
@@ -168,7 +190,7 @@ elif [[ -n $INSTALL_SKIP ]]; then
     _chosen=()
     for _d in "${_base[@]}"; do
         _drop=0
-        for _s in "${_sk[@]}"; do
+        for _s in "${_sk_valid[@]}"; do
             [[ $_d == "$_s" ]] && _drop=1
         done
         (( _drop == 0 )) && _chosen+=("$_d")
@@ -178,7 +200,7 @@ elif [[ -n $INSTALL_SKIP ]]; then
         exit 0
     fi
     INSTALL_SECTIONS="$(printf '%s\n' "${_chosen[@]}")"
-    unset _sk _base _chosen _d _s _drop
+    unset _sk _sk_valid _base _chosen _d _s _drop
 elif [[ $INSTALL_MODE == menu || ( $INSTALL_MODE == auto && ( ( -t 0 && -t 1 ) || $INSTALL_UI == gui || $INSTALL_UI == zenity ) ) ]]; then
     # shellcheck source=provision/lib/ui-menu.sh
     source provision/lib/ui-menu.sh
@@ -210,7 +232,7 @@ elif [[ $INSTALL_MODE == menu || ( $INSTALL_MODE == auto && ( ( -t 0 && -t 1 ) |
                     stow      "Dotfiles stow + /etc system configs + user timers" on \
                     aur       "AUR packages (packages/aur.txt)" on \
                     shell     "zsh login shell, Node 22 (fnm), atuin history, zram" on \
-                    desktop   "GNOME session, location, Console, GDM, theme, extensions" on \
+                    desktop   "GNOME session, location, Console, GDM, theme, terminal rice, extensions" on \
                     dev       "Git global config + Neovim plugins/treesitter" on \
                     ai        "AI & RE stack (skills, Headroom, agents, ghidra-cli, Obscura, Ollama)" on \
                     apps      "Optional apps (PhotoGIMP, foxcage)" on \
@@ -365,6 +387,8 @@ _install_cleanup() {
     fi
 }
 trap _install_cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 _install_needs_sudo() {
     local s
@@ -491,26 +515,23 @@ for dir in */; do
         stow -R -t "$HOME" "$dir" \
             || fail_step "stow failed for package: $dir"
     else
-        $STOW_CMD "$dir" "$HOME" \
+        "$STOW_CMD" "$dir" "$HOME" \
             || fail_step "minimal-stow failed for package: $dir"
     fi
 done
 cd .. || exit 1
 echo "Installing system/etc as root-owned files (system/scripts/system-setup.sh — /etc must not symlink into \$HOME)."
 bash system/scripts/system-setup.sh || fail_step "System setup failed (sudo required)."
+# User units shipped by stow packages (stow links them; nothing enabled them).
+# daemon-reload first: the manager has not seen the freshly linked unit file.
+run_step "tmp-semgrep-cleanup.timer" bash -c \
+    'systemctl --user daemon-reload && systemctl --user enable --now tmp-semgrep-cleanup.timer'
 fi
 
 # 2.05 AUR after system-setup so paru/makepkg see x86-64-v3 flags
 if section_on aur && [ -f "provision/scripts/install-aur.sh" ]; then
     echo "Installing AUR packages..."
     run_step "AUR install" bash provision/scripts/install-aur.sh
-fi
-
-# 2.0a User units shipped by stow packages (stow links them; nothing enabled them).
-# daemon-reload first: the manager has not seen the freshly linked unit file.
-if section_on stow; then
-    run_step "tmp-semgrep-cleanup.timer" bash -c \
-        'systemctl --user daemon-reload && systemctl --user enable --now tmp-semgrep-cleanup.timer'
 fi
 
 # 2.0 Login shell: zsh (the dotfiles' primary shell; kitty, Ghostty, Console

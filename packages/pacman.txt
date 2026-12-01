@@ -148,6 +148,8 @@ awww
 # --now tailscaled && sudo tailscale up, then security/scripts/firewalld-tailscale.sh
 tailscale
 tmux
+# Themeable LS_COLORS for eza/fd/ls and Zsh completions (gruvbox/nord via rice-theme)
+vivid
 wl-clipboard
 # Virtualization (TPM 2.0 emulator for Windows 11 / Secure Boot guests in virt-manager)
 swtpm

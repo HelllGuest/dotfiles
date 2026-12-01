@@ -440,20 +440,35 @@ _rice_starship
 # Layout-only fzf flags (colors come from _rice_apply_cli).
 : "${_RICE_FZF_LAYOUT:=--height=40% --layout=reverse --border=rounded --preview-window=right:55%:wrap --bind=ctrl-f:preview-page-down --bind=ctrl-b:preview-page-up}"
 
-# bat + fzf colors from the active rice (starship state), or gruvbox defaults.
+# bat + fzf + delta (via BAT_THEME) + LS_COLORS from the active rice (starship state), or gruvbox defaults.
 _rice_apply_cli() {
-    local pal
+    local pal lsc=""
     pal=$(_rice_get starship) || pal=gruvbox_dark
     case $pal in
         secops)
             export BAT_THEME=Nord
             export FZF_DEFAULT_OPTS="$_RICE_FZF_LAYOUT --color=fg:#ecfeff,bg:#090d16,hl:#38bdf8,fg+:#f8fafc,bg+:#1e293b,hl+:#7dd3fc,info:#34d399,prompt:#5eead4,pointer:#38bdf8,marker:#34d399,spinner:#fb7185,header:#64748b"
+            if command -v vivid >/dev/null 2>&1; then
+                lsc=$(vivid generate nord 2>/dev/null || true)
+            fi
             ;;
         *)
             export BAT_THEME=gruvbox-dark
             export FZF_DEFAULT_OPTS="$_RICE_FZF_LAYOUT --color=fg:#ebdbb2,bg:#282828,hl:#83a598,fg+:#ebdbb2,bg+:#3c3836,hl+:#8ec07c,info:#fabd2f,prompt:#fe8019,pointer:#fb4934,marker:#b8bb26,spinner:#fb4934,header:#928374"
+            if command -v vivid >/dev/null 2>&1; then
+                lsc=$(vivid generate gruvbox-dark 2>/dev/null || vivid generate gruvbox 2>/dev/null || true)
+            fi
             ;;
     esac
+    if [[ -n $lsc ]]; then
+        export LS_COLORS="$lsc"
+    elif [[ -z ${LS_COLORS:-} ]] && command -v dircolors >/dev/null 2>&1; then
+        eval "$(dircolors -b 2>/dev/null)" || true
+    fi
+    if [[ -n ${ZSH_VERSION:-} && -n ${LS_COLORS:-} ]]; then
+        # Refresh Zsh completion colors (loaded before .shell-functions in .zshrc).
+        eval 'zstyle ":completion:*" list-colors "${(s.:.)LS_COLORS}"' 2>/dev/null || true
+    fi
 }
 _rice_apply_cli
 
@@ -501,7 +516,7 @@ _rice_has_config_flag() {
     return 1
 }
 
-unalias ff btop htop 2>/dev/null || true
+unalias ff btop htop btm 2>/dev/null || true
 ff() {
     local p dir="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
     if ! _rice_has_config_flag "$@" && p=$(_rice_get fastfetch) && [[ -f $dir/$p.jsonc ]]; then
@@ -537,6 +552,22 @@ htop() {
     else
         command htop "$@"
     fi
+}
+
+# bottom (btm): gruvbox or nord — follows starship state unless --theme/config passed.
+btm() {
+    local a pal theme=gruvbox
+    for a in "$@"; do
+        case "$a" in
+            --theme|--theme=*|-C|--config_location|--config_location=*|-h|--help|-V|--version)
+                command btm "$@"
+                return
+                ;;
+        esac
+    done
+    pal=$(_rice_get starship) || pal=gruvbox_dark
+    [[ $pal == secops ]] && theme=nord
+    command btm --theme "$theme" "$@"
 }
 
 # Fastfetch presets: ff-preset (list) | ff-preset <name> (preview) | ff-preset use <name> | ff-preset reset

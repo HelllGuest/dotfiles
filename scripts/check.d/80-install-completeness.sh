@@ -25,7 +25,7 @@ if command -v flatpak >/dev/null 2>&1; then
     _m=""
     while IFS= read -r _a; do
         grep -qx "$_a" <<<"$_fp" || _m+="$_a "
-    done < <(list_entries "$REPO_ROOT/packages/flatpak.txt")
+    done < <(flatpak_targets)
     if [ -n "$_m" ]; then
         check_fail "flatpaks not installed: $_m— bash provision/scripts/install-flatpaks.sh"
     else
