@@ -214,6 +214,16 @@ done
 grep -qx 'FAILS=6' <<<"$out" || fail "check.sh must count each problem as a failure: $out"
 ! grep -q "present-cmd' not installed" <<<"$out" || fail "installed shortcut command must pass"
 
+# flatpak_targets honors MINIMAL_PACKAGES=1 and SKIP_MOBILE_DEV=1 (skips Android Studio).
+_fp_all="$(REPO_ROOT="$ROOT" bash -c 'source "$1"; flatpak_targets' _ "$ROOT/provision/lib/pkg-lists.sh")"
+grep -qx 'com.google.AndroidStudio' <<<"$_fp_all" || fail "flatpak_targets default must include Android Studio"
+_fp_min="$(MINIMAL_PACKAGES=1 REPO_ROOT="$ROOT" bash -c 'source "$1"; flatpak_targets' _ "$ROOT/provision/lib/pkg-lists.sh")"
+! grep -qx 'com.google.AndroidStudio' <<<"$_fp_min" || fail "MINIMAL_PACKAGES=1 must skip Android Studio"
+grep -qx 'com.github.tchx84.Flatseal' <<<"$_fp_min" || fail "MINIMAL_PACKAGES=1 must keep Flatseal"
+_fp_mob="$(SKIP_MOBILE_DEV=1 REPO_ROOT="$ROOT" bash -c 'source "$1"; flatpak_targets' _ "$ROOT/provision/lib/pkg-lists.sh")"
+! grep -qx 'com.google.AndroidStudio' <<<"$_fp_mob" || fail "SKIP_MOBILE_DEV=1 must skip Android Studio"
+unset -v _fp_all _fp_min _fp_mob
+
 # --- ai-rules/install.sh: missing jq is a failure, not a skip -----------------
 K="$T/kit"
 mkdir -p "$K/home/.config/Code/User" "$K/src"

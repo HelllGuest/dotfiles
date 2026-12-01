@@ -62,6 +62,20 @@ aur_targets() {
     fi
 }
 
+# flatpak_targets: packages/flatpak.txt minus opt-out heavy bundles.
+# Opt-out env flags: MINIMAL_PACKAGES=1, SKIP_MOBILE_DEV=1.
+flatpak_targets() {
+    local list skip_mobile="${SKIP_MOBILE_DEV:-0}"
+    [[ ${MINIMAL_PACKAGES:-0} == 1 ]] && skip_mobile=1
+    list="$(list_entries "$REPO_ROOT/packages/flatpak.txt")"
+    if [[ $skip_mobile == 1 ]]; then
+        list="$(grep -vx 'com.google.AndroidStudio' <<<"$list" || true)"
+    fi
+    if [ -n "$list" ]; then
+        printf '%s\n' "$list"
+    fi
+}
+
 # missing_pkgs: read names on stdin, print those pacman does not have installed.
 missing_pkgs() {
     local p

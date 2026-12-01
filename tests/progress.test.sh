@@ -470,6 +470,32 @@ bash -euo pipefail -c '
   rc=0; UI_CANCEL_LABEL=Back ui_checklist "Sub" a "A" on <<<BACK >/dev/null 2>&1 || rc=$?
   [[ $rc -eq 1 ]] || exit 12
 ' _ "$ROOT/provision/lib/ui-menu.sh" || fail "ui-menu.sh plain BACK/b failed"
+# CLI option validation: empty --only/--skip must exit 2 (never silently run full install);
+# conflicting --only/--skip with --all/--menu must exit 2; repeated --only merges.
+for _bad_args in "--only=" "--skip=" "--skip ," "--only check --all" "--only check --menu" "--skip check --all" "--all --menu" "--menu -y"; do
+  : >"$IR/ran"
+  _rc=0
+  # shellcheck disable=SC2086
+  PATH="$IR/bin:$PATH" bash "$IR/install.sh" $_bad_args </dev/null >/dev/null 2>&1 || _rc=$?
+  [[ $_rc -eq 2 ]] || fail "install.sh $_bad_args must exit 2 (got $_rc)"
+  [[ ! -s $IR/ran ]] || fail "install.sh $_bad_args must not run any scripts: $(cat "$IR/ran")"
+done
+for _empty_flag in --only --skip; do
+  : >"$IR/ran"
+  _rc=0
+  PATH="$IR/bin:$PATH" bash "$IR/install.sh" "$_empty_flag" "" </dev/null >/dev/null 2>&1 || _rc=$?
+  [[ $_rc -eq 2 ]] || fail "install.sh $_empty_flag \"\" must exit 2 (got $_rc)"
+  [[ ! -s $IR/ran ]] || fail "install.sh $_empty_flag \"\" must not run any scripts: $(cat "$IR/ran")"
+done
+: >"$IR/ran"
+_dup_out="$(PATH="$IR/bin-ok:$PATH" bash "$IR/install.sh" --only dev --only dev --only check </dev/null 2>&1)" \
+  || fail "repeated --only dev --only dev --only check failed: $_dup_out"
+[[ "$(tr '\n' ' ' <"$IR/ran")" == "git-setup nvim-setup check validate-configs " ]] \
+  || fail "repeated --only must merge sections (got: $(cat "$IR/ran"))"
+grep -q 'Selected sections: dev check' <<<"$_dup_out" \
+  && ! grep -q 'Selected sections: dev dev' <<<"$_dup_out" \
+  || fail "repeated --only must deduplicate Selected sections: $_dup_out"
+unset -v _bad_args _empty_flag _rc _dup_out
 unset -v IR _s _out _pm_out
 
 # Desktop launcher for GUI installer exists and is valid, and zenity is in pacman.txt.

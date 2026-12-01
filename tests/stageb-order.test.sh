@@ -52,6 +52,9 @@ done
 
 # AUR after system-setup (makepkg x86-64-v3); skills before Headroom; no root; no --adopt
 grep -qE 'EUID.*-eq 0' "$I" || fail "install.sh must reject root (EUID == 0)"
+grep -q "trap 'exit 130' INT" "$I" && grep -q "trap 'exit 143' TERM" "$I" \
+  || fail "install.sh must trap INT and TERM so _install_cleanup kills SUDO_KEEPALIVE_PID"
+grep -q '"$STOW_CMD" "$dir" "$HOME"' "$I" || fail "install.sh must quote \$STOW_CMD"
 grep -qE 'EUID.*-eq 0' "$ROOT/stow-only.sh" || fail "stow-only.sh must reject root (EUID == 0)"
 grep -q 'cd "$(dirname "$0")"' "$ROOT/stow-only.sh" || fail "stow-only.sh must cd to repo root"
 (( $(line 'mkdir -p "$HOME/.config"') < $(line 'stow -R -t "$HOME"') )) \

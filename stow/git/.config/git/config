@@ -72,7 +72,7 @@
 	light                 = false
 	side-by-side          = true
 	line-numbers          = true
-	syntax-theme          = Monokai Extended
+	# syntax-theme intentionally omitted so delta follows BAT_THEME (gruvbox-dark / Nord via rice-theme)
 	file-style            = bold yellow ul
 	file-decoration-style = none
 	hunk-header-style     = file line-number syntax
@@ -82,7 +82,6 @@
 	blame-separator-format = "{n:^5} "
 	hyperlinks            = true
 	hyperlinks-file-link-format = "file://{path}"
-	width = 216
 
 [interactive]
 	diffFilter = delta --color-only --features=interactive

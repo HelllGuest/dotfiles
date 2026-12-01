@@ -17,7 +17,7 @@ fi
 
 # shellcheck source=../lib/pkg-lists.sh
 source "$REPO_ROOT/provision/lib/pkg-lists.sh"
-mapfile -t refs < <(list_entries "$LIST")
+mapfile -t refs < <(flatpak_targets)
 if [[ ${#refs[@]} -eq 0 ]]; then
     exit 0
 fi

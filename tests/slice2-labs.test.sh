@@ -589,6 +589,12 @@ grep -q 'fail_rice\|RICE_FAILED' "$ROOT/desktop/scripts/rice-setup.sh" \
   || fail "rice-setup must fail loud (no silent || true on stow/pacman)"
 grep -q 'rice-theme gruvbox' "$ROOT/desktop/scripts/rice-setup.sh" \
   || fail "rice-setup must apply rice-theme gruvbox after stow"
+! grep -qE '^[[:space:]]*syntax-theme[[:space:]]*=|^[[:space:]]*width[[:space:]]*=' "$ROOT/stow/git/.config/git/config" \
+  || fail "git delta must follow BAT_THEME and terminal width (no hardcoded syntax-theme or width)"
+grep -q "alias ip='ip -color=auto'" "$ROOT/stow/zsh/.shell-aliases" \
+  || fail ".shell-aliases must enable ip -color=auto"
+grep -q "alias df='duf -theme ansi'" "$ROOT/stow/zsh/.shell-aliases" \
+  || fail ".shell-aliases must use duf -theme ansi"
 grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" \
   || fail "btop.conf must set save_config_on_exit = false (stowed file)"
 (
@@ -598,9 +604,10 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
     "$_rt/cfg/alacritty/themes" "$_rt/cfg/kitty/themes" "$_rt/cfg/nvim/colors" \
     "$_rt/cfg/contour" "$_rt/cfg/htop" "$_rt/state" "$_rt/empty" "$_rt/bin"
   # Stubs log their arguments: the wrappers must pick the override config.
-  for _c in fastfetch btop; do
+  for _c in fastfetch btop btm; do
     printf '#!/bin/sh\necho "%s $*" >>"$RICE_LOG"\n' "$_c" >"$_rt/bin/$_c"; chmod +x "$_rt/bin/$_c"
   done
+  printf '#!/bin/sh\n[ "$1" = generate ] && printf "di=01;33:%%s=1" "$2"\n' >"$_rt/bin/vivid"; chmod +x "$_rt/bin/vivid"
   printf '#!/bin/sh\necho "htop HTOPRC=${HTOPRC:-} $*" >>"$RICE_LOG"\n' >"$_rt/bin/htop"; chmod +x "$_rt/bin/htop"
   # Contour: real binary stub + stowed rice wrapper (CONTOUR_BIN).
   printf '#!/bin/sh\necho "contour $*" >>"$RICE_LOG"\n' >"$_rt/bin/contour-real"; chmod +x "$_rt/bin/contour-real"
@@ -679,10 +686,24 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
       || fail "$_sh: rice-theme gruvbox must leave contour on stowed gruvbox-dark (no state copy)"
     _bat="$(_rs 'printf %s "${BAT_THEME:-}"')"
     [[ $_bat == gruvbox-dark ]] || fail "$_sh: rice-theme gruvbox must set BAT_THEME=gruvbox-dark (got $_bat)"
+    _lsc="$(_rs 'printf %s "${LS_COLORS:-}"')"
+    [[ $_lsc == *"gruvbox-dark=1"* ]] || fail "$_sh: rice-theme gruvbox must set LS_COLORS via vivid (got $_lsc)"
     grep -q 'gsettings set org.gnome.desktop.interface accent-color yellow' "$RICE_LOG" \
       || fail "$_sh: rice-theme gruvbox must set GNOME accent yellow: $(cat "$RICE_LOG")"
     grep -q 'gsettings set org.gnome.TextEditor style-scheme gruvbox-dark' "$RICE_LOG" \
       || fail "$_sh: rice-theme gruvbox must set TextEditor gruvbox-dark"
+    : >"$RICE_LOG"; _rs 'btm'
+    grep -qx 'btm --theme gruvbox' "$RICE_LOG" || fail "$_sh: btm gruvbox must inject --theme gruvbox: $(cat "$RICE_LOG")"
+    : >"$RICE_LOG"; _rs 'btm -c'
+    grep -qx 'btm --theme gruvbox -c' "$RICE_LOG" || fail "$_sh: btm -c (--celsius) must keep --theme gruvbox: $(cat "$RICE_LOG")"
+    : >"$RICE_LOG"; _rs 'btm -C /tmp/btm.toml'
+    grep -qx 'btm -C /tmp/btm.toml' "$RICE_LOG" || fail "$_sh: btm -C must pass through: $(cat "$RICE_LOG")"
+    : >"$RICE_LOG"; _rs 'btm --theme default'
+    grep -qx 'btm --theme default' "$RICE_LOG" || fail "$_sh: btm explicit --theme must pass through: $(cat "$RICE_LOG")"
+    # dircolors fallback when vivid is absent and LS_COLORS is empty
+    _lsc_fb="$(env -u LS_COLORS PATH="/usr/bin:/bin" XDG_CONFIG_HOME="$_rt/cfg" XDG_STATE_HOME="$_rt/state" \
+      "$_sh" -c 'source "$1"; printf %s "${LS_COLORS:-}"' _ "$ROOT/stow/zsh/.shell-functions")"
+    [[ -n $_lsc_fb ]] || fail "$_sh: _rice_apply_cli must populate LS_COLORS via dircolors when vivid is absent"
     : >"$RICE_LOG"; _rs 'htop'
     grep -q "htop HTOPRC=$_st/htoprc" "$RICE_LOG" \
       || fail "$_sh: htop must use state HTOPRC under gruvbox: $(cat "$RICE_LOG")"
@@ -746,6 +767,10 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
       || fail "$_sh: rice-theme secops must set TextEditor secops-dark"
     _bat="$(_rs 'printf %s "${BAT_THEME:-}"')"
     [[ $_bat == Nord ]] || fail "$_sh: rice-theme secops must set BAT_THEME=Nord (got $_bat)"
+    _lsc="$(_rs 'printf %s "${LS_COLORS:-}"')"
+    [[ $_lsc == *"nord=1"* ]] || fail "$_sh: rice-theme secops must set LS_COLORS via vivid nord (got $_lsc)"
+    : >"$RICE_LOG"; _rs 'btm'
+    grep -qx 'btm --theme nord' "$RICE_LOG" || fail "$_sh: btm secops must inject --theme nord: $(cat "$RICE_LOG")"
     : >"$RICE_LOG"; _rs 'htop'
     grep -qx 'color_scheme=7' "$_st/htoprc" || fail "$_sh: htop secops must use Nord (7)"
     : >"$RICE_LOG"; _rs 'contour'
