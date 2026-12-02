@@ -201,7 +201,7 @@ Shared config lives in tracked `stow/git/.config/git/config`; machine-local iden
 
 ### AI Tooling & Headroom
 
-`./install.sh` sets up shared agent rules/skills ([ai/rules/README.md](ai/rules/README.md)), OpenCode (opt-in pinned Gemini CLI via `INSTALL_GEMINI_CLI=1`), Caveman, Ponytail, Obscura CDP/MCP, RE/Android/ecosystem skills, and **Headroom** (pinned pipx token-compression proxy, telemetry off). Optional CLI compressor: `bash ai/scripts/install-rtk.sh`. Optional Claude Code CLI: `npm install -g @anthropic-ai/claude-code`.
+`./install.sh` sets up shared agent rules/skills ([ai/rules/README.md](ai/rules/README.md)) for **Claude Code**, **Cursor (`agent`)**, **Antigravity (`agy`)**, **OpenCode**, and **Gemini CLI** (opt-in pinned via `INSTALL_GEMINI_CLI=1`), with telemetry disabled across all five, plus Caveman, Ponytail, Obscura CDP/MCP, RE/Android/ecosystem skills, and **Headroom** (pinned pipx token-compression proxy, telemetry off). Optional CLI compressor: `bash ai/scripts/install-rtk.sh`. Optional Claude Code CLI: `npm install -g @anthropic-ai/claude-code`.
 
 ```bash
 bash ai/scripts/headroom-setup.sh                     # install/upgrade + MCP registration

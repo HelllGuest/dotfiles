@@ -1199,7 +1199,7 @@ Installed or wired by `./install.sh`; documented once in the README:
 
 * fnm Node pins: [README — Node.js (fnm)](../README.md#nodejs-fnm)
 * x86-64-v3 makepkg + `rebuild-v3.sh`, PhotoGIMP, and Dash2Dock: [README — Desktop, GNOME Theme Packs & Optional Apps](../README.md#desktop-gnome-theme-packs--optional-apps) and [GNOME extensions](../README.md#how-to-gnome-extension-zips-fetch-gnome-extensionssh)
-* Headroom proxy (Claude / Cursor): [README — AI Tooling & Headroom](../README.md#ai-tooling--headroom)
+* Headroom proxy & AI tooling (Claude Code, Cursor/`agent`, Antigravity/`agy`, OpenCode, Gemini CLI): [README — AI Tooling & Headroom](../README.md#ai-tooling--headroom)
 
 ---
 
@@ -1214,7 +1214,7 @@ lab-re --check && lab-re
 bash ai/scripts/install-ghidra-cli.sh
 ```
 
-* Terminals: kitty (primary: Super+Return, `xdg-terminals.list`, `x-scheme-handler/terminal`) + ghostty + gnome-console + optional contour/alacritty; rice via `desktop/scripts/rice-setup.sh` (Gruvbox default; `rice-theme gruvbox|secops|--dry` covers Kitty/Neovim/Contour wrapper+desktop/htop/bat/fzf/GNOME accent+TextEditor, `arch-os` diagonal Starship prompt with `gruvbox_dark`/`secops`/`arch_os` palettes, and Fastfetch `kitty-direct` PNG logos with `goku` two-card default via `ff-preset`). Ptyxis/rio/wezterm/foot pruned.
+* Terminals: kitty (primary: Super+Return, `xdg-terminals.list`, `x-scheme-handler/terminal`) + ghostty + gnome-console + optional contour/alacritty; rice via `desktop/scripts/rice-setup.sh` (Gruvbox default; `rice-theme gruvbox|secops|--dry` covers Kitty/Neovim/Contour wrapper+desktop/btop/htop/btm/bat/delta/fzf/`LS_COLORS`/GNOME accent+TextEditor, `arch-os` diagonal Starship prompt with `gruvbox_dark`/`secops`/`arch_os` palettes, and Fastfetch `kitty-direct` PNG logos with `goku` two-card default via `ff-preset`). Ptyxis/rio/wezterm/foot pruned.
 * ghidra-cli: cargo CLI + host skill under `ai/skills/ghidra-cli-host/`; GUI via `ghidra-gui` (cargo `ghidra` shadows `/usr/bin/ghidra`). An install failure is recorded by `./install.sh`, which exits 1 at the end
 * Host `install-rea.sh` is optional only (needs JDK≥21); Stage B AI stack skips it
 

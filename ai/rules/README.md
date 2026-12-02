@@ -47,11 +47,11 @@ Edit `ai/rules/` in this repo and re-run `./install.sh` (re-runnable anytime; us
 
 | Tool | Rules | Skills | Telemetry |
 |------|-------|--------|-----------|
-| Claude Code | `CLAUDE.md` → `@AGENTS.md` | `~/.claude/skills` | `claude-settings.json` (`includeCoAuthoredBy: false`) + host env |
-| Cursor / `agent` | `AGENTS.md` + `.cursor/rules` | `~/.cursor/skills` | `vscode-family-telemetry.json` + host env |
-| Antigravity / `agy` | `AGENTS.md`, `GEMINI.md`, `~/.gemini/config/` | `~/.gemini/config/skills` | `vscode-family-telemetry.json` + `~/.gemini/settings.json` |
-| Gemini CLI | `GEMINI.md` → `@AGENTS.md`, `~/.gemini/` | `~/.gemini/skills` | `~/.gemini/settings.json` + `GEMINI_TELEMETRY_ENABLED=false` |
-| OpenCode | `AGENTS.md`, `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills` | `share: disabled`, `autoupdate: false`, `openTelemetry: false` + host env |
+| Claude Code | `CLAUDE.md` → `@AGENTS.md` | `~/.claude/skills` | `claude-settings.json` (`DISABLE_TELEMETRY=1`, `includeCoAuthoredBy: false`, `skipWebFetchPreflight: true`, `ANTHROPIC_TELEMETRY=false`, `DISABLE_NON_ESSENTIAL_MODEL_CALLS=1`) + host env |
+| Cursor / `agent` | `AGENTS.md` + `.cursor/rules` | `~/.cursor/skills` | `vscode-family-telemetry.json` (`privacyMode: enabled`) + host env |
+| Antigravity / `agy` | `AGENTS.md`, `GEMINI.md`, `~/.gemini/config/` | `~/.gemini/skills`, `~/.gemini/config/skills` | `vscode-family-telemetry.json` (`Antigravity IDE` & `Antigravity`) + `~/.gemini/settings.json` + host env |
+| Gemini CLI | `GEMINI.md` → `@AGENTS.md`, `~/.gemini/` | `~/.gemini/skills` | `~/.gemini/settings.json` (`usageStatisticsEnabled: false`, `telemetry.enabled: false`) + `GEMINI_TELEMETRY_ENABLED=false` |
+| OpenCode | `AGENTS.md`, `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills` | `share: disabled`, `autoupdate: false`, `experimental.openTelemetry: false` + `OPENCODE_DISABLE_AUTOUPDATE=1` |
 
 ## Global Git Hooks & Trust Model
 

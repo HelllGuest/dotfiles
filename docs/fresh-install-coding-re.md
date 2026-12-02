@@ -33,7 +33,7 @@ Installed by `./install.sh`:
 | Editors | Neovim (Lazy.nvim), VSCodium, Cursor, Antigravity (AUR) |
 | Languages | `fnm` Node 22, Rust, `python-pipx`, `flutter-bin`, JDK + JDK 17 (Android); Go optional (`sudo pacman -S --needed go`) |
 | Mobile | Flatpak Android Studio (`as`), `ANDROID_HOME` in `.shell-exports` |
-| AI stack | `sync-agent-skills`, Headroom (`hr-*`), optional RTK (`install-rtk.sh`), OpenCode, Gemini CLI (opt-in), Caveman, Ponytail, Obscura, OpenCode↔Ollama (P15) |
+| AI stack | `sync-agent-skills` ([ai/rules/README.md](../ai/rules/README.md): Claude Code, Cursor/`agent`, Antigravity/`agy`, OpenCode, opt-in Gemini CLI; all telemetry off), Headroom (`hr-*`), optional RTK (`install-rtk.sh`), Caveman, Ponytail, Obscura, OpenCode↔Ollama (P15) |
 | Containers | Rootless Podman primary (`DOCKER_HOST` wired automatically; setup & Docker escape hatch in [README — Containers](../README.md#containers-podman-first)) |
 | Labs | `lab-triage`, `lab-re`, `lab-android`, `lab-web`, `lab-detonate`, `lab-mcp` (`firewalld-lab-zones.sh` then `labs-setup.sh`; wrappers fail with `/srv/lab/samples missing` until setup runs) |
 
