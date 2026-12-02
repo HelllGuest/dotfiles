@@ -91,7 +91,7 @@ calls a root-owned path), `lab-malware` firewalld zone (DROP, no masquerade or
 forwards) and `virbr-malware` (no `<forward>`; redefined if one appears),
 USBGuard setup (refuses empty policy; rules 0600), `tmp-to-disk.sh` (`nosuid,nodev`),
 `install-caveman.sh` / `install-foxcage.sh` / `kali-disposable.sh` / `builds/st`
-(SHA-pinned), opencode / kimi / rea-agents (version-pinned), git config
+(SHA-pinned), opencode / rea-agents (version-pinned), git config
 (libsecret helper, `fsckObjects`), browser telemetry prefs, no `eval` of
 untrusted data, no `sudo -E`, no world-writable `chmod`.
 

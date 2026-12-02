@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# ai-stack-setup.sh — Headroom + Continue + agent plugins (Slice 2).
+# ai-stack-setup.sh — Headroom + OpenCode + agent plugins (Slice 2).
 #
 # Full run (configure.sh SETUP_AI): Headroom + coding-agents + Ponytail + extras.
-# AI_STACK_EXTRAS_ONLY=1 (install.sh): only Continue / OpenCode↔ollama / hr-proxy
+# AI_STACK_EXTRAS_ONLY=1 (install.sh): only OpenCode↔ollama / hr-proxy
 #   — cores already installed earlier in install.sh (incl. Caveman).
 set -euo pipefail
 
@@ -23,19 +23,7 @@ if [[ ${AI_STACK_EXTRAS_ONLY:-0} != 1 ]]; then
   # REA + Ghidra/JADX/JDK live in lab-re (not bare metal). Rebuild: podman build -t localhost/lab-re labs/lab-re
   echo "○ REA backends: use lab-re (JDK21/Ghidra/jadx/rizin inside image) — host install-rea.sh skipped"
 else
-  echo "→ AI stack extras only (Continue / OpenCode↔ollama / hr-proxy)..."
-fi
-
-# Continue.dev FIM → local ollama (P15 only; harmless stub elsewhere)
-CONT_DIR="${HOME}/.continue"
-mkdir -p "$CONT_DIR"
-if [[ -f "$REPO_ROOT/stow/continue/.continue/config.yaml" ]]; then
-  if [[ ! -e "$CONT_DIR/config.yaml" ]]; then
-    cp -a "$REPO_ROOT/stow/continue/.continue/config.yaml" "$CONT_DIR/config.yaml"
-    echo "→ Wrote ~/.continue/config.yaml"
-  else
-    echo "○ ~/.continue/config.yaml exists — leave in place"
-  fi
+  echo "→ AI stack extras only (OpenCode↔ollama / hr-proxy)..."
 fi
 
 # OpenCode local ollama models on P15 (merge so prior MCP/plugin config is kept)
@@ -59,6 +47,13 @@ if path.is_file():
     if isinstance(loaded, dict):
         data = loaded
 
+data["share"] = "disabled"
+data["autoupdate"] = False
+exp = data.setdefault("experimental", {})
+if not isinstance(exp, dict):
+    exp = {}
+    data["experimental"] = exp
+exp["openTelemetry"] = False
 data.setdefault("model", "ollama/qwen3.5:4b")
 provider = data.setdefault("provider", {})
 if not isinstance(provider, dict):

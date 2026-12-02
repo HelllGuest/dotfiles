@@ -1,8 +1,8 @@
 # AGENTS.md: shared rules for every coding agent
 
-This file is the single source of truth for how any AI coding agent (Cursor,
-Antigravity / `agy`, Gemini CLI / Gemini Code Assist / Jules, Kiro, Claude Code,
-Codex, OpenCode, Kimi, or anything else that reads AGENTS.md) should behave in
+This file is the single source of truth for how any AI coding agent (Claude Code,
+Cursor / `agent`, Antigravity / `agy`, Gemini CLI, OpenCode, or anything else
+that reads AGENTS.md) should behave in
 this repository. Projects usually link it from the kit (`~/dev/ai-rules/AGENTS.md`
 or `./ai/rules/AGENTS.md`). Edit the kit copy, not a per-project fork.
 

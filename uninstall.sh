@@ -343,8 +343,7 @@ _is_ai_managed_target() {
     local t="$1"
     [[ "$t" == "$AI_RULES_TARGET" || "$t" == "$AI_RULES_TARGET/"* \
         || "$t" == "$REPO_ROOT/ai/rules" || "$t" == "$REPO_ROOT/ai/rules/"* \
-        || "$t" == "$HOME/.agents/skills" || "$t" == "$HOME/.agents/skills/"* \
-        || "$t" == "${KIMI_CODE_HOME:-$HOME/.kimi-code}/AGENTS.md" ]]
+        || "$t" == "$HOME/.agents/skills" || "$t" == "$HOME/.agents/skills/"* ]]
 }
 
 if section_on ai; then
@@ -364,9 +363,7 @@ if section_on ai; then
         "$HOME/.gemini/AGENTS.md" \
         "$HOME/.gemini/GEMINI.md" \
         "$HOME/.gemini/config/AGENTS.md" \
-        "$HOME/.gemini/config/GEMINI.md" \
-        "$HOME/.codex/AGENTS.md" \
-        "$HOME/.kimi/AGENTS.md"
+        "$HOME/.gemini/config/GEMINI.md"
     do
         if [[ -L "$_r" ]]; then
             _t="$(readlink -m "$_r" 2>/dev/null || readlink "$_r" 2>/dev/null || true)"
@@ -379,14 +376,10 @@ if section_on ai; then
     # Agent skill directories (symlinks only; never delete real vendor dirs)
     for _sdir in \
         "$HOME/.claude/skills" \
-        "$HOME/.kiro/skills" \
         "$HOME/.cursor/skills" \
         "$HOME/.gemini/skills" \
         "$HOME/.gemini/config/skills" \
-        "$HOME/.codex/skills" \
         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills" \
-        "${XDG_CONFIG_HOME:-$HOME/.config}/agents/skills" \
-        "${KIMI_CODE_HOME:-$HOME/.kimi-code}/skills" \
         "$HOME/.agents/skills"
     do
         if [[ -L "$_sdir" ]]; then
@@ -409,8 +402,6 @@ if section_on ai; then
 
     # Remove unmodified copies created by sync-agent-skills.sh (never delete edited/merged files)
     for _pair in \
-        "${KIMI_CODE_HOME:-$HOME/.kimi-code}/AGENTS.md:AGENTS.md" \
-        "$HOME/.kiro/steering/agents.md:AGENTS.md" \
         "$HOME/.cursor/rules/00-agents-pointer.mdc:cursor-mdc/00-agents-pointer.mdc" \
         "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/AGENTS.md:AGENTS.md"
     do

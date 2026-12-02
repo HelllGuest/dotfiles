@@ -16,7 +16,6 @@ for f in \
   "$ROOT/labs/lab-web/Containerfile" \
   "$ROOT/labs/lab-web/compose.yml" \
   "$ROOT/stow/ghostty/.config/ghostty/theme.conf" \
-  "$ROOT/stow/continue/.continue/config.yaml" \
   "$ROOT/stow/gnome-text-editor/.local/share/gtksourceview-5/styles/gruvbox-dark.xml" \
   "$ROOT/stow/btop/.config/btop/themes/gruvbox_dark.theme" \
   "$ROOT/stow/applications/.local/share/applications/kali-disposable.desktop"
@@ -153,7 +152,7 @@ grep -E 'bash[[:space:]].*install-rea\.sh' "$ROOT/ai/scripts/ai-stack-setup.sh" 
 grep -E 'bash[[:space:]].*install-rea\.sh' "$ROOT/install.sh" \
   && fail "install.sh must not auto-run host install-rea (use lab-re)" || true
 grep -q 'AI_STACK_EXTRAS_ONLY=1' "$ROOT/install.sh" \
-  || fail "install.sh must run ai-stack extras (Continue / OpenCode / hr-proxy)"
+  || fail "install.sh must run ai-stack extras (OpenCode / hr-proxy)"
 grep -q 'AI_STACK_EXTRAS_ONLY' "$ROOT/ai/scripts/ai-stack-setup.sh" \
   || fail "ai-stack-setup.sh must honor AI_STACK_EXTRAS_ONLY"
 grep -q 'ollama-setup.sh' "$ROOT/install.sh" \
@@ -220,11 +219,6 @@ grep -q 'sudo firewall-cmd --permanent --get-zones' "$ROOT/security/scripts/fire
 grep -q '^bubblewrap$' "$ROOT/packages/pacman.txt" || fail "bubblewrap in pacman.txt"
 grep -q '^libnotify$' "$ROOT/packages/pacman.txt" || fail "libnotify in pacman.txt"
 grep -q '^btop$' "$ROOT/packages/pacman.txt" || fail "btop in pacman.txt"
-
-grep -q '127.0.0.1:11434' "$ROOT/stow/continue/.continue/config.yaml" \
-  || fail "continue must point at local ollama"
-grep -q 'maxPromptTokens: 2048' "$ROOT/stow/continue/.continue/config.yaml" \
-  || fail "continue FIM token budget"
 
 grep -q 'env_var.LAB_BADGE' "$ROOT/stow/starship/.config/starship.toml" \
   || fail "starship LAB_BADGE badge"
@@ -332,11 +326,14 @@ PY
     DMI_SYSFS_ROOT="$_p15_t/dmi" AI_STACK_EXTRAS_ONLY=1 \
     bash "$ROOT/ai/scripts/ai-stack-setup.sh" >/dev/null
   python3 - "$_p15_t/home/.config/opencode/opencode.json" <<'PY' \
-    || fail "ai-stack-setup.sh overwrote existing model or provider.ollama"
+    || fail "ai-stack-setup.sh overwrote existing model or provider.ollama or skipped telemetry opt-outs"
 import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["model"] == "custom/model", d
 assert d["provider"]["ollama"]["models"] == {"mine:1b": {"name": "mine:1b"}}, d
+assert d["share"] == "disabled", d
+assert d["autoupdate"] is False, d
+assert d["experimental"]["openTelemetry"] is False, d
 PY
 )
 
@@ -381,16 +378,16 @@ PY
   [[ ! -e "$_ut/etc/51-android.rules" ]] || fail "labs-setup created /etc rule when /usr/lib copy already existed"
 )
 
-# Behavioral: install-obscura.sh MCP merge writes Kimi without Cursor dir,
+# Behavioral: install-obscura.sh MCP merge writes Antigravity without Cursor dir,
 # does NOT create ~/.claude.json without ~/.claude, and writes it when ~/.claude exists.
 (
   _ot="$(mktemp -d)"
   trap 'rm -rf "$_ot"' EXIT
-  mkdir -p "$_ot/home/.kimi-code"
+  mkdir -p "$_ot/home/.gemini/config"
   _py_block="$(sed -n '/^  python3 - "\$obscura_bin" <<'\''PY'\''$/,/^PY$/p' "$ROOT/ai/scripts/install-obscura.sh" | sed '1d;$d')"
   [[ -n "$_py_block" ]] || fail "install-obscura.sh missing agent MCP merge block"
   HOME="$_ot/home" python3 -c "$_py_block" "/usr/local/bin/obscura" >/dev/null
-  [[ -f "$_ot/home/.kimi-code/mcp.json" ]] || fail "install-obscura skipped Kimi MCP when ~/.cursor absent"
+  [[ -f "$_ot/home/.gemini/config/mcp_config.json" ]] || fail "install-obscura skipped Antigravity MCP when ~/.cursor absent"
   [[ ! -e "$_ot/home/.claude.json" ]] || fail "install-obscura created ~/.claude.json without ~/.claude dir"
   mkdir -p "$_ot/home/.claude"
   HOME="$_ot/home" python3 -c "$_py_block" "/usr/local/bin/obscura" >/dev/null

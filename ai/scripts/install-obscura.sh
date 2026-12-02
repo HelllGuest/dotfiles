@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install-obscura.sh — Obscura headless browser + MCP for OpenCode / Claude / Cursor
+# install-obscura.sh — Obscura headless browser + MCP for OpenCode / Claude / Cursor / Gemini / Antigravity
 #
 # Installs the GitHub release binary (render + stealth by default) into
 # ~/.local/bin and merges MCP config for detected agents.
@@ -125,7 +125,7 @@ path.write_text(json.dumps(data, indent=2) + "\n")
 print(f"wrote {path}")
 PY
 
-  say "merge Cursor / Kimi / Gemini / Antigravity / Claude MCP"
+  say "merge Cursor / Gemini / Antigravity / Claude MCP"
   python3 - "$obscura_bin" <<'PY'
 import json, sys
 from pathlib import Path
@@ -135,7 +135,6 @@ home = Path.home()
 for path, marker_dir in [
     (home / ".claude.json", home / ".claude"),
     (home / ".cursor/mcp.json", home / ".cursor"),
-    (home / ".kimi-code/mcp.json", home / ".kimi-code"),
     (home / ".gemini/settings.json", home / ".gemini"),
     (home / ".gemini/config/mcp_config.json", home / ".gemini/config"),
 ]:
@@ -162,8 +161,6 @@ for path, marker_dir in [
                 for pdata in projects.values():
                     if isinstance(pdata, dict) and isinstance(pdata.get("mcpServers"), dict):
                         pdata["mcpServers"].pop("obscura", None)
-        elif "kimi" in str(path):
-            entry["enabled"] = True
         servers["obscura"] = entry
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2) + "\n")
@@ -195,5 +192,5 @@ say "smoke"
 "$OBSCURA_BIN_DIR/obscura" fetch https://example.com --eval 'document.title' | head -5
 say "install-obscura done"
 echo "  CLI:  obscura fetch URL | obscura serve | obscura mcp"
-echo "  MCP:  restart OpenCode / Cursor / Claude to load obscura tools"
+echo "  MCP:  restart OpenCode / Cursor / Claude / Gemini / Antigravity to load obscura tools"
 echo "  docs: https://docs.obscura.sh/"

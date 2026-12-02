@@ -73,15 +73,14 @@ printf 'secops\n' >"$FAKE_HOME/.local/state/dotfiles/theme/starship"
 printf 'colors: secops\n' >"$FAKE_HOME/.local/state/dotfiles/theme/contour.yml"
 
 # AI symlinks + unmodified/modified rule copies + real vendor dir + global git config
-mkdir -p "$FAKE_HOME/.kimi-code" "$FAKE_HOME/.kiro/steering" \
+mkdir -p "$FAKE_HOME/.cursor/rules" \
     "$FAKE_HOME/.claude" "$FAKE_HOME/.config/opencode"
 ln -s "$FAKE_KIT/bin_agentsync" "$FAKE_HOME/.local/bin/agentsync"
 ln -s "$FAKE_KIT/AGENTS.md" "$FAKE_HOME/.gemini/AGENTS.md"
 ln -s "$FAKE_KIT/skills/verify" "$FAKE_HOME/.claude/skills/verify"
-cp "$FAKE_KIT/AGENTS.md" "$FAKE_HOME/.kimi-code/AGENTS.md"
 cp "$FAKE_KIT/AGENTS.md" "$FAKE_HOME/.config/opencode/AGENTS.md"
 printf '@AGENTS.md\n' >"$FAKE_HOME/.claude/CLAUDE.md"
-printf '# custom kiro rules\n' >"$FAKE_HOME/.kiro/steering/agents.md"
+printf '# custom cursor rules\n' >"$FAKE_HOME/.cursor/rules/00-agents-pointer.mdc"
 printf 'vendor\n' >"$FAKE_HOME/.claude/skills/vendor-real/SKILL.md"
 export GIT_CONFIG_GLOBAL="$FAKE_HOME/.gitconfig"
 git config --global core.hooksPath "$FAKE_KIT/git-hooks"
@@ -148,8 +147,8 @@ HOME="$FAKE_HOME" XDG_STATE_HOME="$FAKE_HOME/.local/state" \
     || fail "default uninstall must never remove non-symlink files or foreign symlinks"
 [[ ! -L "$FAKE_HOME/.local/bin/agentsync" && ! -L "$FAKE_HOME/.gemini/AGENTS.md" && ! -L "$FAKE_HOME/.claude/skills/verify" ]] \
     || fail "ai section must remove kit symlinks"
-[[ ! -e "$FAKE_HOME/.kimi-code/AGENTS.md" && -f "$FAKE_HOME/.kiro/steering/agents.md" ]] \
-    || fail "ai section must remove unmodified rule copies and preserve edited copies"
+[[ -f "$FAKE_HOME/.cursor/rules/00-agents-pointer.mdc" ]] \
+    || fail "ai section must preserve edited rule copies"
 [[ ! -e "$FAKE_HOME/.config/opencode/AGENTS.md" ]] \
     || fail "ai section must remove unmodified OpenCode AGENTS.md copy"
 [[ ! -e "$FAKE_HOME/.claude/CLAUDE.md" ]] \

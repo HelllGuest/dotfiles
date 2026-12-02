@@ -2,7 +2,7 @@
 # install-re-skills.sh — reverse-engineering Agent Skills (leanrea, playbooks, Android, Ghidra, firmware)
 #
 # Reads packages/agent-skills-re.txt. Installs globally via skills CLI for
-# Cursor, Claude Code, OpenCode, and Kimi Code CLI when present.
+# Cursor, Claude Code, and OpenCode CLI (hub sync mirrors Gemini/Antigravity).
 # Manifest lines: owner/repo  or  owner/repo:skill1,skill2
 # REA MCP + reverse-engineer-anything: ai/scripts/install-rea.sh (separate).
 #

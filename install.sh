@@ -672,9 +672,9 @@ if [ -f "ai/scripts/headroom-setup.sh" ]; then
     run_step "Headroom setup" bash ai/scripts/headroom-setup.sh
 fi
 
-# 3.5b OpenCode + Kimi CLIs + MCP configs (before caveman so opencode is detected)
+# 3.5b OpenCode CLI + MCP config (before caveman so opencode is detected)
 if [ -f "ai/scripts/install-coding-agents.sh" ]; then
-    if need_cmd npm "OpenCode/Kimi" "$NODE_SRC"; then
+    if need_cmd npm "OpenCode" "$NODE_SRC"; then
         run_step "Coding agents" env SKIP_CAVEMAN_OPENCODE=1 bash ai/scripts/install-coding-agents.sh
     fi
 fi
@@ -733,7 +733,7 @@ if [ -f "ai/scripts/install-ecosystem-skills.sh" ]; then
     fi
 fi
 
-# 3.5h Hub mirror after AI installers (→ Claude/Cursor/OpenCode/Kimi)
+# 3.5h Hub mirror after AI installers (→ Claude/Cursor/OpenCode/Gemini/Antigravity)
 if [ -f "ai/scripts/sync-agent-skills.sh" ]; then
     run_step "Agent skills post-sync" bash ai/scripts/sync-agent-skills.sh
 fi
@@ -745,7 +745,7 @@ if [ -f "ai/scripts/install-coding-agents.sh" ] && command -v npm >/dev/null 2>&
     fi
 fi
 
-# 3.5j AI stack extras (Continue FIM config, P15 OpenCode↔ollama, hr-proxy unit).
+# 3.5j AI stack extras (P15 OpenCode↔ollama, hr-proxy unit).
 # Cores (Headroom / coding-agents / Caveman / Ponytail) already ran above.
 if [ -f "ai/scripts/ai-stack-setup.sh" ]; then
     run_step "AI stack extras" env AI_STACK_EXTRAS_ONLY=1 bash ai/scripts/ai-stack-setup.sh
@@ -789,7 +789,7 @@ fi
 # 3.9 Stage B configurator (firewalld / ollama / labs / rice) — opt-in.
 # Default: print hint only (Stage A already seeds firewalld drop). Force with
 # CONFIGURE=1; skip with SKIP_CONFIGURE=1. Headless: CONFIGURE_UI=plain.
-# Runs after stow (containers storage.conf, continue, starship), fnm (node/npm
+# Runs after stow (containers storage.conf, starship), fnm (node/npm
 # for SETUP_AI) and the extension pass, so its modules find what they build on.
 if section_on configure && [ "${SKIP_CONFIGURE:-0}" != 1 ] && [ -f provision/scripts/configure.sh ]; then
     if [ "${CONFIGURE:-0}" = 1 ] || [ "${CONFIGURE:-}" = Y ]; then

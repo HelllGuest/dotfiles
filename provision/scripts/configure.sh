@@ -73,7 +73,7 @@ run_modules_batch() {
     SETUP_OLLAMA "P15: ollama-cuda + qwen models (localhost)" "$OLLAMA_STATE" \
     SETUP_LABS "Labs lab-triage/re/android/web (+ capture)" off \
     SETUP_DETONATE "Detonation VMs + INetSim/PolarProxy" off \
-    SETUP_AI "AI MCP / Headroom / Continue / Ponytail" off \
+    SETUP_AI "AI MCP / Headroom / OpenCode / Ponytail" off \
     SETUP_RICE "Re-run terminal/CLI rice (also runs on install desktop)" off \
     SETUP_THEMES "GNOME theme packs manager (install/uninstall)" off
   )" || return 1

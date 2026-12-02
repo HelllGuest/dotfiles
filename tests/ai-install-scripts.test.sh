@@ -86,8 +86,8 @@ grep -q 'opencode/AGENTS.md' "$ROOT/ai/scripts/sync-agent-skills.sh" \
 
 grep -q 'OPENCODE_NPM_SPEC:-opencode-ai@1.19.6' \
   "$ROOT/ai/scripts/install-coding-agents.sh" || fail "opencode npm pin missing"
-grep -q 'KIMI_NPM_SPEC:-@moonshot-ai/kimi-code@2.7.2' \
-  "$ROOT/ai/scripts/install-coding-agents.sh" || fail "kimi npm pin missing"
+! grep -q 'KIMI_NPM_SPEC\|CODEX_NPM_SPEC' "$ROOT/ai/scripts/install-coding-agents.sh" \
+  || fail "install-coding-agents.sh must not install Kimi or Codex"
 grep -q 'ONLY_CAVEMAN_OPENCODE' "$ROOT/ai/scripts/install-coding-agents.sh" \
   || fail "coding-agents opencode-plugin mode missing"
 grep -q 'owner/repo:skill1,skill2' "$ROOT/ai/scripts/install-ecosystem-skills.sh" \
@@ -148,8 +148,10 @@ agent_skills_parse_entry 'owner/repo:a,b' parsed_pack parsed_args
 [[ "$parsed_pack" == "owner/repo" && "${parsed_args[*]}" == "--skill a --skill b" ]] \
   || fail "agent_skills_parse_entry failed for owner/repo:a,b"
 unset parsed_pack parsed_args
-grep -q 'kimi-code-cli' "$ROOT/ai/lib/agent-skills.sh" \
-  || fail "agent-skills lib must target kimi-code-cli"
+! grep -q 'kimi-code-cli' "$ROOT/ai/lib/agent-skills.sh" \
+  || fail "agent-skills lib must not target kimi-code-cli"
+grep -q 'AGENT_SKILLS_CLI_AGENTS=(-a cursor -a claude-code -a opencode)' "$ROOT/ai/lib/agent-skills.sh" \
+  || fail "agent-skills lib must target cursor, claude-code, opencode"
 
 grep -q '9a9f6c4f7afff72a4d38304add19b2eb740693e5' \
   "$ROOT/ai/scripts/install-android-ui-skills.sh" || fail "compose commit pin missing"
@@ -175,10 +177,12 @@ grep -q 'install-coding-agents.sh' "$ROOT/install.sh" \
   || fail "install.sh must call install-coding-agents.sh"
 grep -q 'install-ecosystem-skills.sh' "$ROOT/install.sh" \
   || fail "install.sh must call install-ecosystem-skills.sh"
-grep -q 'opencode\|kimi' "$ROOT/ai/scripts/sync-agent-skills.sh" \
-  || fail "sync-agent-skills must mirror opencode/kimi"
+grep -q 'opencode' "$ROOT/ai/scripts/sync-agent-skills.sh" \
+  || fail "sync-agent-skills must mirror opencode"
 grep -q 'check_agent_skill' "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh || fail "check.sh skill probes missing"
-grep -q 'Kimi Code skills' "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh || fail "check.sh kimi probe missing"
+grep -q 'OpenCode skills' "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh || fail "check.sh opencode probe missing"
+! grep -q 'Kimi Code skills\|Codex skills\|kiro-cli' "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh \
+  || fail "check.sh must not probe removed agents (kimi/codex/kiro)"
 
 # Privacy / telemetry unification
 [[ -f "$ROOT/stow/privacy/.config/environment.d/90-telemetry-optout.conf" ]] \
@@ -263,8 +267,12 @@ grep -q 'TERRAFORM_TELEMETRY_DISABLED=1' "$ROOT/stow/privacy/.config/environment
   || fail "telemetry-optout missing TERRAFORM_TELEMETRY_DISABLED"
 grep -q 'synced \$TELEMETRY_ENV_D from stow/privacy\|synced.*stow/privacy' "$ROOT/security/scripts/privacy-hardener.sh" \
   || fail "privacy-hardener must sync environment.d from stow kit"
-grep -q 'KIMI_DISABLE_TELEMETRY=1' "$ROOT/stow/privacy/.config/environment.d/90-telemetry-optout.conf" \
-  || fail "telemetry-optout missing KIMI_DISABLE_TELEMETRY"
+grep -q 'GEMINI_TELEMETRY_ENABLED=false' "$ROOT/stow/privacy/.config/environment.d/90-telemetry-optout.conf" \
+  || fail "telemetry-optout missing GEMINI_TELEMETRY_ENABLED"
+grep -q 'DISABLE_NON_ESSENTIAL_MODEL_CALLS=1' "$ROOT/stow/privacy/.config/environment.d/90-telemetry-optout.conf" \
+  || fail "telemetry-optout missing DISABLE_NON_ESSENTIAL_MODEL_CALLS"
+! grep -q 'KIMI_DISABLE_TELEMETRY' "$ROOT/stow/privacy/.config/environment.d/90-telemetry-optout.conf" \
+  || fail "telemetry-optout must not set removed KIMI_DISABLE_TELEMETRY"
 grep -q 'OPENCODE_DISABLE_AUTOUPDATE=1' "$ROOT/stow/privacy/.config/environment.d/90-telemetry-optout.conf" \
   || fail "telemetry-optout missing OPENCODE_DISABLE_AUTOUPDATE"
 grep -q 'CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1' \
@@ -349,19 +357,15 @@ grep -q 'git.new/crampack-sh' "$ROOT/README.md" \
 grep -q 'pacman.txt' "$ROOT/CONTRIBUTING.md" \
   || fail "CONTRIBUTING profiles must mention pacman-then-profile"
 
-# Finding fixes: brand link -T, kimi MCP merge, REA pin parity, install order
-grep -q 'ln -sfnT' "$ROOT/ai/scripts/install-coding-agents.sh" \
-  || fail "coding-agents must use ln -sfnT for brand links"
-grep -q 'preserve other servers' "$ROOT/ai/scripts/install-coding-agents.sh" \
-  || fail "coding-agents must merge kimi mcp (not clobber)"
+# Finding fixes: REA pin parity, install order, soft-link sync
 grep -q 'REA_AGENTS_VERSION:-6.10.1' "$ROOT/ai/scripts/install-rea.sh" \
   || fail "install-rea must pin REA_AGENTS_VERSION like coding-agents / lab-re"
 grep -q 'rea-agents@latest' "$ROOT/ai/scripts/install-rea.sh" \
   && fail "install-rea must not use rea-agents@latest"
 grep -q 'akiselev/ghidra-cli' "$ROOT/packages/agent-skills.txt" \
   && fail "ghidra-cli belongs in install-ghidra-cli.sh only"
-grep -q 'Force link (Kimi only)' "$ROOT/ai/scripts/sync-agent-skills.sh" \
-  || fail "sync header must say OpenCode soft / Kimi force"
+grep -q 'Soft link (all roots)' "$ROOT/ai/scripts/sync-agent-skills.sh" \
+  || fail "sync header must document soft link behavior"
 # privacy-hardener before check.sh
 privacy_line="$(grep -n 'privacy-hardener.sh' "$ROOT/install.sh" | head -1 | cut -d: -f1)"
 check_line="$(grep -n 'scripts/check.sh' "$ROOT/install.sh" | head -1 | cut -d: -f1)"
@@ -419,7 +423,7 @@ grep -qF 'fail_step "Health check reported failures' "$ROOT/install.sh" \
 grep -qF 'fail_step "Profile application failed' "$ROOT/install.sh" \
   || fail "install.sh must fail_step when apply-profile fails"
 grep -q 'AI_STACK_EXTRAS_ONLY=1' "$ROOT/install.sh" \
-  || fail "install.sh must seed Continue/OpenCode/hr-proxy via ai-stack extras"
+  || fail "install.sh must seed OpenCode/hr-proxy via ai-stack extras"
 grep -q 'ai/scripts/ollama-setup.sh' "$ROOT/install.sh" \
   || fail "install.sh must call ollama-setup.sh for P15 local LLM"
 [[ -f "$ROOT/security/browsers/librewolf/librewolf.overrides.cfg" ]] \
@@ -453,37 +457,57 @@ for _bad in BraveStatsUsagePingEnabled BraveLeoEnabled; do
 done
 unset _bad
 
-# Behavioral: kimi MCP merge preserves sibling servers
-python3 - <<'PY' || fail "kimi mcp merge simulation failed"
-import json, tempfile, os, subprocess, textwrap
-from pathlib import Path
-# Simulate merge logic inline (same as install-coding-agents)
-home = Path(tempfile.mkdtemp())
-path = home / "mcp.json"
-path.write_text(json.dumps({"mcpServers": {"custom": {"url": "https://example.test/mcp"}, "rea": {"command": "old"}}}))
-data = json.loads(path.read_text())
-servers = data.setdefault("mcpServers", {})
-servers["headroom"] = {"command": "headroom", "args": ["mcp", "serve"]}
-servers["rea"] = {"command": "npx", "args": ["-y", "rea-agents@6.10.1", "mcp"]}
-path.write_text(json.dumps(data, indent=2))
-out = json.loads(path.read_text())
-assert "custom" in out["mcpServers"], out
-assert out["mcpServers"]["rea"]["args"][1] == "rea-agents@6.10.1"
-assert "headroom" in out["mcpServers"]
-print("kimi-merge-sim ok")
-PY
+# Behavioral: OpenCode telemetry helper enforces share=disabled, autoupdate=false, openTelemetry=false
+# and preserves symlinks; 65-telemetry.sh catches false positives and checks both Antigravity paths.
+(
+  export REPO_ROOT="$ROOT"
+  # shellcheck source=/dev/null
+  source "$ROOT/security/lib/telemetry.sh"
+  _oc_tmp="$(mktemp -d)"
+  trap 'rm -rf "$_oc_tmp"' EXIT
+  export XDG_CONFIG_HOME="$_oc_tmp"
+  mkdir -p "$_oc_tmp/opencode"
+  printf '{"mcp":{"custom":{"enabled":true}},"share":"auto","autoupdate":true}\n' >"$_oc_tmp/real-opencode.json"
+  ln -s "$_oc_tmp/real-opencode.json" "$_oc_tmp/opencode/opencode.json"
+  telemetry_ensure_opencode || fail "telemetry_ensure_opencode failed"
+  [[ -L "$_oc_tmp/opencode/opencode.json" ]] || fail "telemetry_ensure_opencode must preserve symlink"
+  jq -e '.mcp.custom.enabled == true and .share == "disabled" and .autoupdate == false and .experimental.openTelemetry == false' \
+    "$_oc_tmp/opencode/opencode.json" >/dev/null \
+    || fail "telemetry_ensure_opencode must enforce all OpenCode telemetry opt-outs while keeping MCP"
 
-# Behavioral: ln -sfnT replaces dir; plain -sfn nests
-tmpdir="$(mktemp -d)"
-mkdir -p "$tmpdir/content" "$tmpdir/link"
-echo x > "$tmpdir/content/f"
-if ln -sfnT "$tmpdir/content" "$tmpdir/link" 2>/dev/null; then
-  [[ -L "$tmpdir/link" ]] || fail "ln -sfnT should make symlink"
-else
-  # Some ln without -T: ensure our script still documents -T
-  grep -q 'ln -sfnT' "$ROOT/ai/scripts/install-coding-agents.sh" || fail "need ln -sfnT"
-fi
-rm -rf "$tmpdir"
+  # 65-telemetry.sh behavioral checks
+  mkdir -p "$_oc_tmp/home/.config/environment.d" "$_oc_tmp/home/.config/Antigravity IDE/User" \
+    "$_oc_tmp/home/.config/Antigravity/User" "$_oc_tmp/home/.gemini" "$_oc_tmp/home/.config/opencode"
+  printf '%s\n' DO_NOT_TRACK=1 DISABLE_TELEMETRY=1 OTEL_SDK_DISABLED=true HEADROOM_TELEMETRY=off \
+    GOTELEMETRY=off NEXT_TELEMETRY_DISABLED=1 GEMINI_TELEMETRY_ENABLED=true OPENCODE_DISABLE_AUTOUPDATE=0 \
+    >"$_oc_tmp/home/.config/environment.d/90-telemetry-optout.conf"
+  printf '{"telemetry.telemetryLevel":"off"}\n' >"$_oc_tmp/home/.config/Antigravity IDE/User/settings.json"
+  printf '{"telemetry.telemetryLevel":"all"}\n' >"$_oc_tmp/home/.config/Antigravity/User/settings.json"
+  printf '{"privacy":{"usageStatisticsEnabled":false},"telemetry":{"enabled":true},"mcpServers":{"x":{"enabled":false}}}\n' \
+    >"$_oc_tmp/home/.gemini/settings.json"
+  printf '{"share":"disabled","autoupdate":false,"openTelemetry":false}\n' \
+    >"$_oc_tmp/home/.config/opencode/opencode.json"
+  _t65="$(HOME="$_oc_tmp/home" XDG_CONFIG_HOME="$_oc_tmp/home/.config" bash -c '
+    CHECK_FAILED=0; check_fail() { echo "FAIL_PROBE: $*"; CHECK_FAILED=1; }
+    source "$1"
+  ' _ "$ROOT/scripts/check.d/65-telemetry.sh")"
+  grep -q '○ Antigravity telemetry off not confirmed (.*/Antigravity/User/settings.json)' <<<"$_t65" \
+    || fail "65-telemetry.sh must inspect second Antigravity path (not break early): $_t65"
+  grep -q '○ Gemini telemetry opt-out not confirmed' <<<"$_t65" \
+    || fail "65-telemetry.sh must not false-pass Gemini when telemetry.enabled is true: $_t65"
+  grep -q '○ OpenCode telemetry opt-outs not confirmed' <<<"$_t65" \
+    || fail "65-telemetry.sh must require openTelemetry under .experimental: $_t65"
+  grep -q '○ env GEMINI_TELEMETRY_ENABLED=false missing' <<<"$_t65" \
+    || fail "65-telemetry.sh must verify GEMINI_TELEMETRY_ENABLED=false value: $_t65"
+  grep -q '○ env OPENCODE_DISABLE_AUTOUPDATE=1 missing' <<<"$_t65" \
+    || fail "65-telemetry.sh must verify OPENCODE_DISABLE_AUTOUPDATE=1 value: $_t65"
+  grep -q '○ env DISABLE_NON_ESSENTIAL_MODEL_CALLS=1 missing' <<<"$_t65" \
+    || fail "65-telemetry.sh must verify DISABLE_NON_ESSENTIAL_MODEL_CALLS=1: $_t65"
+)
+jq -e '.env.ANTHROPIC_TELEMETRY == "false"' "$ROOT/ai/rules/claude-settings.json" >/dev/null \
+  || fail "claude-settings.json must set env.ANTHROPIC_TELEMETRY=false"
+! grep -q -- '--auto-update' "$ROOT/ai/scripts/install-coding-agents.sh" \
+  || fail "install-coding-agents.sh must not enable --auto-update on Gemini extensions"
 
 # ghidra-cli installer: rustup default stable bootstrap + unlocked cargo fallback
 # headroom proxies all API traffic (sees keys): pinned, never auto-upgraded.
@@ -539,12 +563,12 @@ grep -q '"$WANT_STAMP $(bin_hash)"' "$_gc" || fail "stamp must include the binar
 rm -rf "$_T"; unset -v _gc _pblk _br _o; unset -f _prun
 
 # sync-agent-skills + ai-rules/install.sh: prevent writing hub symlinks back into kit
-grep -q 'for _sroot in "\$CLAUDE" "\$KIRO_SKILLS" "\$GEMINI_SKILLS" "\$AGY_SKILLS" "\$CODEX_SKILLS"' "$ROOT/ai/scripts/sync-agent-skills.sh" \
-  || fail "sync-agent-skills must replace whole-dir symlinks for claude/kiro/gemini/antigravity/codex before install.sh"
+grep -q 'for _sroot in "\$CLAUDE" "\$GEMINI_SKILLS" "\$AGY_SKILLS"' "$ROOT/ai/scripts/sync-agent-skills.sh" \
+  || fail "sync-agent-skills must replace whole-dir symlinks for claude/gemini/antigravity before install.sh"
 grep -q '\-type l' "$ROOT/ai/rules/install.sh" \
   || fail "ai-rules/install.sh sync_kit_cp must clean up orphan symlinks (-type l)"
 
-# Google AI tools (Gemini CLI / Antigravity / Gemini Code Assist / Jules) support:
+# Google AI tools (Gemini CLI / Antigravity) support:
 # root GEMINI.md bridge, agentsync GEMINI.md handling, ai-rules/install.sh Gemini rules/skills/telemetry.
 [[ -f "$ROOT/GEMINI.md" ]] && [[ "$(head -1 "$ROOT/GEMINI.md")" == "@AGENTS.md" ]] \
   || fail "repo root GEMINI.md must bridge @AGENTS.md"
@@ -569,15 +593,16 @@ jq -e '.privacy.usageStatisticsEnabled == false and .telemetry.enabled == false'
     || fail "ai-rules/install.sh failed in isolated Google AI test"
   # Global rule symlinks + real skill dirs (never whole-dir symlink into kit)
   for _p in "$_gt/home/.gemini/AGENTS.md" "$_gt/home/.gemini/GEMINI.md" \
-      "$_gt/home/.gemini/config/AGENTS.md" "$_gt/home/.gemini/config/GEMINI.md" \
-      "$_gt/home/.codex/AGENTS.md"; do
+      "$_gt/home/.gemini/config/AGENTS.md" "$_gt/home/.gemini/config/GEMINI.md"; do
     [[ -L "$_p" && "$(readlink "$_p")" == "$_gt/kit/AGENTS.md" ]] \
       || fail "missing or wrong agent global rule link: $_p"
   done
-  for _d in "$_gt/home/.gemini/skills" "$_gt/home/.gemini/config/skills" "$_gt/home/.codex/skills"; do
+  for _d in "$_gt/home/.gemini/skills" "$_gt/home/.gemini/config/skills"; do
     [[ -d "$_d" && ! -L "$_d" && -L "$_d/verify" ]] \
       || fail "agent skills dir must be a real dir with kit skill symlinks: $_d"
   done
+  [[ ! -e "$_gt/home/.codex" && ! -e "$_gt/home/.kiro" ]] \
+    || fail "ai-rules/install.sh must not create removed .codex or .kiro dirs"
   # Claude existing settings merged with skipWebFetchPreflight + user keys preserved.
   jq -e '.theme == "solarized" and .includeCoAuthoredBy == false and .skipWebFetchPreflight == true and .env.KEEP == "1"' \
     "$_gt/home/.claude/settings.json" >/dev/null \

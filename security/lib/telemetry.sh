@@ -127,7 +127,7 @@ telemetry_ensure_opencode() {
     | .autoupdate = false
     | .experimental = ((.experimental // {}) + {openTelemetry: false})
   ' "$settings" > "$tmp"; then
-    mv "$tmp" "$settings"
+    _settings_write_atomic "$tmp" "$settings" 600
   else
     rm -f "$tmp"
     return 1
@@ -199,22 +199,4 @@ PY
     && grep -qE '^update_check[[:space:]]*=[[:space:]]*false' "$cfg" \
     && grep -qE '^secrets_filter[[:space:]]*=[[:space:]]*true' "$cfg" \
     && grep -q '(?i)--token' "$cfg"
-}
-
-# Drop leftover test MCP server from Kimi (custom-keep); keep real servers.
-telemetry_ensure_kimi_mcp() {
-  local settings="${KIMI_CODE_HOME:-$HOME/.kimi-code}/mcp.json"
-  [[ -f "$settings" ]] || return 0
-  command -v jq >/dev/null 2>&1 || return 1
-  if ! jq -e '.mcpServers["custom-keep"]' "$settings" >/dev/null 2>&1; then
-    return 0
-  fi
-  local tmp
-  tmp="$(mktemp)"
-  if jq 'del(.mcpServers["custom-keep"])' "$settings" > "$tmp"; then
-    mv "$tmp" "$settings"
-  else
-    rm -f "$tmp"
-    return 1
-  fi
 }

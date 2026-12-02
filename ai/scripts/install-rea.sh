@@ -119,7 +119,7 @@ fi
 
 # Patch common MCP configs so ANDROID JAVA_HOME=17 cannot break Ghidra
 python3 - "$JAVA_HOME_JDK" "$GHIDRA_INSTALL_DIR" "$JADX_JAR" "$HOPPER_LAUNCHER_PATH" <<'PY'
-import json, re
+import json
 from pathlib import Path
 import sys
 
@@ -137,19 +137,10 @@ json_paths = [
     home / ".cursor/mcp.json",
     home / ".config/Code/User/mcp.json",
     home / ".config/VSCodium/User/mcp.json",
-    home / ".codeium/windsurf/mcp_config.json",
-    home / ".config/devin/mcp_config.json",
-    home / ".commandcode/mcp.json",
-    home / ".pi/agent/mcp.json",
-    home / ".factory/mcp.json",
     home / ".gemini/config/mcp_config.json",
     home / ".gemini/settings.json",
-    home / ".qwen/settings.json",
-    home / ".qoder/settings.json",
     home / ".claude.json",
     home / ".config/opencode/opencode.json",
-    home / ".kimi-code/mcp.json",
-    home / ".kimi/mcp.json",
 ]
 
 def patch_entry(entry: dict) -> bool:
@@ -199,40 +190,6 @@ for path in json_paths:
         continue
     if walk(data):
         path.write_text(json.dumps(data, indent=2) + "\n")
-        print(f"patched {path}")
-
-lines = [
-    "[mcp_servers.rea.env]",
-    f'JAVA_HOME = "{ENV["JAVA_HOME"]}"',
-    f'GHIDRA_INSTALL_DIR = "{ENV["GHIDRA_INSTALL_DIR"]}"',
-    f'REA_JADX_MCP_JAR = "{ENV["REA_JADX_MCP_JAR"]}"',
-]
-if "HOPPER_LAUNCHER_PATH" in ENV:
-    lines.append(f'HOPPER_LAUNCHER_PATH = "{ENV["HOPPER_LAUNCHER_PATH"]}"')
-env_block = "\n".join(lines) + "\n"
-
-for path in [home / ".codex/config.toml", home / ".grok/config.toml"]:
-    if not path.is_file():
-        continue
-    text = path.read_text()
-    if "[mcp_servers.rea]" not in text:
-        continue
-    text2, n = re.subn(
-        r"\[mcp_servers\.rea\.env\][\s\S]*?(?=\n\[|\Z)",
-        env_block,
-        text,
-        count=1,
-    )
-    if n == 0:
-        # insert env table after the rea server block's first keys
-        text2 = re.sub(
-            r"(\[mcp_servers\.rea\]\n)",
-            r"\1" + env_block,
-            text,
-            count=1,
-        )
-    if text2 != text:
-        path.write_text(text2)
         print(f"patched {path}")
 PY
 

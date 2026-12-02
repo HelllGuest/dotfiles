@@ -1,6 +1,6 @@
 # ai-rules: shared config for AI coding agents
 
-Single source of truth for **Cursor**, **Antigravity (`agy`)**, **Gemini CLI / Code Assist / Jules**, **Kiro**, **OpenAI Codex**, **OpenCode**, **Kimi**, and **Claude Code**.
+Single source of truth for **Claude Code**, **Cursor (`agent`)**, **Antigravity (`agy`)**, **Gemini CLI**, and **OpenCode**.
 
 ## Layout
 
@@ -47,14 +47,11 @@ Edit `ai/rules/` in this repo and re-run `./install.sh` (re-runnable anytime; us
 
 | Tool | Rules | Skills | Telemetry |
 |------|-------|--------|-----------|
-| Cursor / `agent` | `AGENTS.md` + `.cursor/rules` | `~/.cursor/skills` | `vscode-family-telemetry.json` |
-| Antigravity / `agy` | `AGENTS.md`, `GEMINI.md`, `~/.gemini/config/` | `~/.gemini/config/skills` | Antigravity + `~/.gemini/settings.json` |
-| Gemini CLI / Code Assist | `GEMINI.md` → `@AGENTS.md`, `~/.gemini/` | `~/.gemini/skills` | `~/.gemini/settings.json` |
-| Kiro / `kiro-cli` | `AGENTS.md` | `~/.kiro/skills` | `kiro-cli` setting + JSON merge |
-| OpenAI Codex | `AGENTS.md`, `~/.codex/AGENTS.md` | `~/.codex/skills` | host env (`DO_NOT_TRACK` / `OTEL_SDK_DISABLED`) |
-| OpenCode | `AGENTS.md`, `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills` | `share: disabled` + host env |
-| Kimi Code | `AGENTS.md`, `~/.kimi-code/AGENTS.md` | `~/.kimi-code/skills` | `KIMI_DISABLE_TELEMETRY` + host env |
-| Claude Code | `CLAUDE.md` → `@AGENTS.md` | `~/.claude/skills` | `claude-settings.json` (`includeCoAuthoredBy: false`) |
+| Claude Code | `CLAUDE.md` → `@AGENTS.md` | `~/.claude/skills` | `claude-settings.json` (`includeCoAuthoredBy: false`) + host env |
+| Cursor / `agent` | `AGENTS.md` + `.cursor/rules` | `~/.cursor/skills` | `vscode-family-telemetry.json` + host env |
+| Antigravity / `agy` | `AGENTS.md`, `GEMINI.md`, `~/.gemini/config/` | `~/.gemini/config/skills` | `vscode-family-telemetry.json` + `~/.gemini/settings.json` |
+| Gemini CLI | `GEMINI.md` → `@AGENTS.md`, `~/.gemini/` | `~/.gemini/skills` | `~/.gemini/settings.json` + `GEMINI_TELEMETRY_ENABLED=false` |
+| OpenCode | `AGENTS.md`, `~/.config/opencode/AGENTS.md` | `~/.config/opencode/skills` | `share: disabled`, `autoupdate: false`, `openTelemetry: false` + host env |
 
 ## Global Git Hooks & Trust Model
 

@@ -38,12 +38,11 @@ if claude_settings.parent.is_dir():
             claude_settings.write_text(json.dumps(data, indent=2) + "\n")
             print(f"updated {claude_settings} env (ANTHROPIC_BASE_URL)")
 
-# 2. Ensure Headroom MCP server in Cursor, Gemini CLI, Antigravity, and Kimi Code
+# 2. Ensure Headroom MCP server in Cursor, Gemini CLI, and Antigravity
 for mcp_path in [
     home / ".cursor/mcp.json",
     home / ".gemini/settings.json",
     home / ".gemini/config/mcp_config.json",
-    home / ".kimi-code/mcp.json",
 ]:
     if not (mcp_path.is_file() or mcp_path.parent.is_dir()):
         continue
@@ -57,13 +56,10 @@ for mcp_path in [
         continue
     servers = data.setdefault("mcpServers", {})
     if isinstance(servers, dict):
-        entry = {
+        servers["headroom"] = {
             "command": headroom_bin,
             "args": ["mcp", "serve"],
         }
-        if mcp_path.name == "mcp.json" and "kimi" in str(mcp_path):
-            entry["enabled"] = True
-        servers["headroom"] = entry
         mcp_path.parent.mkdir(parents=True, exist_ok=True)
         mcp_path.write_text(json.dumps(data, indent=2) + "\n")
         print(f"merged headroom MCP into {mcp_path}")
@@ -96,7 +92,7 @@ One-shot proxy only:
   # or: ANTHROPIC_BASE_URL=http://127.0.0.1:${PORT} claude
   # persistent: systemctl --user enable --now hr-proxy.service
 
-MCP (Claude / Codex / OpenCode when detected):
+MCP (Claude / Cursor / Antigravity / OpenCode / Gemini when detected):
   headroom mcp install --force
 
 If doctor warns Base URL env is unset in this shell:

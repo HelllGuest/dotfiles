@@ -6,30 +6,19 @@ agent_skills_die() { echo "error: $*" >&2; exit 1; }
 agent_skills_say() { printf '>> %s\n' "$*"; }
 agent_skills_warn() { echo "warning: $*" >&2; }
 
-# Ensure skills CLI can detect/link Cursor, Claude, OpenCode, Kimi, Gemini/Antigravity, Codex, hub.
+# Ensure skills CLI can detect/link Cursor, Claude, OpenCode, Gemini/Antigravity, hub.
 agent_skills_prepare_dirs() {
   mkdir -p \
     "${HOME}/.cursor/skills" \
     "${HOME}/.claude/skills" \
     "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills" \
-    "${XDG_CONFIG_HOME:-$HOME/.config}/agents/skills" \
-    "${KIMI_CODE_HOME:-$HOME/.kimi-code}/skills" \
-    "${HOME}/.kimi" \
     "${HOME}/.gemini/skills" \
     "${HOME}/.gemini/config/skills" \
-    "${HOME}/.codex/skills" \
     "${HOME}/.agents/skills"
-  local kimi_skills="${KIMI_CODE_HOME:-$HOME/.kimi-code}/skills"
-  local link="${HOME}/.kimi/skills"
-  if [[ -d "$link" && ! -L "$link" ]]; then
-    agent_skills_warn "replace real dir with symlink: $link"
-    rm -rf "$link"
-  fi
-  ln -sfnT "$kimi_skills" "$link"
 }
 
 # Global CLI agent flags (skills add -a …).
-AGENT_SKILLS_CLI_AGENTS=(-a cursor -a claude-code -a opencode -a kimi-code-cli)
+AGENT_SKILLS_CLI_AGENTS=(-a cursor -a claude-code -a opencode)
 
 # Read manifest → nameref array (skip comments / blank lines).
 # Usage: agent_skills_read_manifest "$file" packs_array_name
@@ -89,7 +78,7 @@ agent_skills_install_manifest() {
 agent_skills_maybe_sync() {
   local root="${1:-${REPO_ROOT:-}}"
   if [[ "${SKIP_SKILL_SYNC:-0}" != "1" && -n "$root" && -f "$root/ai/scripts/sync-agent-skills.sh" ]]; then
-    agent_skills_say "mirror hub → claude/cursor/opencode/kimi/gemini/antigravity/kiro/codex"
+    agent_skills_say "mirror hub → claude/cursor/opencode/gemini/antigravity"
     bash "$root/ai/scripts/sync-agent-skills.sh" || true
   fi
 }
