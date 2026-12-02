@@ -456,7 +456,7 @@ if [ -f "packages/pacman.txt" ]; then
     unset pkgs missing p
     # A kernel upgrade removes the running kernel's modules: later steps that
     # load one (fuse-overlayfs for podman, zram, libvirt) fail until a reboot.
-    if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
+    if [ ! -d "${DOTFILES_MODULES_ROOT:-}/usr/lib/modules/$(uname -r)" ]; then
         fail_step "Kernel upgraded during this run (running $(uname -r) has no modules left): reboot, then re-run ./install.sh — module-loading steps below may fail until then"
     fi
 fi
