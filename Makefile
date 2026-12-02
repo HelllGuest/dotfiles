@@ -42,7 +42,14 @@ lint-docs: ## Run markdownlint on all repository markdown docs
 	@bash scripts/lint-docs.sh
 
 test: ## Run all dotfiles unit tests
-	@for t in tests/*.test.sh; do bash "$$t"; done
+	@failed=(); \
+	for t in tests/*.test.sh; do \
+		bash "$$t" || failed+=("$$t"); \
+	done; \
+	if (( $${#failed[@]} )); then \
+		printf 'FAILED (%d): %s\n' "$${#failed[@]}" "$${failed[*]}" >&2; \
+		exit 1; \
+	fi
 
 test-stage-a: ## Run Stage A (stage-a/) tests and ShellCheck
 	@cd stage-a && \

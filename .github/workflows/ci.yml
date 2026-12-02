@@ -92,9 +92,14 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq dialog whiptail
           fi
+          failed=()
           for t in tests/*.test.sh; do
-            bash "$t"
+            bash "$t" || failed+=("$t")
           done
+          if (( ${#failed[@]} )); then
+            printf 'FAILED (%d): %s\n' "${#failed[@]}" "${failed[*]}" >&2
+            exit 1
+          fi
 
       - name: Stage A tests (stage-a)
         shell: bash

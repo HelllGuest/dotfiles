@@ -61,7 +61,8 @@ grep -q 'bootvine enable failed' <<<"$out" && grep -qx 'FAILED=1' <<<"$out" \
 # metadata, so pacman -S bootvine would abort the whole pacman.txt transaction.
 pkgblk="$(awk '/^if \[ -f "packages\/pacman.txt" \]; then$/{f=1} f; f&&/^fi$/{exit}' "$ROOT/install.sh")"
 [[ -n $pkgblk ]] || fail "install.sh pacman.txt block not found"
-mkdir -p "$T/pk/bin" "$T/pk/repo/packages" "$T/pk/repo/provision/lib"
+mkdir -p "$T/pk/bin" "$T/pk/repo/packages" "$T/pk/repo/provision/lib" \
+  "$T/pk/root/usr/lib/modules/$(uname -r)" "$T/pk/empty"
 cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/dmi.sh" "$T/pk/repo/provision/lib/"
 printf '%s\n' bash bootvine zsh >"$T/pk/repo/packages/pacman.txt"
 cat >"$T/pk/bin/sudo" <<'STUB'
@@ -77,9 +78,9 @@ case $1 in
 esac
 STUB
 chmod +x "$T/pk/bin/sudo" "$T/pk/bin/pacman"
-pk() { # git_installed rm_rc tag
+pk() { # git_installed rm_rc tag [modules_root]
   (cd "$T/pk/repo" && PK_GIT=$1 PK_RM_RC=$2 PK_RM="$T/pk/$3.rm" PK_OUT="$T/pk/$3.out" \
-    PATH="$T/pk/bin:$PATH" bash -c "$helpers
+    DOTFILES_MODULES_ROOT="${4:-$T/pk/root}" PATH="$T/pk/bin:$PATH" bash -c "$helpers
 $pkgblk
 echo \"FAILED=\$INSTALL_FAILED\"" 2>&1) </dev/null
 }
@@ -96,5 +97,8 @@ out="$(pk "" 0 fresh)"
 grep -qx 'FAILED=0' <<<"$out" || fail "fresh host package step failed: $out"
 [[ ! -e $T/pk/fresh.rm ]] || fail "must not call pacman -R without bootvine-git"
 grep -qx bootvine "$T/pk/fresh.out" || fail "fresh host must install bootvine"
+out="$(pk "" 0 kern "$T/pk/empty")"
+grep -q 'Kernel upgraded during this run' <<<"$out" && grep -qx 'FAILED=1' <<<"$out" \
+  || fail "missing kernel modules must trigger kernel-upgrade failure: $out"
 
 echo "PASS: bootvine.test.sh"
