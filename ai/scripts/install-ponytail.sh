@@ -4,7 +4,7 @@
 # Pins release tag v5.3.3. Clones/updates a persistent checkout at
 # ~/.local/share/ponytail so Cursor hooks and OpenCode plugins resolve on disk,
 # installs the 6 ponytail skills into ~/.agents/skills, and wires Claude Code,
-# Cursor, OpenCode, Gemini CLI, Antigravity, and Kiro. Safe to re-run.
+# Cursor, OpenCode, Gemini CLI, and Antigravity. Safe to re-run.
 #
 # Env:
 #   PONYTAIL_TAG         override tag (default v5.3.3)
@@ -89,7 +89,7 @@ if command -v claude >/dev/null 2>&1; then
 fi
 
 # 3. Cursor native hooks (merges sessionStart + beforeSubmitPrompt into ~/.cursor/hooks.json)
-if command -v cursor >/dev/null 2>&1 || [[ -d "${HOME}/.cursor" ]]; then
+if command -v cursor >/dev/null 2>&1 || command -v agent >/dev/null 2>&1 || [[ -d "${HOME}/.cursor" ]]; then
   if [[ -f "$PONYTAIL_DIR/scripts/cursor-hooks.js" ]]; then
     say "cursor hooks → ~/.cursor/hooks.json"
     node "$PONYTAIL_DIR/scripts/cursor-hooks.js" install || warn "cursor-hooks install failed"
@@ -178,13 +178,6 @@ EOF
   fi
   rm -rf "$_agy_stage"
   unset _agy_stage
-fi
-
-# 7. Kiro steering rule
-if [[ -d "${HOME}/.kiro" && -f "$PONYTAIL_DIR/.kiro/steering/ponytail.md" ]]; then
-  mkdir -p "${HOME}/.kiro/steering"
-  cp -a "$PONYTAIL_DIR/.kiro/steering/ponytail.md" "${HOME}/.kiro/steering/ponytail.md"
-  say "installed Kiro steering rule → ~/.kiro/steering/ponytail.md"
 fi
 
 # shellcheck source=../lib/agent-skills.sh

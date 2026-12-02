@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 # sync-agent-skills.sh — reproducible agent skill layout (X1 / P15 / any host)
 #
-# 1) Install/sync the shared ai-rules kit → ~/dev/ai-rules (Claude/Kiro skills + hooks)
+# 1) Install/sync the shared ai-rules kit → ~/dev/ai-rules (Claude/Cursor/Google AI skills + hooks)
 # 2) Hub at ~/.agents/skills: kit skills + keep existing (caveman, REA, Cloudflare, …)
-# 3) Mirror hub → Claude, Cursor, OpenCode, Kimi, Gemini CLI, Antigravity, Kiro, and Codex skill roots (symlinks)
+# 3) Mirror hub → Claude, Cursor, OpenCode, Gemini CLI, and Antigravity skill roots (symlinks)
 # 4) Sync global rules (AGENTS.md / CLAUDE.md / GEMINI.md) across agent roots
 #
-# Soft link (Claude/Cursor/OpenCode/Gemini/Antigravity/Kiro/Codex): skip real non-symlink dirs (vendor /
-# caveman-owned installs under OpenCode).
-# Force link (Kimi only): replace real dirs with hub symlinks so stale
-# copies cannot shadow the hub.
+# Soft link (all roots): skip real non-symlink dirs (vendor / caveman-owned
+# installs under OpenCode).
 #
 # Usage:
 #   bash ai/scripts/sync-agent-skills.sh
@@ -24,13 +22,8 @@ AGENTS="${HOME}/.agents/skills"
 CLAUDE="${HOME}/.claude/skills"
 CURSOR="${HOME}/.cursor/skills"
 OPENCODE="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
-# skills CLI kimi-cli global path + Kimi Code home brand skills
-KIMI_AGENTS="${XDG_CONFIG_HOME:-$HOME/.config}/agents/skills"
-KIMI_CODE="${KIMI_CODE_HOME:-$HOME/.kimi-code}/skills"
 GEMINI_SKILLS="${HOME}/.gemini/skills"
 AGY_SKILLS="${HOME}/.gemini/config/skills"
-KIRO_SKILLS="${HOME}/.kiro/skills"
-CODEX_SKILLS="${HOME}/.codex/skills"
 
 die() { echo "error: $*" >&2; exit 1; }
 say() { printf '>> %s\n' "$*"; }
@@ -39,14 +32,13 @@ say() { printf '>> %s\n' "$*"; }
 
 # Ensure skill roots are real dirs before install.sh runs so mirroring
 # hub skills never writes back into $AI_RULES_TARGET/skills.
-for _sroot in "$CLAUDE" "$KIRO_SKILLS" "$GEMINI_SKILLS" "$AGY_SKILLS" "$CODEX_SKILLS"; do
+for _sroot in "$CLAUDE" "$GEMINI_SKILLS" "$AGY_SKILLS"; do
   if [[ -L "$_sroot" ]]; then
     rm -f "$_sroot"
   fi
 done
 unset _sroot
-mkdir -p "$AGENTS" "$CLAUDE" "$CURSOR" "$OPENCODE" "$KIMI_AGENTS" "$KIMI_CODE" \
-  "$GEMINI_SKILLS" "$AGY_SKILLS" "$KIRO_SKILLS" "$CODEX_SKILLS"
+mkdir -p "$AGENTS" "$CLAUDE" "$CURSOR" "$OPENCODE" "$GEMINI_SKILLS" "$AGY_SKILLS"
 
 say "ai-rules kit → $AI_RULES_TARGET"
 bash "$AI_RULES_SRC/install.sh" "$AI_RULES_TARGET"
@@ -63,20 +55,6 @@ link_skill() {
   if [[ -e "$dest" ]]; then
     # Keep real dirs (vendor installs); do not clobber
     return 1
-  fi
-  ln -sfn "$src" "$dest"
-  return 0
-}
-
-# Replace real dirs/files with a symlink to the hub (Kimi only).
-force_link_skill() {
-  local src="$1" dest="$2"
-  if [[ -L "$dest" ]]; then
-    ln -sfn "$src" "$dest"
-    return 0
-  fi
-  if [[ -e "$dest" ]]; then
-    rm -rf "$dest"
   fi
   ln -sfn "$src" "$dest"
   return 0
@@ -109,14 +87,14 @@ for _host_skill in ghidra-cli-host obscura-host; do
 done
 unset _host_skill HOST_SKILL
 
-say "mirror $AGENTS → claude + cursor + opencode + kimi + gemini + antigravity + kiro + codex"
+say "mirror $AGENTS → claude + cursor + opencode + gemini + antigravity"
 shopt -s nullglob
 for skill_dir in "$AGENTS"/*/; do
   name="$(basename "$skill_dir")"
   # Resolve to absolute path for stable symlinks
   src="$(readlink -f "$skill_dir" 2>/dev/null || printf '%s' "$skill_dir")"
   [[ -d "$src" ]] || continue
-  for dest_root in "$CLAUDE" "$CURSOR" "$GEMINI_SKILLS" "$AGY_SKILLS" "$KIRO_SKILLS" "$CODEX_SKILLS"; do
+  for dest_root in "$CLAUDE" "$CURSOR" "$GEMINI_SKILLS" "$AGY_SKILLS"; do
     dest="$dest_root/$name"
     if link_skill "$src" "$dest"; then
       echo "  $(basename "$(dirname "$dest_root")")-$(basename "$dest_root")/$name"
@@ -129,17 +107,6 @@ for skill_dir in "$AGENTS"/*/; do
   else
     echo "  skip opencode/$name (exists, not symlink)"
   fi
-  # Kimi: force-link so hub always wins over stale copies
-  for dest_root in "$KIMI_AGENTS" "$KIMI_CODE"; do
-    dest="$dest_root/$name"
-    if force_link_skill "$src" "$dest"; then
-      case "$dest_root" in
-        "$KIMI_AGENTS") label="config-agents/$name" ;;
-        "$KIMI_CODE") label="kimi-code/$name" ;;
-      esac
-      echo "  $label"
-    fi
-  done
 done
 shopt -u nullglob
 
@@ -155,12 +122,6 @@ if [[ -f "${AI_RULES_TARGET}/AGENTS.md" ]]; then
   ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.gemini/GEMINI.md"
   ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.gemini/config/AGENTS.md"
   ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.gemini/config/GEMINI.md"
-  ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.codex/AGENTS.md"
-  cp -a "${AI_RULES_TARGET}/AGENTS.md" "${KIMI_CODE_HOME:-$HOME/.kimi-code}/AGENTS.md"
-  mkdir -p "${HOME}/.kimi"
-  ln -sfn "${KIMI_CODE_HOME:-$HOME/.kimi-code}/AGENTS.md" "${HOME}/.kimi/AGENTS.md"
-  mkdir -p "${HOME}/.kiro/steering"
-  cp -a "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.kiro/steering/agents.md"
   if [[ -d "${HOME}/.cursor" ]]; then
     mkdir -p "${HOME}/.cursor/rules"
     cp -a "${AI_RULES_TARGET}/cursor-mdc/00-agents-pointer.mdc" "${HOME}/.cursor/rules/00-agents-pointer.mdc"
@@ -189,5 +150,5 @@ fi
 
 _skill_count() { find "$1" -mindepth 1 -maxdepth 1 | wc -l; }
 echo
-echo "agents=$(_skill_count "$AGENTS") claude=$(_skill_count "$CLAUDE") cursor=$(_skill_count "$CURSOR") opencode=$(_skill_count "$OPENCODE") kimi-agents=$(_skill_count "$KIMI_AGENTS") kimi-code=$(_skill_count "$KIMI_CODE") gemini=$(_skill_count "$GEMINI_SKILLS") agy=$(_skill_count "$AGY_SKILLS") kiro=$(_skill_count "$KIRO_SKILLS") codex=$(_skill_count "$CODEX_SKILLS")"
+echo "agents=$(_skill_count "$AGENTS") claude=$(_skill_count "$CLAUDE") cursor=$(_skill_count "$CURSOR") opencode=$(_skill_count "$OPENCODE") gemini=$(_skill_count "$GEMINI_SKILLS") agy=$(_skill_count "$AGY_SKILLS")"
 say "sync-agent-skills done"

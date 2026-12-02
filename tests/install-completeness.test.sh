@@ -165,7 +165,7 @@ echo FAILED=\$INSTALL_FAILED" 2>&1)"
 [[ $(grep -c 'import zsh' "$T/sh/atuin.log") -eq 1 ]] && grep -q 'already imported' <<<"$out" \
   || fail "re-running install.sh must not re-import (atuin duplicates entries): $(cat "$T/sh/atuin.log")"
 grep -q '/usr/lib/modules/$(uname -r)' "$ROOT/install.sh" || fail "install.sh must detect a kernel upgraded mid-run"
-grep -q 'need_cmd npm "OpenCode/Kimi" "$NODE_SRC"' "$ROOT/install.sh" || fail "npm comes from fnm, not pacman.txt (need_cmd hint)"
+grep -q 'need_cmd npm "OpenCode" "$NODE_SRC"' "$ROOT/install.sh" || fail "npm comes from fnm, not pacman.txt (need_cmd hint)"
 
 # --- check.sh completeness: behaviour with stubs ------------------------------
 C="$T/chk"

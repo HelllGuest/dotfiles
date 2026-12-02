@@ -1,10 +1,10 @@
 # 20-ai-tooling.sh — sourced by scripts/check.sh at top level, in name order:
 # shares check_fail/CHECK_FAILED, MODE and REPO_ROOT with the other checks.
 # shellcheck shell=bash
-# AI CLIs, Headroom, agent skills, OpenCode/Kimi/Gemini/Antigravity, MCP configs.
+# AI CLIs, Headroom, agent skills, OpenCode/Gemini/Antigravity, MCP configs.
 
 echo "--- AI tooling (optional) ---"
-for bin in claude cursor gemini agy codex kiro-cli rtk headroom; do
+for bin in claude agent cursor gemini agy opencode rtk headroom; do
     if command -v "$bin" >/dev/null 2>&1; then
         ver="$($bin --version 2>/dev/null | head -1 || true)"
         echo "✓ $bin is installed${ver:+ ($ver)}"
@@ -76,21 +76,11 @@ check_skill_mirror() {
         echo "○ ${label} missing (bash ai/scripts/sync-agent-skills.sh)"
     fi
 }
+check_skill_mirror "Claude skills"      "${HOME}/.claude/skills"
+check_skill_mirror "Cursor skills"      "${HOME}/.cursor/skills"
 check_skill_mirror "OpenCode skills"    "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
-check_skill_mirror "Kimi Code skills"   "${KIMI_CODE_HOME:-$HOME/.kimi-code}/skills"
 check_skill_mirror "Gemini CLI skills"  "${HOME}/.gemini/skills"
 check_skill_mirror "Antigravity skills" "${HOME}/.gemini/config/skills"
-check_skill_mirror "Codex skills"       "${HOME}/.codex/skills"
-if command -v kimi >/dev/null 2>&1; then
-    echo "✓ kimi CLI ($(kimi --version 2>/dev/null | head -1))"
-else
-    echo "○ kimi CLI missing (npm i -g @moonshot-ai/kimi-code)"
-fi
-if command -v opencode >/dev/null 2>&1; then
-    echo "✓ opencode CLI ($(opencode --version 2>/dev/null | head -1))"
-else
-    echo "○ opencode CLI missing"
-fi
 if command -v obscura >/dev/null 2>&1; then
     echo "✓ obscura ($(obscura --version 2>/dev/null | head -1))"
 else
@@ -108,8 +98,3 @@ else
     echo "○ OpenCode MCP obscura missing (bash ai/scripts/install-obscura.sh)"
 fi
 check_agent_skill obscura-host "bash ai/scripts/install-obscura.sh"
-if [[ -f "${KIMI_CODE_HOME:-$HOME/.kimi-code}/mcp.json" ]]; then
-    echo "✓ Kimi MCP config"
-else
-    echo "○ Kimi MCP config missing"
-fi

@@ -19,7 +19,7 @@ if ! sudo pacman -S --needed --noconfirm libnotify btop fastfetch htop starship 
 fi
 
 echo "→ Stow rice packages..."
-for pkg in ghostty alacritty kitty contour fastfetch htop btop starship vscode continue \
+for pkg in ghostty alacritty kitty contour fastfetch htop btop starship vscode \
   gnome-text-editor applications nvim; do
   [[ -d "stow/$pkg" ]] || continue
   if ! stow -d stow -t "$HOME" -R "$pkg" 2>/dev/null \

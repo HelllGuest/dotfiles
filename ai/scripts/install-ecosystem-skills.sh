@@ -3,7 +3,7 @@
 #
 # Reads packages/agent-skills.txt and installs each pack globally via skills CLI.
 # Manifest lines: owner/repo  or  owner/repo:skill1,skill2  (else --skill '*').
-# Targets Cursor, Claude Code, OpenCode, and Kimi Code CLI when present.
+# Targets Cursor, Claude Code, and OpenCode CLI (hub sync mirrors Gemini/Antigravity).
 # Caveman / Compose / Material 3 stay in their dedicated installers.
 #
 # Env:

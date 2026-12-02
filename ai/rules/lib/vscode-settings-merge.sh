@@ -89,7 +89,6 @@ ${XDG_CONFIG_HOME:-$HOME/.config}/Cursor/User/settings.json
 $HOME/.cursor/User/settings.json
 ${XDG_CONFIG_HOME:-$HOME/.config}/Antigravity IDE/User/settings.json
 ${XDG_CONFIG_HOME:-$HOME/.config}/Antigravity/User/settings.json
-${XDG_CONFIG_HOME:-$HOME/.config}/Kiro/User/settings.json
 ${XDG_CONFIG_HOME:-$HOME/.config}/Code/User/settings.json
 ${XDG_CONFIG_HOME:-$HOME/.config}/VSCodium/User/settings.json
 EOF

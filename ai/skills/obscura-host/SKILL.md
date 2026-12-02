@@ -42,7 +42,6 @@ Wired automatically by `bash ~/dotfiles/ai/scripts/install-obscura.sh`:
 * OpenCode: `mcp.obscura` → `["~/.local/bin/obscura","mcp"]` in `~/.config/opencode/opencode.json`
 * Claude Code: `mcpServers.obscura` in `~/.claude.json` (`claude mcp add -s user obscura ~/.local/bin/obscura mcp`)
 * Cursor: `mcpServers.obscura` in `~/.cursor/mcp.json`
-* Kimi Code: `mcpServers.obscura` in `~/.kimi-code/mcp.json`
 * Gemini CLI: `mcpServers.obscura` in `~/.gemini/settings.json`
 * Antigravity: `mcpServers.obscura` in `~/.gemini/config/mcp_config.json`
 

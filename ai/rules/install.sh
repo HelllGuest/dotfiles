@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the shared AI dev environment for Cursor, Antigravity, Gemini CLI, Kiro, Claude Code.
+# Installs the shared AI dev environment for Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode.
 # Safe to re-run. Canonical kit: ~/dev/ai-rules (override: ./install.sh /path)
 set -euo pipefail
 
@@ -55,8 +55,8 @@ chmod +x "$TARGET/install.sh" "$TARGET/bin/agentsync" \
   "$TARGET/git-hooks/pre-push" 2>/dev/null || true
 echo "  synced from $HERE"
 
-echo "==> Skills: Claude Code + Kiro"
-mkdir -p "$HOME/.claude" "$HOME/.kiro"
+echo "==> Skills: Claude Code"
+mkdir -p "$HOME/.claude"
 SRC_SKILLS="$TARGET/skills"
 
 # Missing path: whole-dir symlink
@@ -94,7 +94,6 @@ link_skills() {
 }
 
 link_skills "$HOME/.claude/skills"
-link_skills "$HOME/.kiro/skills"
 
 # Cursor keeps a mixed ~/.cursor/skills tree (many third-party skills). Always
 # retarget only the kit skill names so AGENTS procedures stay in sync.
@@ -127,12 +126,6 @@ ln -sfn "$TARGET/AGENTS.md" "$HOME/.gemini/AGENTS.md"
 ln -sfn "$TARGET/AGENTS.md" "$HOME/.gemini/GEMINI.md"
 ln -sfn "$TARGET/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"
 ln -sfn "$TARGET/AGENTS.md" "$HOME/.gemini/config/GEMINI.md"
-
-echo "==> OpenAI Codex: rules & skills"
-[[ -L "$HOME/.codex/skills" ]] && rm -f "$HOME/.codex/skills"
-mkdir -p "$HOME/.codex/skills"
-ln -sfn "$TARGET/AGENTS.md" "$HOME/.codex/AGENTS.md"
-link_skills "$HOME/.codex/skills"
 
 KIT_FAILED=()
 kit_fail() { echo "  ✗ $*" >&2; KIT_FAILED+=("$*"); }
@@ -170,7 +163,7 @@ else
   kit_fail "failed to merge kit telemetry/co-author flags into $USER_CLAUDE"
 fi
 
-echo "==> VS Code family telemetry (Cursor / Antigravity / Kiro / VSCodium)"
+echo "==> VS Code family telemetry (Cursor / Antigravity / VSCodium)"
 TELEMETRY_KIT="$TARGET/vscode-family-telemetry.json"
 # A step that could not do its job is reported and fails the run at the end.
 merge_vscode_settings() {
@@ -215,14 +208,6 @@ do
   fi
 done
 unset STOW_SETTINGS _dot_root
-
-echo "==> Kiro CLI telemetry"
-if command -v kiro-cli >/dev/null 2>&1; then
-  kiro-cli settings telemetry.enabled false || true
-  echo "  set telemetry.enabled=false via kiro-cli"
-else
-  echo "  kiro-cli not on PATH; skip"
-fi
 
 echo "==> agentsync helper -> ~/.local/bin"
 mkdir -p "$HOME/.local/bin"

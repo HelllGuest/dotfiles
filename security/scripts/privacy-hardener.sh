@@ -7,8 +7,7 @@
 #   3) Session env (stow/privacy → environment.d; shell sources same file)
 #   4) IDE / editor telemetry (VS Code family + Claude settings)
 #   5) Flutter/Dart reporting=0
-#   6) Headroom / AI CLI env sanity
-#   7) Optional: kiro-cli telemetry off
+#   6) Headroom / AI CLI env & config telemetry opt-outs
 #
 # Usage:
 #   bash security/scripts/privacy-hardener.sh
@@ -79,7 +78,7 @@ else
 fi
 
 # ── 4. IDEs / editors ───────────────────────────────────────────────
-say "IDE telemetry (Cursor / Antigravity / Kiro / VS Code / VSCodium / Claude)"
+say "IDE telemetry (Cursor / Antigravity / VS Code / VSCodium / Claude)"
 TELEMETRY_KIT_VS="$REPO_ROOT/ai/rules/vscode-family-telemetry.json"
 if [[ -f "$TELEMETRY_KIT_VS" ]]; then
   while IFS= read -r spath; do
@@ -110,12 +109,6 @@ do
   fi
 done
 
-if command -v kiro-cli >/dev/null 2>&1; then
-  kiro-cli settings telemetry.enabled false >/dev/null 2>&1 \
-    && echo "  kiro-cli telemetry.enabled=false" \
-    || warn "kiro-cli telemetry setting failed"
-fi
-
 # ── 5. Flutter / Dart ───────────────────────────────────────────────
 say "Flutter/Dart reporting=0"
 telemetry_ensure_flutter
@@ -144,10 +137,7 @@ fi
 if telemetry_ensure_opencode; then
   echo "  OpenCode share=disabled autoupdate=false openTelemetry=false"
 fi
-if telemetry_ensure_kimi_mcp; then
-  echo "  Kimi MCP cleaned (no custom-keep test server)"
-fi
-echo "  env: DO_NOT_TRACK / DISABLE_TELEMETRY / OTEL_SDK_DISABLED / HEADROOM_TELEMETRY / KIMI_DISABLE_TELEMETRY"
+echo "  env: DO_NOT_TRACK / DISABLE_TELEMETRY / OTEL_SDK_DISABLED / HEADROOM_TELEMETRY / GEMINI_TELEMETRY_ENABLED / OPENCODE_DISABLE_AUTOUPDATE"
 echo "  note: CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC + DO_NOT_TRACK may block Claude Remote Control"
 
 # ── 6b. npm (fund / update-notifier — not classic telemetry, still phone-home) ──
