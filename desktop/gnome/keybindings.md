@@ -10,14 +10,14 @@ Quick reference for dotfiles aliases, shell bindings, terminals, GNOME keys, and
 | `fe` / `rge <pat>` | Fuzzy open file / ripgrep match in `nvim` |
 | `fcd` | Fuzzy `cd` with tree preview |
 | `gai` / `gshow` / `gco` | Interactive git add / log / branch checkout (`forgit`: `gfga`, `gfglo`, … in Zsh) |
-| `ff` / `ff-preset [use] <name\|reset>` | Fastfetch with active preset (`gruvbox`, `minimal`, `secops`) |
-| `rice-theme [--dry] [name\|reset]` | Switch theme (`gruvbox`, `secops`) across terminals, Neovim, Starship, Fastfetch, btop/htop, bat/fzf, and GNOME accent/Text Editor |
+| `ff` / `ff-preset [use] <name\|reset>` | Fastfetch with active preset (`goku` default, `gruvbox`, `minimal`, `secops`) |
+| `rice-theme [--dry] [name\|reset]` | Switch theme (`gruvbox`, `secops`) across terminals, Neovim, Starship, Fastfetch, btop/htop/btm, bat/delta/fzf/`LS_COLORS`, and GNOME accent/Text Editor |
 | `Ctrl+R` | History search (**fzf** in Zsh; **atuin** in Bash) |
 | `Ctrl+T` / `Alt+C` | fzf file / directory picker (`Ctrl+F` / `Ctrl+B` scroll preview) |
 | `Tab` | Zsh: `fzf-tab` picker; Bash: `menu-complete` (`Shift+Tab` reverses) |
 | `↑` / `↓` | Prefix history search (both shells); Zsh `→`/`End` accepts ghost suggestion |
 
-Modern CLI replacements when installed: `eza`, `bat`, `rg`, `fd`, `dust`, `duf`, `delta`. For clipboard copy in fzf 0.72 (lacks `copy-selection`), pass `--bind='ctrl-y:execute-silent(echo -n {} | wl-copy)'`.
+Modern CLI replacements when installed: `eza`, `bat`, `rg`, `fd`, `dust`, `duf`, `delta`, `btm`, `vivid` (`LS_COLORS`). For clipboard copy in fzf 0.72 (lacks `copy-selection`), pass `--bind='ctrl-y:execute-silent(echo -n {} | wl-copy)'`.
 
 ### Disposable Kali
 
