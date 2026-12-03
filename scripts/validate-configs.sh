@@ -8,15 +8,21 @@ cd "$REPO_ROOT" || exit 1
 FAIL=0
 
 warn() { echo "⚠ $*"; }
-ok()   { echo "✓ $*"; }
-fail() { echo "✗ $*"; FAIL=1; }
+ok() { echo "✓ $*"; }
+fail() {
+  echo "✗ $*"
+  FAIL=1
+}
 
 echo "=== Terminals ==="
 
 if command -v ghostty >/dev/null 2>&1; then
   OUT=$(timeout 5s ghostty -e true 2>&1 || true)
-  if echo "$OUT" | rg -q 'FileIsEmpty|both config files'; then
-    fail "ghostty: remove empty ~/.config/ghostty/config.ghostty if present"
+  if echo "$OUT" | rg -q 'FileIsEmpty'; then
+    fail "ghostty: a config file is empty (remove ~/.config/ghostty/config.ghostty if present)"
+  fi
+  if echo "$OUT" | rg -q 'both config files'; then
+    fail "ghostty: both config and config.ghostty exist (move any settings into stow/ghostty/.config/ghostty/config, then remove config.ghostty)"
   fi
   if echo "$OUT" | rg -qi 'invalid|unknown config'; then
     fail "ghostty: unknown config keys (see log above)"
@@ -45,8 +51,7 @@ fi
 
 for term_pair in \
   "alacritty:$HOME/.config/alacritty/alacritty.toml" \
-  "contour:$HOME/.config/contour/contour.yml"
-do
+  "contour:$HOME/.config/contour/contour.yml"; do
   bin="${term_pair%%:*}"
   cfg="${term_pair#*:}"
   if command -v "$bin" >/dev/null 2>&1; then

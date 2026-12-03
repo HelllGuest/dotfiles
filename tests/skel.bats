@@ -29,6 +29,36 @@ setup() {
   grep -q '^[[:space:]]*remove_stage_a_seeds "\$PWD/stow"' "$ROOT/stow-only.sh"
 }
 
+@test "install.sh and stow-only.sh drop app first-launch templates before stowing" {
+  # shellcheck source=lib/stageb.sh
+  source "$ROOT/tests/lib/stageb.sh"
+  grep -q '^[[:space:]]*remove_app_templates "\$PWD/stow"' <(stageb_source "$ROOT")
+  grep -q '^[[:space:]]*remove_app_templates "\$PWD/stow"' "$ROOT/stow-only.sh"
+}
+
+@test "a comment-only Ghostty config.ghostty template is removed" {
+  mkdir -p "$STOW/ghostty/.config/ghostty" "$HOME/.config/ghostty"
+  : >"$STOW/ghostty/.config/ghostty/config"
+  printf '# This is the configuration file for Ghostty.\n#\n\n  # indented comment\n' >"$HOME/.config/ghostty/config.ghostty"
+  remove_app_templates "$STOW" >/dev/null
+  [[ ! -e $HOME/.config/ghostty/config.ghostty ]]
+}
+
+@test "a config.ghostty with settings stays" {
+  mkdir -p "$STOW/ghostty/.config/ghostty" "$HOME/.config/ghostty"
+  : >"$STOW/ghostty/.config/ghostty/config"
+  printf '# mine\nfont-size = 14\n' >"$HOME/.config/ghostty/config.ghostty"
+  remove_app_templates "$STOW" >/dev/null
+  [[ -f $HOME/.config/ghostty/config.ghostty ]]
+}
+
+@test "the Ghostty template stays when the ghostty package is not stowed" {
+  mkdir -p "$HOME/.config/ghostty"
+  printf '# template\n' >"$HOME/.config/ghostty/config.ghostty"
+  remove_app_templates "$STOW" >/dev/null
+  [[ -f $HOME/.config/ghostty/config.ghostty ]]
+}
+
 @test "the seeds match what Stage A writes" {
   # The chroot code is the entry script plus its stages (lib/chroot/, when split).
   local dir="${STAGE_A_DIR:-${T14S_INSTALLER_DIR:-$ROOT/stage-a}}" inst

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Shared cleanup of first-boot files that would block stowing into $HOME.
+# Shared cleanup of first-boot files that would block stowing into $HOME (or
+# clash with what it links).
 
 # useradd -m copies /etc/skel (.bashrc, ...) into a new home; those regular files
 # make stow refuse the whole package. Drop only unmodified skel copies that a
@@ -29,8 +30,8 @@ STAGE_A_STARSHIP_SEED=$'# t14s default — customize after first boot\nadd_newli
 STAGE_A_ZSHRC_SEED='eval "$(starship init zsh)"'
 remove_stage_a_seeds() {
   local stow_dir="$1" toml="$HOME/.config/starship.toml" rc="$HOME/.zshrc" first rest
-  if [[ -f "$toml" && ! -L "$toml" && -f "$stow_dir/starship/.config/starship.toml" \
-    && "$(<"$toml")" == "$STAGE_A_STARSHIP_SEED" ]]; then
+  if [[ -f "$toml" && ! -L "$toml" && -f "$stow_dir/starship/.config/starship.toml" &&
+    "$(<"$toml")" == "$STAGE_A_STARSHIP_SEED" ]]; then
     echo "Removing t14s-arch-install default $toml (replaced by stow)."
     rm -f "$toml"
   fi
@@ -47,4 +48,16 @@ remove_stage_a_seeds() {
   fi
   echo "Removing t14s-arch-install default $rc (replaced by stow)."
   rm -f "$rc"
+}
+
+# Ghostty writes a comment-only ~/.config/ghostty/config.ghostty template on a
+# launch that finds no config. Once stow links `config`, Ghostty loads both and
+# warns. Drop the template only when it has no settings (comments and blank
+# lines only); one with settings is the user's and stays.
+remove_app_templates() {
+  local stow_dir="$1" tpl="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config.ghostty"
+  [[ -f "$tpl" && ! -L "$tpl" && -f "$stow_dir/ghostty/.config/ghostty/config" ]] || return 0
+  grep -qvE '^[[:space:]]*(#|$)' "$tpl" && return 0
+  echo "Removing Ghostty's comment-only template $tpl (stow links config)."
+  rm -f "$tpl"
 }

@@ -19,6 +19,7 @@ if section_on stow; then
   source provision/lib/skel.sh
   remove_unmodified_skel "$PWD/stow"
   remove_stage_a_seeds "$PWD/stow" || fail_step "Stage A ~/.zshrc not cleared — stow will refuse the zsh package"
+  remove_app_templates "$PWD/stow"
   # From the repo root (no cd): an exit here would end install.sh unrecorded.
   for dir in stow/*/; do
     dir=${dir#stow/}

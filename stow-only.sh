@@ -10,8 +10,8 @@ cd "$(dirname "$0")" || exit 1
 
 # Stow targets $HOME. Never sudo ./stow-only.sh.
 if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
-    echo "error: run as your desktop user, not root (sudo ./stow-only.sh stows into /root)" >&2
-    exit 1
+  echo "error: run as your desktop user, not root (sudo ./stow-only.sh stows into /root)" >&2
+  exit 1
 fi
 
 echo "Applying dotfiles..."
@@ -21,24 +21,25 @@ mkdir -p "$HOME/.config"
 
 STOW_CMD="stow"
 if ! command -v stow >/dev/null 2>&1; then
-    echo "GNU Stow not found. Using minimal-stow fallback..."
-    STOW_CMD="./scripts/minimal-stow.sh"
-    chmod +x scripts/minimal-stow.sh
+  echo "GNU Stow not found. Using minimal-stow fallback..."
+  STOW_CMD="./scripts/minimal-stow.sh"
+  chmod +x scripts/minimal-stow.sh
 fi
 
 # shellcheck source=provision/lib/skel.sh
 source provision/lib/skel.sh
 remove_unmodified_skel "$PWD/stow"
 remove_stage_a_seeds "$PWD/stow"
+remove_app_templates "$PWD/stow"
 cd stow || exit 1
 for dir in */; do
-    dir=${dir%/}
-    echo "Processing $dir..."
-    if [ "$STOW_CMD" == "stow" ]; then
-        stow -R -t "$HOME" "$dir"
-    else
-        "../$STOW_CMD" "$dir" "$HOME"
-    fi
+  dir=${dir%/}
+  echo "Processing $dir..."
+  if [ "$STOW_CMD" == "stow" ]; then
+    stow -R -t "$HOME" "$dir"
+  else
+    "../$STOW_CMD" "$dir" "$HOME"
+  fi
 done
 cd .. || exit 1
 
@@ -46,7 +47,7 @@ cd .. || exit 1
 # first: the manager has not seen the freshly linked unit file.
 systemctl --user daemon-reload 2>/dev/null || true
 systemctl --user enable --now tmp-semgrep-cleanup.timer \
-    || echo "○ could not enable tmp-semgrep-cleanup.timer (no user session?)"
+  || echo "○ could not enable tmp-semgrep-cleanup.timer (no user session?)"
 
 echo "Symlinks applied successfully!"
 echo ""
