@@ -361,6 +361,19 @@ fi
 # shellcheck source=provision/lib/install-steps.sh
 source provision/lib/install-steps.sh
 
+# Stage B steps, in file order. Each is sourced into this shell (shared
+# helpers, globals and cwd) and gates itself with section_on. A missing steps
+# dir must not end in "Installation complete!", and a step that does not parse
+# is a recorded failure (the others still run).
+shopt -s nullglob
+_steps=(provision/steps/[0-9][0-9]-*.sh)
+shopt -u nullglob
+if ((${#_steps[@]} == 0)); then
+  echo "error: no Stage B steps in provision/steps/ (incomplete checkout?)" >&2
+  exit 1
+fi
+INSTALL_STEPS="$(count_progress_steps "${_steps[@]}")"
+
 echo "Starting installation..."
 if [[ -n "$INSTALL_SECTIONS" ]]; then
   echo "Selected sections: $(printf '%s' "$INSTALL_SECTIONS" | tr '\n' ' ')"
@@ -402,24 +415,15 @@ if _install_needs_sudo; then
     fi
     exit 1
   fi
+  # stderr off: the cleanup trap kills its sleep, which bash reports as
+  # "Terminated  sleep 50" on the way out.
   (while kill -0 "$$" 2>/dev/null; do
-    sudo -n -v 2>/dev/null
+    sudo -n -v
     sleep 50
-  done) &
+  done) 2>/dev/null &
   SUDO_KEEPALIVE_PID=$!
 fi
 
-# Stage B steps, in file order. Each is sourced into this shell (shared
-# helpers, globals and cwd) and gates itself with section_on. A missing steps
-# dir must not end in "Installation complete!", and a step that does not parse
-# is a recorded failure (the others still run).
-shopt -s nullglob
-_steps=(provision/steps/[0-9][0-9]-*.sh)
-shopt -u nullglob
-if ((${#_steps[@]} == 0)); then
-  echo "error: no Stage B steps in provision/steps/ (incomplete checkout?)" >&2
-  exit 1
-fi
 for _step in "${_steps[@]}"; do
   if ! bash -n "$_step"; then
     fail_step "Stage B step $_step has a syntax error — not run"

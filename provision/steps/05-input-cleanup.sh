@@ -3,6 +3,6 @@
 # (shares its helpers and globals; runs from the repo root).
 
 # Legacy touchpad udev/inhibit cleanup (if present from older dotfiles)
-if section_on packages && [ -f "desktop/scripts/cleanup-input-overrides.sh" ]; then
+if section_on packages; then
   run_step "Input override cleanup" bash desktop/scripts/cleanup-input-overrides.sh
 fi

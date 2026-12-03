@@ -3,6 +3,6 @@
 # (shares its helpers and globals; runs from the repo root).
 
 # 2.3 Materialize zram config (early-boot safe; not a $HOME symlink)
-if section_on shell && [ -f "system/scripts/zram-setup.sh" ]; then
+if section_on shell; then
   run_step "zram setup" bash system/scripts/zram-setup.sh
 fi

@@ -107,12 +107,13 @@ need_openssl() { command -v openssl >/dev/null || skip "openssl not installed"; 
   done
   printf '#!/bin/sh\necho "check $*" >>"%s/pu.log"\n' "$pu" >"$pu/repo/scripts/check.sh"
   printf '#!/bin/sh\necho "skills $*" >>"%s/pu.log"\n' "$pu" >"$pu/repo/ai/scripts/sync-agent-skills.sh"
+  printf '#!/bin/sh\necho "flatpaks $*" >>"%s/pu.log"\n' "$pu" >"$pu/repo/provision/scripts/install-flatpaks.sh"
   chmod +x "$pu/bin/"* "$pu/repo/scripts/"*.sh "$pu/repo/provision/scripts/"*.sh "$pu/repo/ai/scripts/"*.sh
   run env PATH="$pu/bin:/usr/bin:/bin" SKIP_OPS_HYGIENE=1 bash "$pu/repo/provision/scripts/post-update.sh" --full
   echo "$output"
   cat "$pu/pu.log"
   [[ $status -eq 0 ]]
-  for expect in 'paru -Syu' 'agentsync ' 'skills ' 'check --post'; do
+  for expect in 'paru -Syu' 'flatpaks ' 'agentsync ' 'skills ' 'check --post'; do
     grep -qF "$expect" "$pu/pu.log"
   done
 }

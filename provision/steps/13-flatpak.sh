@@ -3,7 +3,7 @@
 # (shares its helpers and globals; runs from the repo root).
 
 # 1.1 Install Flatpaks
-if section_on flatpak && [ -f "provision/scripts/install-flatpaks.sh" ]; then
+if section_on flatpak; then
   echo "Installing flatpak packages..."
   run_step "Flatpak install" bash provision/scripts/install-flatpaks.sh
 fi

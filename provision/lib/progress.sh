@@ -61,11 +61,14 @@ progress_banner() {
     if [[ -z ${NO_COLOR:-} && ${TERM:-} != dumb ]]; then
       c_box=$'\e[2m' c_ttl=$'\e[1m' c0=$'\e[0m'
     fi
+    # Outer braces: the >/dev/tty open itself can fail (ENXIO), as in progress_line.
     {
-      printf '\n%s%s%s\n' "$c_box" "$top" "$c0"
-      printf '%s%s%s %s%s%s\n' "$c_box" "$mid" "$c0" "$c_ttl" "$label" "$c0"
-      printf '%s%s%s\n\n' "$c_box" "$bot" "$c0"
-    } >/dev/tty 2>/dev/null
+      {
+        printf '\n%s%s%s\n' "$c_box" "$top" "$c0"
+        printf '%s%s%s %s%s%s\n' "$c_box" "$mid" "$c0" "$c_ttl" "$label" "$c0"
+        printf '%s%s%s\n\n' "$c_box" "$bot" "$c0"
+      } >/dev/tty
+    } 2>/dev/null
   }; then
     return 0
   fi

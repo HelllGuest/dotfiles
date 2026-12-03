@@ -15,6 +15,8 @@ if section_on shell; then
       else
         fail_step "$zsh_path is not in /etc/shells — login shell left as $login_shell"
       fi
+    else
+      skip_progress "Login shell → zsh"
     fi
     unset zsh_path login_shell
   fi

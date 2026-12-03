@@ -7,7 +7,7 @@
 # CONFIGURE=1; skip with SKIP_CONFIGURE=1. Headless: CONFIGURE_UI=plain.
 # Runs after stow (containers storage.conf, starship), fnm (node/npm
 # for SETUP_AI) and the extension pass, so its modules find what they build on.
-if section_on configure && [ "${SKIP_CONFIGURE:-0}" != 1 ] && [ -f provision/scripts/configure.sh ]; then
+if section_on configure && [ "${SKIP_CONFIGURE:-0}" != 1 ]; then
   if [ "${CONFIGURE:-0}" = 1 ] || [ "${CONFIGURE:-}" = Y ]; then
     if [ ! -t 0 ] && [ -z "${CONFIGURE_UI:-}" ] && [ "${UI:-}" != "zenity" ]; then
       export CONFIGURE_UI=plain
