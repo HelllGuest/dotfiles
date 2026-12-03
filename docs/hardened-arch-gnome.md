@@ -1653,6 +1653,7 @@ Useful standalone entrypoints:
 
 ```bash
 ./stow-only.sh && exec zsh                  # config-only ($HOME symlinks, no root)
+./install.sh --zsh && exec zsh              # shell only: zsh + its tools and configs (README "Shell only")
 bash provision/scripts/install-flatpaks.sh  # refresh Flatpaks only
 bash provision/scripts/install-aur.sh       # refresh AUR packages only
 bash scripts/check.sh --all                 # verify Stage A + Stage B
