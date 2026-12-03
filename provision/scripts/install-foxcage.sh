@@ -19,7 +19,7 @@
 #     curl -fsSL "https://gitlab.com/grepular/foxcage/-/raw/$ref/$f" | sha256sum
 #   done
 #   Review the upstream diff, then update FOXCAGE_REF, FOXCAGE_SHA256,
-#   FOXCAGE_ICON_SHA256 below and in tests/foxcage.test.sh.
+#   FOXCAGE_ICON_SHA256 below and in tests/foxcage.bats.
 #
 # Env:
 #   FOXCAGE_REF             override commit (must match both SHA-256 pins)
@@ -40,7 +40,10 @@ RAW_URL="https://gitlab.com/grepular/foxcage/-/raw/${FOXCAGE_REF}"
 DEST="${HOME}/.local/share/foxcage"
 BIN="${HOME}/.local/bin"
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 
 [[ $EUID -ne 0 ]] || die "run as your desktop user, not root (foxcage refuses root)"

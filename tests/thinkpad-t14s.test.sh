@@ -3,7 +3,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -14,8 +17,7 @@ for f in \
   "$ROOT/provision/lib/dmi.sh" \
   "$ROOT/system/templates/thinkpad-charge-thresholds.conf" \
   "$ROOT/packages/thinkpad-t14s.txt" \
-  "$ROOT/provision/scripts/detect-profile.sh"
-do
+  "$ROOT/provision/scripts/detect-profile.sh"; do
   [[ -f "$f" ]] || fail "missing $f"
   if [[ "$f" == *.sh ]]; then
     bash -n "$f" || fail "bash -n failed: $f"
@@ -91,8 +93,7 @@ grep -qE 'is_thinkpad_x1|yoga-tablet-mode' "$ROOT/scripts/validate-configs.sh" \
 for f in \
   "$ROOT/system/templates/apply-charge-thresholds.sh.tmpl" \
   "$ROOT/system/templates/thinkpad-charge-thresholds.service.tmpl" \
-  "$ROOT/system/templates/thinkpad-charge-thresholds.conf"
-do
+  "$ROOT/system/templates/thinkpad-charge-thresholds.conf"; do
   [[ -f $f ]] || fail "missing $f"
 done
 grep -q 'POWER_SUPPLY_ROOT' "$ROOT/system/scripts/thinkpad-charge-thresholds.sh" \
@@ -234,7 +235,7 @@ echo "$out2" | grep -qi 'skip' || fail "empty charge_control must say skip"
 
 # Bad range rejected
 if POWER_SUPPLY_ROOT="$PSY" CHARGE_TMPFILES="$TMP/bad.conf" CHARGE_START=80 CHARGE_END=70 \
-    bash "$ROOT/system/scripts/thinkpad-charge-thresholds.sh" 2>/dev/null; then
+  bash "$ROOT/system/scripts/thinkpad-charge-thresholds.sh" 2>/dev/null; then
   fail "START>=END must exit non-zero"
 fi
 
@@ -263,7 +264,7 @@ bash -n "$APPLY_OUT" || fail "generated apply script bash -n failed"
 # Rendered apply must match template
 diff -u \
   <(sed -e 's|@@START@@|70|g' -e 's|@@END@@|80|g' \
-      "$ROOT/system/templates/apply-charge-thresholds.sh.tmpl") \
+    "$ROOT/system/templates/apply-charge-thresholds.sh.tmpl") \
   "$APPLY_OUT" >/dev/null \
   || fail "helper apply output drifted from template"
 # CHARGE_SKIP_SERVICE skips unit even with explicit paths
@@ -308,7 +309,7 @@ mock_dmi "$TMP/seed_dmi" \
   chassis_type "10"
 out_seed="$(
   DMI_SYSFS_ROOT="$TMP/seed_dmi" \
-  POWER_SUPPLY_ROOT="$PSY_EMPTY" CHARGE_TMPFILES="$CONF_SEED" \
+    POWER_SUPPLY_ROOT="$PSY_EMPTY" CHARGE_TMPFILES="$CONF_SEED" \
     CHARGE_APPLY_SCRIPT="$APPLY_SEED" CHARGE_SERVICE_UNIT="$UNIT_SEED" \
     SCTCTL_LOG="$SCTCTL_LOG" PATH="$BIN_STUB:$PATH" \
     env -u SUDO_ASKPASS \
@@ -333,7 +334,7 @@ APPLY_LIVE="$TMP/live-apply.sh"
 UNIT_LIVE="$TMP/live.service"
 out_live="$(
   DMI_SYSFS_ROOT="$TMP/seed_dmi" \
-  POWER_SUPPLY_ROOT="$PSY" CHARGE_TMPFILES="$CONF_LIVE" \
+    POWER_SUPPLY_ROOT="$PSY" CHARGE_TMPFILES="$CONF_LIVE" \
     CHARGE_APPLY_SCRIPT="$APPLY_LIVE" CHARGE_SERVICE_UNIT="$UNIT_LIVE" \
     SCTCTL_LOG="$SCTCTL_LOG" PATH="$BIN_STUB:$PATH" \
     env -u SUDO_ASKPASS \
@@ -354,7 +355,7 @@ APPLY_DESK="$TMP/desk-apply.sh"
 UNIT_DESK="$TMP/desk.service"
 out_desk="$(
   DMI_SYSFS_ROOT="$TMP/desk_dmi" \
-  POWER_SUPPLY_ROOT="$PSY_EMPTY" CHARGE_TMPFILES="$CONF_DESK" \
+    POWER_SUPPLY_ROOT="$PSY_EMPTY" CHARGE_TMPFILES="$CONF_DESK" \
     CHARGE_APPLY_SCRIPT="$APPLY_DESK" CHARGE_SERVICE_UNIT="$UNIT_DESK" \
     CHARGE_SKIP_SYSTEMCTL=1 \
     bash "$ROOT/system/scripts/thinkpad-charge-thresholds.sh" 2>&1
@@ -373,7 +374,7 @@ APPLY_DELL="$TMP/dell-apply.sh"
 UNIT_DELL="$TMP/dell.service"
 out_dell="$(
   DMI_SYSFS_ROOT="$TMP/dell_dmi" \
-  POWER_SUPPLY_ROOT="$PSY_EMPTY" CHARGE_TMPFILES="$CONF_DELL" \
+    POWER_SUPPLY_ROOT="$PSY_EMPTY" CHARGE_TMPFILES="$CONF_DELL" \
     CHARGE_APPLY_SCRIPT="$APPLY_DELL" CHARGE_SERVICE_UNIT="$UNIT_DELL" \
     CHARGE_SKIP_SYSTEMCTL=1 \
     bash "$ROOT/system/scripts/thinkpad-charge-thresholds.sh" 2>&1
@@ -398,12 +399,10 @@ grep -q 'phase-14--thinkpad-optimization' "$ROOT/docs/fresh-install-coding-re.md
 # "#" lines, so comments/blanks must be stripped; with tuned-ppd installed,
 # power-profiles-daemon must be dropped; with rustup installed, rust must be
 # dropped (same --noconfirm conflict abort). Run the real block with stubs.
-_pkgblk="$(awk '/^if \[ -f "packages\/pacman.txt" \]; then$/{f=1} f; f&&/^fi$/{exit}' "$ROOT/install.sh")"
-[[ -n $_pkgblk ]] || fail "install.sh pacman.txt block not found"
-_helpers="$(awk '/^INSTALL_FAILED=0$/{f=1} f&&/^echo "Starting installation..."$/{exit} f' "$ROOT/install.sh")"
-[[ -n $_helpers ]] || fail "install.sh helper block not found"
-_pkgblk="$_helpers
-$_pkgblk"
+# The real step, sourced as install.sh does (helpers first).
+[[ -f $ROOT/provision/steps/10-packages.sh ]] || fail "missing Stage B step 10-packages.sh"
+_pkgblk="source $(printf %q "$ROOT/provision/lib/install-steps.sh")
+source $(printf %q "$ROOT/provision/steps/10-packages.sh")"
 mkdir -p "$TMP/pk/bin" "$TMP/pk/repo/packages" "$TMP/pk/repo/provision/lib" "$TMP/none"
 cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/dmi.sh" "$TMP/pk/repo/provision/lib/"
 printf '%s\n' '# comment' 'bash' '' '  # indented comment' 'power-profiles-daemon' \
@@ -426,7 +425,8 @@ printf '%s\n' "$@" >"$PK_OUT"
 STUB
 chmod +x "$TMP/pk/bin/sudo" "$TMP/pk/bin/pacman"
 for _mode in ppd tuned; do
-  _tuned=""; [[ $_mode == tuned ]] && _tuned=1
+  _tuned=""
+  [[ $_mode == tuned ]] && _tuned=1
   (cd "$TMP/pk/repo" && DMI_SYSFS_ROOT="$TMP/none" PCI_SYSFS_ROOT="$TMP/none" \
     PK_TUNED="$_tuned" PK_RUSTUP="$_tuned" PK_OUT="$TMP/pk/$_mode.out" \
     PATH="$TMP/pk/bin:$PATH" bash -c "$_pkgblk" >/dev/null) \
@@ -444,7 +444,8 @@ grep -qx 'rust' "$TMP/pk/tuned.out" \
 # GPU packages: Intel stack dropped on AMD T14s; NVIDIA stack kept only when an
 # NVIDIA display-class PCI function exists (P15), dropped elsewhere (T14s, VMs).
 mock_pci() { # $1 root, then vendor:class pairs
-  local root=$1 i=0 pair; shift
+  local root=$1 i=0 pair
+  shift
   mkdir -p "$root"
   for pair in "$@"; do
     mkdir -p "$root/0000:0$i:00.0"
@@ -455,7 +456,7 @@ mock_pci() { # $1 root, then vendor:class pairs
 }
 mock_pci "$TMP/pci-amd" 0x1002:0x030000
 mock_pci "$TMP/pci-optimus" 0x8086:0x030000 0x10de:0x030000 0x10de:0x040300
-mock_pci "$TMP/pci-vm" 0x1234:0x030000 0x10de:0x040300   # NVIDIA audio only
+mock_pci "$TMP/pci-vm" 0x1234:0x030000 0x10de:0x040300 # NVIDIA audio only
 printf '%s\n' 'atuin' 'intel-media-driver' 'vulkan-intel' 'nvidia-open-dkms' \
   'nvidia-prime' 'nvidia-utils' 'egl-wayland' 'stow' >"$TMP/pk/repo/packages/pacman.txt"
 (cd "$TMP/pk/repo" && DMI_SYSFS_ROOT="$TMP/cr" PCI_SYSFS_ROOT="$TMP/pci-amd" PK_OUT="$TMP/pk/t14s.out" \
@@ -479,9 +480,15 @@ grep -qE '^(nvidia-open-dkms|nvidia-prime|nvidia-utils|egl-wayland)$' "$TMP/pk/v
   && fail "host without an NVIDIA display device must skip NVIDIA packages" || true
 unset _gp
 # has_nvidia_gpu: display class only (audio companion alone does not count).
-(source "$ROOT/provision/lib/dmi.sh"; PCI_SYSFS_ROOT="$TMP/pci-optimus" has_nvidia_gpu) \
+(
+  source "$ROOT/provision/lib/dmi.sh"
+  PCI_SYSFS_ROOT="$TMP/pci-optimus" has_nvidia_gpu
+) \
   || fail "has_nvidia_gpu must detect NVIDIA 0x03 class"
-(source "$ROOT/provision/lib/dmi.sh"; PCI_SYSFS_ROOT="$TMP/pci-vm" has_nvidia_gpu) \
+(
+  source "$ROOT/provision/lib/dmi.sh"
+  PCI_SYSFS_ROOT="$TMP/pci-vm" has_nvidia_gpu
+) \
   && fail "has_nvidia_gpu must ignore NVIDIA HDMI audio / non-NVIDIA VGA" || true
 # All-filtered manifest on T14s: must exit 0 and not invoke pacman -S.
 printf '%s\n' 'intel-media-driver' 'nvidia-open-dkms' 'egl-wayland' >"$TMP/pk/repo/packages/pacman.txt"

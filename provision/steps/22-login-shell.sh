@@ -1,0 +1,21 @@
+# shellcheck shell=bash
+# provision/steps/22-login-shell.sh — Stage B step, sourced by install.sh in file order
+# (shares its helpers and globals; runs from the repo root).
+
+# 2.0 Login shell: zsh (the dotfiles' primary shell; kitty, Ghostty, Console
+# and the rest start the login shell). Stage A sets it at useradd; other hosts
+# may still be on bash.
+if section_on shell; then
+  if need_cmd zsh "zsh login shell"; then
+    zsh_path="$(command -v zsh)"
+    login_shell="$(getent passwd "$USER" | cut -d: -f7)"
+    if [ "$(readlink -f "$login_shell")" != "$(readlink -f "$zsh_path")" ]; then
+      if grep -qx "$zsh_path" /etc/shells; then
+        run_step "Login shell → zsh" sudo usermod -s "$zsh_path" "$USER"
+      else
+        fail_step "$zsh_path is not in /etc/shells — login shell left as $login_shell"
+      fi
+    fi
+    unset zsh_path login_shell
+  fi
+fi

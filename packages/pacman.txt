@@ -173,3 +173,9 @@ usbguard
 python-notify2
 tk
 dnscrypt-proxy
+# Shell lint/format/tests for make lint, make fmt, make test, and the global
+# pre-commit hook (Stage A installs shellcheck/shfmt as optional; Stage B-only
+# hosts need them here; bats runs tests/*.bats)
+shellcheck
+shfmt
+bats

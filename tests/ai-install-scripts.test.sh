@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
 # Smoke: AI installer scripts parse + pinned digests/refs stay wired.
 set -euo pipefail
+# Scripts resolve XDG_*_HOME before $HOME: drop the session's values so a
+# fake HOME is honored (otherwise they write into the real ~/.config).
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+# shellcheck source=lib/stageb.sh
+source "$ROOT/tests/lib/stageb.sh"
 
 for f in \
   "$ROOT/ai/scripts/sync-agent-skills.sh" \
@@ -18,8 +26,7 @@ for f in \
   "$ROOT/provision/scripts/install-re-extras.sh" \
   "$ROOT/ai/scripts/install-ghidra-cli.sh" \
   "$ROOT/ai/scripts/install-obscura.sh" \
-  "$ROOT/labs/scripts/kali-disposable.sh"
-do
+  "$ROOT/labs/scripts/kali-disposable.sh"; do
   [[ -f "$f" ]] || fail "missing $f"
   [[ -x "$f" ]] || fail "not executable: $f"
   bash -n "$f" || fail "bash -n failed: $f"
@@ -49,7 +56,7 @@ grep -q 'SKIP_SKILL_SYNC' "$ROOT/ai/scripts/install-ponytail.sh" \
   || fail "ponytail SKIP_SKILL_SYNC missing"
 grep -q 'agy plugin install' "$ROOT/ai/scripts/install-ponytail.sh" \
   || fail "ponytail must use agy plugin install when agy is available"
-grep -q 'install-ponytail.sh' "$ROOT/install.sh" \
+grep -q 'install-ponytail.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must call install-ponytail.sh"
 grep -q 'claude mcp add -s user obscura' "$ROOT/ai/scripts/install-obscura.sh" \
   || fail "install-obscura.sh must register obscura at Claude user scope (-s user)"
@@ -65,7 +72,7 @@ grep -q 'GIT_SETUP_NONINTERACTIVE' "$ROOT/desktop/scripts/git-setup.sh" \
   || fail "git-setup must support GIT_SETUP_NONINTERACTIVE"
 grep -q 'CONFIGURE_UI' "$ROOT/provision/scripts/configure.sh" \
   || fail "configure.sh must honor CONFIGURE_UI"
-grep -q 'fail_step "configure.sh failed' "$ROOT/install.sh" \
+grep -q 'fail_step "configure.sh failed' <(stageb_source "$ROOT") \
   || fail "install.sh CONFIGURE=1 must fail_step when configure.sh fails"
 grep -q 'PASS_HEADLESS' "$ROOT/provision/scripts/vm-stageb-guest.sh" \
   || fail "vm-stageb-guest must emit PASS_HEADLESS for headless-only install failures"
@@ -77,9 +84,9 @@ grep -q 'sudo firewall-cmd' "$ROOT/security/lib/lab-malware-zone.sh" \
   || fail "lab-malware-zone _lab_fw must fall back to sudo firewall-cmd"
 grep -q '192.168.200.0/24' "$ROOT/security/lib/lab-malware-zone.sh" \
   || fail "lab-malware-zone must bind source 192.168.200.0/24"
-grep -q 'fail_step' "$ROOT/install.sh" \
+grep -q 'fail_step' <(stageb_source "$ROOT") \
   || fail "install.sh must track critical failures via fail_step"
-grep -q 'INSTALL_FAILED' "$ROOT/install.sh" \
+grep -q 'INSTALL_FAILED' <(stageb_source "$ROOT") \
   || fail "install.sh must exit non-zero when critical steps fail"
 grep -q 'opencode/AGENTS.md' "$ROOT/ai/scripts/sync-agent-skills.sh" \
   || fail "sync-agent-skills.sh must sync shared AGENTS.md into opencode/AGENTS.md"
@@ -143,7 +150,8 @@ unset _bad_root
 # Shared parse helper (source lib; avoid nameref-self names)
 # shellcheck source=/dev/null
 source "$ROOT/ai/lib/agent-skills.sh"
-parsed_pack=""; parsed_args=()
+parsed_pack=""
+parsed_args=()
 agent_skills_parse_entry 'owner/repo:a,b' parsed_pack parsed_args
 [[ "$parsed_pack" == "owner/repo" && "${parsed_args[*]}" == "--skill a --skill b" ]] \
   || fail "agent_skills_parse_entry failed for owner/repo:a,b"
@@ -160,22 +168,22 @@ grep -q 'MATERIAL_3_SKILL_REF:-v1.1.1' \
 grep -q 'SKIP_SKILL_SYNC' "$ROOT/ai/scripts/install-android-ui-skills.sh" \
   || fail "android-ui SKIP_SKILL_SYNC missing"
 
-grep -q 'SKIP_SKILL_SYNC=1' "$ROOT/install.sh" || fail "install.sh must batch skill sync"
+grep -q 'SKIP_SKILL_SYNC=1' <(stageb_source "$ROOT") || fail "install.sh must batch skill sync"
 # Pre-sync (kit fallback) + post-sync (hub mirror after AI)
-sync_count="$(grep -c 'bash ai/scripts/sync-agent-skills.sh' "$ROOT/install.sh" || true)"
+sync_count="$(grep -c 'bash ai/scripts/sync-agent-skills.sh' <(stageb_source "$ROOT") || true)"
 [[ "$sync_count" -eq 2 ]] \
   || fail "install.sh must call sync-agent-skills.sh twice (pre + post AI)"
-grep -q '3\.5 Kit skills first' "$ROOT/install.sh" \
+grep -q '3\.5 Kit skills first' <(stageb_source "$ROOT") \
   || fail "install.sh missing pre-AI sync block (3.5)"
-grep -q '3\.5h Hub mirror after AI' "$ROOT/install.sh" \
+grep -q '3\.5h Hub mirror after AI' <(stageb_source "$ROOT") \
   || fail "install.sh missing post-AI sync block (3.5h)"
 # Headroom merges into agent dirs that sync-agent-skills mkdir -p creates.
-(( $(grep -n -m1 'Agent skills pre-sync' "$ROOT/install.sh" | cut -d: -f1) < \
-   $(grep -n -m1 'Headroom setup' "$ROOT/install.sh" | cut -d: -f1) )) \
+(($(grep -n -m1 'Agent skills pre-sync' <(stageb_source "$ROOT") | cut -d: -f1) < \
+$(grep -n -m1 'Headroom setup' <(stageb_source "$ROOT") | cut -d: -f1))) \
   || fail "install.sh must run sync-agent-skills before headroom-setup"
-grep -q 'install-coding-agents.sh' "$ROOT/install.sh" \
+grep -q 'install-coding-agents.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must call install-coding-agents.sh"
-grep -q 'install-ecosystem-skills.sh' "$ROOT/install.sh" \
+grep -q 'install-ecosystem-skills.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must call install-ecosystem-skills.sh"
 grep -q 'opencode' "$ROOT/ai/scripts/sync-agent-skills.sh" \
   || fail "sync-agent-skills must mirror opencode"
@@ -224,6 +232,13 @@ grep -q 'Shell (bash/zsh) privacy' "$ROOT/scripts/check.sh" "$ROOT"/scripts/chec
 # Behavioral: ensure_atuin must not rewrite stow-backed config
 (
   export REPO_ROOT="$ROOT"
+  # Fake HOME with the stow symlink, never the real ~/.config/atuin (which is
+  # only safe here when it happens to be stow-backed by this same checkout).
+  HOME="$(mktemp -d)"
+  export HOME
+  trap 'rm -rf -- "$HOME"' EXIT
+  mkdir -p "$HOME/.config/atuin"
+  ln -s "$ROOT/stow/atuin/.config/atuin/config.toml" "$HOME/.config/atuin/config.toml"
   # shellcheck source=/dev/null
   source "$ROOT/security/lib/telemetry.sh"
   before="$(cksum "$ROOT/stow/atuin/.config/atuin/config.toml")"
@@ -238,7 +253,7 @@ grep -q 'Shell (bash/zsh) privacy' "$ROOT/scripts/check.sh" "$ROOT"/scripts/chec
   source "$ROOT/security/lib/telemetry.sh"
   tmpdir="$(mktemp -d)"
   cfg="$tmpdir/config.toml"
-  printf '%s\n' 'dialect = "uk"' 'auto_sync = true' 'history_filter = ["^ls"]' > "$cfg"
+  printf '%s\n' 'dialect = "uk"' 'auto_sync = true' 'history_filter = ["^ls"]' >"$cfg"
   # Point XDG at tmp so ensure uses our file
   export XDG_CONFIG_HOME="$tmpdir"
   mkdir -p "$tmpdir/atuin"
@@ -288,8 +303,7 @@ grep -q 'TELEMETRY_CURSOR_KEYS' "$ROOT/security/lib/telemetry.sh" \
 for _ide in \
   "$ROOT/stow/vscode/.config/Code/User/settings.json" \
   "$ROOT/stow/vscode/.config/VSCodium/User/settings.json" \
-  "$ROOT/stow/antigravity/.config/Antigravity IDE/User/settings.json"
-do
+  "$ROOT/stow/antigravity/.config/Antigravity IDE/User/settings.json"; do
   grep -q 'cursor.general' "$_ide" \
     && fail "non-Cursor settings must not contain cursor.general: $_ide"
 done
@@ -322,7 +336,7 @@ printf '%s\n' '{
   "cursor.general.privacyMode": "enabled",
   "cursor.general.allowAnonymousUsage": true,
   "cursor.general.enableShadowWorkspace": true
-}' > "$_strip_settings"
+}' >"$_strip_settings"
 REPO_ROOT="$ROOT" telemetry_merge_vscode_settings "$_strip_settings" \
   "$ROOT/ai/rules/vscode-family-telemetry.json" \
   || fail "telemetry_merge_vscode_settings failed on strip fixture"
@@ -367,8 +381,8 @@ grep -q 'akiselev/ghidra-cli' "$ROOT/packages/agent-skills.txt" \
 grep -q 'Soft link (all roots)' "$ROOT/ai/scripts/sync-agent-skills.sh" \
   || fail "sync header must document soft link behavior"
 # privacy-hardener before check.sh
-privacy_line="$(grep -n 'privacy-hardener.sh' "$ROOT/install.sh" | head -1 | cut -d: -f1)"
-check_line="$(grep -n 'scripts/check.sh' "$ROOT/install.sh" | head -1 | cut -d: -f1)"
+privacy_line="$(grep -n 'privacy-hardener.sh' <(stageb_source "$ROOT") | head -1 | cut -d: -f1)"
+check_line="$(grep -n 'scripts/check.sh' <(stageb_source "$ROOT") | head -1 | cut -d: -f1)"
 [[ -n "$privacy_line" && -n "$check_line" && "$privacy_line" -lt "$check_line" ]] \
   || fail "install.sh must run privacy-hardener before check.sh"
 grep -q 'update.mode' "$ROOT/ai/rules/vscode-family-telemetry.json" \
@@ -416,15 +430,15 @@ grep -q 'check_fail()' "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh \
   || fail "check.sh must define check_fail for ✗ probes"
 grep -q 'CHECK_FAILED' "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh \
   || fail "check.sh must exit non-zero when ✗ probes fire"
-grep -qF 'fail_step "stow failed' "$ROOT/install.sh" \
+grep -qF 'fail_step "stow failed' <(stageb_source "$ROOT") \
   || fail "install.sh must fail_step on stow errors"
-grep -qF 'fail_step "Health check reported failures' "$ROOT/install.sh" \
+grep -qF 'fail_step "Health check reported failures' <(stageb_source "$ROOT") \
   || fail "install.sh must fail_step when check.sh exits non-zero"
-grep -qF 'fail_step "Profile application failed' "$ROOT/install.sh" \
+grep -qF 'fail_step "Profile application failed' <(stageb_source "$ROOT") \
   || fail "install.sh must fail_step when apply-profile fails"
-grep -q 'AI_STACK_EXTRAS_ONLY=1' "$ROOT/install.sh" \
+grep -q 'AI_STACK_EXTRAS_ONLY=1' <(stageb_source "$ROOT") \
   || fail "install.sh must seed OpenCode/hr-proxy via ai-stack extras"
-grep -q 'ai/scripts/ollama-setup.sh' "$ROOT/install.sh" \
+grep -q 'ai/scripts/ollama-setup.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must call ollama-setup.sh for P15 local LLM"
 [[ -f "$ROOT/security/browsers/librewolf/librewolf.overrides.cfg" ]] \
   || fail "missing security/browsers/librewolf/librewolf.overrides.cfg"
@@ -521,11 +535,13 @@ grep -qx 'openssl-3' "$ROOT/packages/pacman.txt" || fail "pacman.txt must includ
 _gc="$ROOT/ai/scripts/install-ghidra-cli.sh"
 _ssl_line="$(grep -n 'export OPENSSL_INCLUDE_DIR=' "$_gc" | cut -d: -f1)"
 _cargo_line="$(grep -n 'cargo install --path' "$_gc" | head -1 | cut -d: -f1)"
-[[ -n $_ssl_line && -n $_cargo_line ]] && (( _ssl_line < _cargo_line )) \
+[[ -n $_ssl_line && -n $_cargo_line ]] && ((_ssl_line < _cargo_line)) \
   || fail "install-ghidra-cli must export OPENSSL_{INCLUDE,LIB}_DIR before cargo install"
 _sslblk="$(awk '/^OPENSSL3_INCLUDE_DIR=/{f=1} f; f&&/^fi$/{exit}' "$_gc")"
-_T="$(mktemp -d)"; mkdir -p "$_T/inc" "$_T/lib" "$_T/bin"
-printf '#!/bin/sh\necho "${FAKE_SSL_VER:-4.1.0}"\n' >"$_T/bin/pkg-config"; chmod +x "$_T/bin/pkg-config"
+_T="$(mktemp -d)"
+mkdir -p "$_T/inc" "$_T/lib" "$_T/bin"
+printf '#!/bin/sh\necho "${FAKE_SSL_VER:-4.1.0}"\n' >"$_T/bin/pkg-config"
+chmod +x "$_T/bin/pkg-config"
 _sslrun() { PATH="$_T/bin:$PATH" bash -c 'die() { echo "DIE: $*"; exit 7; }; '"$_sslblk"'
   echo "INC=${OPENSSL_INCLUDE_DIR:-} LIB=${OPENSSL_LIB_DIR:-}"' 2>&1; }
 [[ $(OPENSSL3_INCLUDE_DIR="$_T/inc" OPENSSL3_LIB_DIR="$_T/lib" _sslrun) == "INC=$_T/inc LIB=$_T/lib" ]] \
@@ -534,7 +550,9 @@ _o="$(OPENSSL3_INCLUDE_DIR="$_T/none" OPENSSL3_LIB_DIR="$_T/none" _sslrun)" && f
 grep -q 'sudo pacman -S openssl-3' <<<"$_o" || fail "missing compat must say how to fix: $_o"
 [[ $(FAKE_SSL_VER=3.5.9 OPENSSL3_INCLUDE_DIR="$_T/none" OPENSSL3_LIB_DIR="$_T/none" _sslrun) == "INC= LIB=" ]] \
   || fail "OpenSSL 3 system without compat: build against system OpenSSL"
-rm -rf "$_T"; unset -v _gc _ssl_line _cargo_line _sslblk _o; unset -f _sslrun
+rm -rf "$_T"
+unset -v _gc _ssl_line _cargo_line _sslblk _o
+unset -f _sslrun
 grep -q 'ensure_rust_toolchain' "$ROOT/ai/scripts/install-ghidra-cli.sh" \
   || fail "install-ghidra-cli must bootstrap rustup default stable when unconfigured (ensure_rust_toolchain)"
 grep -q 'cargo install --path "\$SRC_DIR/src" --force' "$ROOT/ai/scripts/install-ghidra-cli.sh" \
@@ -544,7 +562,8 @@ grep -q 'cargo install --path "\$SRC_DIR/src" --force' "$ROOT/ai/scripts/install
 _gc="$ROOT/ai/scripts/install-ghidra-cli.sh"
 _pblk="$(awk '/^patch_ghidra_cli\(\) \{$/{f=1} f; f&&/^}$/{exit}' "$_gc")"
 [[ -n $_pblk ]] || fail "patch_ghidra_cli not found"
-_T="$(mktemp -d)"; mkdir -p "$_T/s/src/ghidra/scripts"
+_T="$(mktemp -d)"
+mkdir -p "$_T/s/src/ghidra/scripts"
 _br="$_T/s/src/ghidra/scripts/GhidraCliBridge.java"
 _prun() { bash -c 'die() { echo "DIE: $*"; exit 7; }; '"$_pblk"'
 patch_ghidra_cli "$1"' _ "$_T/s" 2>&1; }
@@ -560,7 +579,9 @@ grep -q 'GHIDRA_CLI_COMMIT="${GHIDRA_CLI_COMMIT:-[0-9a-f]\{40\}}"' "$_gc" || fai
 grep -q 'refusing a moved tag' "$_gc" || fail "a moved tag must be refused"
 grep -q 'STAMP' "$_gc" || fail "an unpatched v0.2.2 build must be replaced (build stamp)"
 grep -q '"$WANT_STAMP $(bin_hash)"' "$_gc" || fail "stamp must include the binary hash (hand-installed builds are replaced)"
-rm -rf "$_T"; unset -v _gc _pblk _br _o; unset -f _prun
+rm -rf "$_T"
+unset -v _gc _pblk _br _o
+unset -f _prun
 
 # sync-agent-skills + ai-rules/install.sh: prevent writing hub symlinks back into kit
 grep -q 'for _sroot in "\$CLAUDE" "\$GEMINI_SKILLS" "\$AGY_SKILLS"' "$ROOT/ai/scripts/sync-agent-skills.sh" \
@@ -593,7 +614,7 @@ jq -e '.privacy.usageStatisticsEnabled == false and .telemetry.enabled == false'
     || fail "ai-rules/install.sh failed in isolated Google AI test"
   # Global rule symlinks + real skill dirs (never whole-dir symlink into kit)
   for _p in "$_gt/home/.gemini/AGENTS.md" "$_gt/home/.gemini/GEMINI.md" \
-      "$_gt/home/.gemini/config/AGENTS.md" "$_gt/home/.gemini/config/GEMINI.md"; do
+    "$_gt/home/.gemini/config/AGENTS.md" "$_gt/home/.gemini/config/GEMINI.md"; do
     [[ -L "$_p" && "$(readlink "$_p")" == "$_gt/kit/AGENTS.md" ]] \
       || fail "missing or wrong agent global rule link: $_p"
   done
@@ -637,8 +658,8 @@ jq -e '.privacy.usageStatisticsEnabled == false and .telemetry.enabled == false'
     mkdir -p "$HOME/.claude" "$HOME/.gemini"
     # shellcheck source=/dev/null
     source "$ROOT/security/lib/telemetry.sh"
-    : > "$HOME/.claude/settings.json"
-    : > "$HOME/.gemini/settings.json"
+    : >"$HOME/.claude/settings.json"
+    : >"$HOME/.gemini/settings.json"
     telemetry_ensure_claude_env || fail "telemetry_ensure_claude_env failed on 0-byte file"
     telemetry_ensure_gemini || fail "telemetry_ensure_gemini failed on 0-byte file"
     jq -e '.includeCoAuthoredBy == false and .skipWebFetchPreflight == true' "$HOME/.claude/settings.json" >/dev/null \
@@ -648,13 +669,13 @@ jq -e '.privacy.usageStatisticsEnabled == false and .telemetry.enabled == false'
     # Symlink preservation
     mv "$HOME/.gemini/settings.json" "$_gt/edge/real-gemini.json"
     ln -s "$_gt/edge/real-gemini.json" "$HOME/.gemini/settings.json"
-    printf '{"theme":"dark"}\n' > "$_gt/edge/real-gemini.json"
+    printf '{"theme":"dark"}\n' >"$_gt/edge/real-gemini.json"
     telemetry_ensure_gemini || fail "telemetry_ensure_gemini failed on symlink"
     [[ -L "$HOME/.gemini/settings.json" ]] || fail "telemetry_ensure_gemini replaced symlink"
     jq -e '.theme == "dark" and .telemetry.enabled == false' "$HOME/.gemini/settings.json" >/dev/null \
       || fail "telemetry_ensure_gemini symlink merge wrong"
     # Invalid JSON rejected without corrupting file
-    printf '{broken\n' > "$HOME/.claude/settings.json"
+    printf '{broken\n' >"$HOME/.claude/settings.json"
     ! telemetry_ensure_claude_env 2>/dev/null || fail "telemetry_ensure_claude_env must fail on invalid JSON"
     [[ "$(cat "$HOME/.claude/settings.json")" == "{broken" ]] \
       || fail "invalid ~/.claude/settings.json was overwritten"
