@@ -1,0 +1,17 @@
+root = true
+
+# Shell style, read by editors and by shfmt (scripts/fmt.sh passes no flags so
+# these keys apply). Enforced only on changed files: see `make fmt`.
+# Two sections on purpose: a glob containing "/" is anchored to this directory,
+# so *.{sh,bats} in the same {…} as the hook paths would only match top-level files.
+[*.{sh,bats}]
+indent_style = space
+indent_size = 2
+switch_case_indent = true
+binary_next_line = true
+
+[{ai/rules/bin/agentsync,ai/rules/git-hooks/*,stow/git/.config/git/templates/hooks/*}]
+indent_style = space
+indent_size = 2
+switch_case_indent = true
+binary_next_line = true
