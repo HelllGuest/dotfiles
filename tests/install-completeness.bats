@@ -348,3 +348,63 @@ flatpak_targets() { REPO_ROOT="$ROOT" bash -c 'source "$1"; flatpak_targets' _ "
   # Not a fixed symlink list (htoprc/.zshrc slipped past).
   grep -q 'stow -d "$REPO_ROOT/stow" -n -R -t "$HOME"' "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh
 }
+
+@test "a step whose script is missing records a failure, not a quiet skip" {
+  # An empty dir stands in for a checkout missing provision/scripts/install-fonts.sh.
+  mkdir -p "$T/empty"
+  run bash -c "cd $(printf %q "$T/empty") && $helpers"'
+source "$1"
+echo "FAILED=$INSTALL_FAILED"' _ "$ROOT/provision/steps/14-fonts.sh"
+  echo "$output"
+  [[ ${lines[-1]} == FAILED=1 && $output == *'Font install failed'* ]]
+}
+
+# A step sourced with no command run: run_step only ticks, bash/getent/need_cmd
+# are stubs. Prints "<ticks> <count_progress_steps total>" for the step.
+ticks() {
+  local step="$1"
+  shift
+  (cd "$ROOT" && env "$@" XDG_CONFIG_HOME="$T/cfg" bash -c "$helpers"'
+run_step() { advance_progress "$1"; }
+need_cmd() { return 0; }
+bash() { :; }
+getent() { echo "u:x:1:1::/home/u:$(command -v zsh)"; }
+progress_line() { :; }
+source "$1"
+echo "$INSTALL_STEP $(count_progress_steps "$1")"' _ "provision/steps/$step")
+}
+
+@test "opt-outs and already-done checks still tick the bar, so a clean run ends at N/N" {
+  local c got
+  for c in '30-gnome-session.sh SKIP_THEME=1 SKIP_RICE=1' \
+    '36-apps.sh SKIP_FOXCAGE=1' \
+    '40-hardening.sh SKIP_OPS_HYGIENE=1' \
+    '35-ai.sh SKIP_OLLAMA=1 MINIMAL_PACKAGES=1' \
+    '22-login-shell.sh'; do
+    # shellcheck disable=SC2086 # word-split "step VAR=1 …" on purpose
+    got="$(ticks $c)"
+    got=${got##*$'\n'}
+    echo "$c -> $got"
+    [[ $got =~ ^([0-9]+)\ ([0-9]+)$ && ${BASH_REMATCH[1]} == "${BASH_REMATCH[2]}" ]]
+  done
+}
+
+@test "stow step links every package with the minimal-stow fallback when GNU stow is absent" {
+  local r="$T/repo"
+  mkdir -p "$r/provision/lib" "$r/scripts" "$r/stow/a/.config/x" "$r/stow/b" "$T/home"
+  cp "$ROOT/scripts/minimal-stow.sh" "$r/scripts/"
+  # skel cleanup and system-setup are out of scope here.
+  printf 'remove_unmodified_skel() { :; }\nremove_stage_a_seeds() { :; }\n' >"$r/provision/lib/skel.sh"
+  echo 1 >"$r/stow/a/.config/x/f"
+  echo 2 >"$r/stow/b/.rc"
+  core chmod mkdir realpath find ln
+  run env PATH="$SP" HOME="$T/home" bash -c "cd $(printf %q "$r") && $helpers"'
+run_step() { advance_progress "$1"; }
+bash() { :; }
+source "$1"
+echo "FAILED=$INSTALL_FAILED"' _ "$ROOT/provision/steps/20-stow.sh"
+  echo "$output"
+  [[ $output == *'minimal-stow fallback'* && ${lines[-1]} == FAILED=0 ]]
+  [[ $(readlink "$T/home/.rc") == "$r/stow/b/.rc" ]]
+  [[ $(readlink "$T/home/.config/x/f") == "$r/stow/a/.config/x/f" ]]
+}

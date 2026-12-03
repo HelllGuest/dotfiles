@@ -27,15 +27,36 @@ fail_step() {
 # shellcheck source=provision/lib/progress.sh
 # Pure parameter expansion (no dirname): tests source this under a minimal PATH.
 source "${BASH_SOURCE[0]%/*}/progress.sh"
-# Ceiling = run_step sites + advance_progress sites (conditionals leave headroom).
+# Bar total; install.sh replaces it with count_progress_steps for the run.
 INSTALL_STEP=0
 INSTALL_STEPS=45
+
+# count_progress_steps STEP…: run_step / advance_progress sites in the steps
+# whose section is selected (conditionals inside a step leave headroom).
+count_progress_steps() {
+  local f sec n=0
+  for f; do
+    sec="$(sed -n 's/^if section_on \([a-z]*\).*/\1/p' "$f")"
+    sec=${sec%%$'\n'*}
+    if [[ -z $sec ]] || section_on "$sec"; then
+      n=$((n + $(grep -cE '^[[:space:]]*(run_step|advance_progress) "' "$f")))
+    fi
+  done
+  echo "$((n > 0 ? n : 1))"
+}
 
 # Tick the Stage B bar without wrapping a command (pacman/stow/profile/…).
 advance_progress() {
   local label="$1"
   INSTALL_STEP=$((INSTALL_STEP + 1))
   progress_line "$INSTALL_STEP" "$INSTALL_STEPS" "$label"
+}
+
+# skip_progress LABEL: tick for a run_step that an opt-out (SKIP_*) or an
+# already-done check left out, so a clean run still ends at N/N. Not counted
+# by count_progress_steps: it stands in for the run_step it replaces.
+skip_progress() {
+  advance_progress "$1 (skipped)"
 }
 
 # run_step LABEL CMD...: a failing step is recorded (exit 1 at the end) and the

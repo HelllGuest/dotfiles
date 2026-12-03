@@ -8,8 +8,8 @@ if section_on stow; then
   STOW_CMD="stow"
   if ! command -v stow >/dev/null 2>&1; then
     echo "GNU Stow not found. Using minimal-stow fallback..."
-    STOW_CMD="../scripts/minimal-stow.sh"
-    chmod +x scripts/minimal-stow.sh
+    STOW_CMD="scripts/minimal-stow.sh"
+    chmod +x "$STOW_CMD"
   fi
 
   advance_progress "stow dotfiles"
@@ -19,19 +19,19 @@ if section_on stow; then
   source provision/lib/skel.sh
   remove_unmodified_skel "$PWD/stow"
   remove_stage_a_seeds "$PWD/stow" || fail_step "Stage A ~/.zshrc not cleared — stow will refuse the zsh package"
-  cd stow || exit 1
-  for dir in */; do
+  # From the repo root (no cd): an exit here would end install.sh unrecorded.
+  for dir in stow/*/; do
+    dir=${dir#stow/}
     dir=${dir%/}
     echo "Processing $dir..."
     if [ "$STOW_CMD" == "stow" ]; then
-      stow -R -t "$HOME" "$dir" \
+      stow -d stow -R -t "$HOME" "$dir" \
         || fail_step "stow failed for package: $dir"
     else
-      "$STOW_CMD" "$dir" "$HOME" \
+      "$STOW_CMD" "stow/$dir" "$HOME" \
         || fail_step "minimal-stow failed for package: $dir"
     fi
   done
-  cd .. || exit 1
   echo "Installing system/etc as root-owned files (system/scripts/system-setup.sh — /etc must not symlink into \$HOME)."
   bash system/scripts/system-setup.sh || fail_step "System setup failed (sudo required)."
   # User units shipped by stow packages (stow links them; nothing enabled them).

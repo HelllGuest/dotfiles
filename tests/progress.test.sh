@@ -26,6 +26,15 @@ bar_c="$(LC_ALL=C ui_bar 40 10)"
 bar_c="$(LC_ALL=C ui_bar 100 10)"
 [[ $bar_c == '[##########]' ]] || fail "C 100%: got $bar_c"
 
+# No controlling tty (headless VM, CI): [[ -w /dev/tty ]] passes but the open
+# fails (ENXIO). Both writers fall back to stderr without the open error.
+for _fn in 'progress_banner banner-label' 'progress_line 1 2 line-label'; do
+  _out="$(setsid -w bash -c 'source "$1"; '"$_fn" _ "$ROOT/provision/lib/progress.sh" 2>&1 </dev/null)"
+  [[ $_out != */dev/tty* ]] || fail "$_fn without a tty leaked the /dev/tty open error: $_out"
+  [[ $_out == *"${_fn##* }"* ]] || fail "$_fn without a tty must fall back to stderr: $_out"
+done
+unset -v _fn _out
+
 grep -q 'provision/lib/progress.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must source progress.sh"
 grep -q 'progress_line' <(stageb_source "$ROOT") \
@@ -42,9 +51,16 @@ for _lab in "pacman packages" "machine profile" "stow dotfiles" "Node 22 (fnm in
   _ap=$((_ap + 1))
 done
 _expect=$((_rs + _ap))
-grep -q "INSTALL_STEPS=${_expect}" <(stageb_source "$ROOT") \
-  || fail "INSTALL_STEPS must equal run_step($_rs)+advance($_ap)=$_expect"
+# The bar total counts only the selected sections' steps (min 1).
+_count() { INSTALL_SECTIONS="$1" bash -c 'source "$1"; count_progress_steps "$2"/provision/steps/*.sh' _ \
+  "$ROOT/provision/lib/install-steps.sh" "$ROOT"; }
+[[ $(_count "") == "$_expect" ]] || fail "full run total must be run_step($_rs)+advance($_ap)=$_expect: $(_count "")"
+[[ $(_count check) == 2 ]] || fail "--only check total must be 2 (health check + config validation): $(_count check)"
+[[ $(_count configure) == 1 ]] || fail "a section with no progress sites must count 1, not 0: $(_count configure)"
+grep -q 'INSTALL_STEPS="$(count_progress_steps "${_steps\[@\]}")"' "$ROOT/install.sh" \
+  || fail "install.sh must size the bar from the selected steps"
 unset -v _rs _ap _expect _lab
+unset -f _count
 
 grep -q 'provision/lib/progress.sh' "$ROOT/provision/scripts/configure.sh" \
   || fail "configure.sh must source progress.sh"

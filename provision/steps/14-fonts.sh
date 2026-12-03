@@ -3,6 +3,6 @@
 # (shares its helpers and globals; runs from the repo root).
 
 # 1.2 Install Fonts
-if section_on fonts && [ -f "provision/scripts/install-fonts.sh" ]; then
+if section_on fonts; then
   run_step "Font install" bash provision/scripts/install-fonts.sh
 fi

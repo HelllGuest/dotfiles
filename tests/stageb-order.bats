@@ -110,7 +110,7 @@ network_dns() { NM_LOG="$T/nm.log" PATH="$T/bin:$PATH" bash "$ROOT/security/scri
 
 @test "configure.sh runs after what its modules need, before privacy and check" {
   local dep
-  for dep in 'stow -R -t "$HOME"' 'fnm install 22' 'run_step "Coding agents"' 'run_step "GNOME extensions"'; do
+  for dep in 'stow -d stow -R -t "$HOME"' 'fnm install 22' 'run_step "Coding agents"' 'run_step "GNOME extensions"'; do
     before "$dep" 'CONFIGURE_ONCE=1 bash provision/scripts/configure.sh'
   done
   before 'CONFIGURE_ONCE=1 bash provision/scripts/configure.sh' 'bash security/scripts/privacy-hardener.sh'
@@ -124,7 +124,7 @@ network_dns() { NM_LOG="$T/nm.log" PATH="$T/bin:$PATH" bash "$ROOT/security/scri
 @test "install.sh traps INT/TERM (so the sudo keepalive is killed) and quotes STOW_CMD" {
   grep -q "trap 'exit 130' INT" "$I"
   grep -q "trap 'exit 143' TERM" "$I"
-  grep -q '"$STOW_CMD" "$dir" "$HOME"' "$I"
+  grep -q '"$STOW_CMD" "stow/$dir" "$HOME"' "$I"
 }
 
 @test "stow-only.sh runs from the repo root" {
@@ -132,7 +132,7 @@ network_dns() { NM_LOG="$T/nm.log" PATH="$T/bin:$PATH" bash "$ROOT/security/scri
 }
 
 @test "~/.config exists before stow -R" {
-  before 'mkdir -p "$HOME/.config"' 'stow -R -t "$HOME"'
+  before 'mkdir -p "$HOME/.config"' 'stow -d stow -R -t "$HOME"'
 }
 
 @test "the P15 profile rebuilds initramfs only when it changed" {
