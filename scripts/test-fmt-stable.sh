@@ -38,10 +38,12 @@ snap -c user.name=fmt -c user.email=fmt@localhost commit -qm "chore: snapshot"
 bash scripts/fmt.sh --all
 
 # /dev is the host's: Stage A dry-run tests read the real disk layout (read-only
-# for an unprivileged user; nothing here runs as root).
+# for an unprivileged user; nothing here runs as root). No network: the live
+# Kali URL probe (on under CI=true) is off here; the plain test run covers it.
 bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --tmpfs /tmp \
   --bind "$work" "$work" --chdir "$work" \
   --unshare-net --unshare-ipc --unshare-pid --die-with-parent \
+  --setenv KALI_TEST_NET 0 \
   bash -c '
     failed=()
     for t in tests/*.test.sh; do
@@ -50,8 +52,9 @@ bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --tmpfs /tmp \
     done
     if ! command -v bats >/dev/null 2>&1; then
       failed+=("tests/*.bats (bats not installed)")
-    elif ! bats tests/ >/dev/null 2>&1; then
+    elif ! bats tests/ >/tmp/bats.log 2>&1; then
       failed+=("tests/*.bats")
+      grep -A6 "^not ok" /tmp/bats.log >&2
     fi
     for t in tests/host-check.test.sh tests/smoke.test.sh; do
       (cd stage-a && bash "$t") >/dev/null 2>&1 || failed+=("stage-a/$t")

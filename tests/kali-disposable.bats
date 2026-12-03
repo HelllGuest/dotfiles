@@ -116,7 +116,11 @@ stageb() {
 }
 
 @test "the default Kali image URL is live" {
-  [[ ${KALI_TEST_NET:-0} == 1 || ${CI:-} == true ]] || skip "set KALI_TEST_NET=1 to probe the live URL"
+  # On in CI (CI=true) unless KALI_TEST_NET says otherwise: the offline
+  # format-stable sandbox sets KALI_TEST_NET=0.
+  local net=${KALI_TEST_NET:-}
+  [[ -n $net || ${CI:-} != true ]] || net=1
+  [[ $net == 1 ]] || skip "set KALI_TEST_NET=1 to probe the live URL"
   local url code
   url="$(grep -oE 'https://kali\.download/cloud-images/kali-[0-9.]+/kali-linux-[^"]+\.tar\.xz' "$K" | head -1)"
   code="$(curl -fsSIL -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || echo 000)"
