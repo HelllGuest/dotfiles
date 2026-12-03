@@ -27,7 +27,7 @@ unset _p
 
 # ── Sections & CLI / Menu selection ──────────────────────────────────────
 INSTALL_DEFAULT_SECTIONS=(packages profile flatpak fonts stow aur shell desktop dev ai apps hardening check)
-INSTALL_ALL_SECTIONS=("${INSTALL_DEFAULT_SECTIONS[@]}" configure)
+INSTALL_ALL_SECTIONS=("${INSTALL_DEFAULT_SECTIONS[@]}" zsh configure)
 
 install_usage() {
   cat <<'EOF'
@@ -45,6 +45,7 @@ Options:
   --only LIST      Run only comma-separated sections (repeatable; no menu)
   --skip LIST      Run default sections except comma-separated ones (repeatable; no menu)
   --minimal        Skip heavy IDE/mobile/RE package bundles (MINIMAL_PACKAGES=1)
+  --zsh            Minimal shell only: zsh, plugins, prompt & CLI rice (= --only zsh)
   --list           List available section names and exit
   -h, --help       Show this help and exit
 
@@ -67,6 +68,7 @@ fonts      Fonts (provision/scripts/install-fonts.sh)
 stow       Dotfiles stow + /etc system configs + user timers
 aur        AUR packages (packages/aur.txt)
 shell      zsh login shell, Node 22 (fnm), atuin history, zram
+zsh        Minimal shell: zsh + its tools, plugins, prompt & CLI rice configs [opt-in]
 desktop    GNOME session, location, Console, GDM, theme, terminal rice, extensions
 dev        Git global config + Neovim plugins/treesitter
 ai         AI & RE stack (skills, Headroom, agents, ghidra-cli, Obscura, Ollama)
@@ -159,6 +161,10 @@ while (($#)); do
       INSTALL_CLI_MODE=1
       ;;
     --minimal) export MINIMAL_PACKAGES=1 ;;
+    --zsh)
+      set -- --only=zsh "${@:2}"
+      continue
+      ;;
     --list)
       install_list_sections
       exit 0
@@ -258,6 +264,7 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
       custom "Custom install — pick sections (checklist)" \
       full "Full install — all standard sections" \
       core "Core system (packages, profile, stow, shell, dev, check)" \
+      zsh "Minimal shell (zsh, plugins, prompt & CLI rice configs)" \
       desktop "Dotfiles & desktop (stow, desktop, dev, check)" \
       ai "AI & RE stack (ai, check)" \
       configure "Stage B modules (configure.sh: firewalld, labs, rice)" \
@@ -275,6 +282,7 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
           stow "Dotfiles stow + /etc system configs + user timers" on \
           aur "AUR packages (packages/aur.txt)" on \
           shell "zsh login shell, Node 22 (fnm), atuin history, zram" on \
+          zsh "Minimal shell: zsh + its tools, plugins, prompt & CLI rice configs" off \
           desktop "GNOME session, location, Console, GDM, theme, terminal rice, extensions" on \
           dev "Git global config + Neovim plugins/treesitter" on \
           ai "AI & RE stack (skills, Headroom, agents, ghidra-cli, Obscura, Ollama)" on \
@@ -320,6 +328,10 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
         ;;
       core)
         INSTALL_SECTIONS="$(printf '%s\n' packages profile stow shell dev check)"
+        break
+        ;;
+      zsh)
+        INSTALL_SECTIONS="zsh"
         break
         ;;
       desktop)
@@ -397,7 +409,7 @@ trap 'exit 143' TERM
 
 _install_needs_sudo() {
   local s
-  for s in packages profile flatpak fonts stow aur shell desktop dev ai apps configure hardening; do
+  for s in packages profile flatpak fonts zsh stow aur shell desktop dev ai apps configure hardening; do
     section_on "$s" && return 0
   done
   return 1
