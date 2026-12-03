@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # Thin Stage A wrappers → stage-a/install.sh.
 set -euo pipefail
+# Scripts resolve XDG_*_HOME before $HOME: drop the session's values so a
+# fake HOME is honored (otherwise they write into the real ~/.config).
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
 
 for f in \
   "$ROOT/provision/lib/stage-a-handoff.sh" \
   "$ROOT/scripts/arch-install.sh" \
   "$ROOT/scripts/arch-install-t14s.sh" \
-  "$ROOT/scripts/arch-install-p15.sh"
-do
+  "$ROOT/scripts/arch-install-p15.sh"; do
   [[ -f $f ]] || fail "missing $f"
   bash -n "$f" || fail "bash -n $f"
 done
@@ -20,7 +25,7 @@ done
 # Wrappers must stay thin (no embedded LUKS/pacstrap body)
 for w in arch-install.sh arch-install-t14s.sh arch-install-p15.sh; do
   lines=$(wc -l <"$ROOT/scripts/$w")
-  (( lines < 80 )) || fail "$w too fat ($lines lines) — must hand off to t14s-arch-install"
+  ((lines < 80)) || fail "$w too fat ($lines lines) — must hand off to t14s-arch-install"
   grep -q 'stage_a_handoff' "$ROOT/scripts/$w" \
     || fail "$w must call stage_a_handoff"
   grep -qE 'cryptsetup|pacstrap|mkfs.btrfs' "$ROOT/scripts/$w" \
@@ -274,8 +279,7 @@ for _rf in \
   "$ROOT/stage-a/lib/05-policy.sh" \
   "$ROOT/stage-a/install.sh" \
   "$ROOT/t14s-arch-install/install.sh" \
-  "$ROOT/provision/lib/stage-a-handoff.sh"
-do
+  "$ROOT/provision/lib/stage-a-handoff.sh"; do
   grep -q 'application/vnd.github.sha' "$_rf" || fail "$_rf missing GitHub SHA Accept header"
   grep -q '\[0-9a-f\]{40}' "$_rf" || fail "$_rf missing 40-hex SHA validation"
 done
@@ -306,7 +310,7 @@ bash -c 'source "$1"; dmi_matches_p15_gen1 "20SUS0R700" && ! dmi_matches_p15_gen
 
 # 3) ai/lib/jdk.sh pick_jdk21 (skips 17 + JRE without javac, picks highest >= 21, fails when empty)
 mkdir -p "$_UT/jvm/java-17-openjdk/bin" "$_UT/jvm/java-21-openjdk/bin" \
-         "$_UT/jvm/java-25-openjdk/bin" "$_UT/jvm/java-26-openjdk/bin" "$_UT/jvm-empty"
+  "$_UT/jvm/java-25-openjdk/bin" "$_UT/jvm/java-26-openjdk/bin" "$_UT/jvm-empty"
 printf '#!/bin/sh\n' >"$_UT/jvm/java-17-openjdk/bin/javac"
 printf '#!/bin/sh\n' >"$_UT/jvm/java-21-openjdk/bin/javac"
 printf '#!/bin/sh\n' >"$_UT/jvm/java-25-openjdk/bin/javac"

@@ -4,9 +4,15 @@
 # restore-gsettings.sh, install-photogimp.sh, fetch-gnome-extensions.sh,
 # install-dash2dock.sh, install-extensions.sh, location-setup.sh.
 set -euo pipefail
+# Scripts resolve XDG_*_HOME before $HOME: drop the session's values so a
+# fake HOME is honored (otherwise they write into the real ~/.config).
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 
@@ -125,7 +131,7 @@ validpgpkeys=(
 )
 \$(touch "$T/pwned")
 EOF
-_pyblk="$(awk '/mapfile -t pgpkeys/{f=1; next} f&&/^PY$/{exit} f' "$RV")"
+_pyblk="$(awk '/mapfile -t pgpkeys/{m=1} m&&!f&&/<<.PY.$/{f=1; next} f&&/^PY$/{exit} f' "$RV")"
 _got_keys="$(cd "$_rv_dir" && python3 -c "$_pyblk")"
 [[ "$_got_keys" == "0123456789ABCDEF0123456789ABCDEF01234567" ]] \
   || fail "rebuild-v3.sh static parser missed validpgpkeys or leaked comment (got: $_got_keys)"
@@ -167,7 +173,7 @@ printf 'tampered-zip\n' >"$out"
 EOF
 chmod +x "$_pbin/"*
 if HOME="$_phome" PATH="$_pbin:$PATH" PHOTO_CURL="$_pbin/curl" \
-   bash "$PG" >"$T/pg.out" 2>&1; then
+  bash "$PG" >"$T/pg.out" 2>&1; then
   fail "install-photogimp.sh must reject SHA-256 mismatch"
 fi
 grep -q 'SHA-256 mismatch' "$T/pg.out" || fail "install-photogimp.sh must report SHA-256 mismatch"
@@ -217,7 +223,7 @@ cp "$T/good.zip" "\$out"
 EOF
 chmod +x "$_fbin/curl"
 if XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" \
-   bash "$FE" --only dash2dock-lite@icedman.github.com >"$T/fe.out" 2>&1; then
+  bash "$FE" --only dash2dock-lite@icedman.github.com >"$T/fe.out" 2>&1; then
   fail "fetch-gnome-extensions.sh must reject SHA-256 mismatch"
 fi
 grep -q 'SHA-256 mismatch' "$T/fe.out" || fail "fetch-gnome-extensions must report SHA-256 mismatch"
@@ -346,9 +352,9 @@ _c2="$(git -C "$_porig" rev-parse HEAD)"
 
 # 10a. Fresh clone with moved/mismatched commit refuses and leaves PONYTAIL_DIR absent.
 if HOME="$_ph" PATH="$_pnode:/usr/bin:/bin" SKIP_SKILL_SYNC=1 \
-   PONYTAIL_REPO="file://$_porig" PONYTAIL_TAG=v5.3.3 \
-   PONYTAIL_COMMIT="0000000000000000000000000000000000000000" PONYTAIL_DIR="$_pdst" \
-   bash "$IP" >"$T/ip1.out" 2>&1; then
+  PONYTAIL_REPO="file://$_porig" PONYTAIL_TAG=v5.3.3 \
+  PONYTAIL_COMMIT="0000000000000000000000000000000000000000" PONYTAIL_DIR="$_pdst" \
+  bash "$IP" >"$T/ip1.out" 2>&1; then
   fail "install-ponytail.sh must refuse mismatched commit on fresh clone"
 fi
 grep -q 'refusing a moved tag' "$T/ip1.out" \
@@ -370,9 +376,9 @@ HOME="$_ph" PATH="$_pnode:/usr/bin:/bin" SKIP_SKILL_SYNC=1 \
 # 10c. Existing checkout refuses when upstream tag moves without touching HEAD.
 git -C "$_porig" tag -f v5.3.3 "$_c2" >/dev/null
 if HOME="$_ph" PATH="$_pnode:/usr/bin:/bin" SKIP_SKILL_SYNC=1 \
-   PONYTAIL_REPO="file://$_porig" PONYTAIL_TAG=v5.3.3 \
-   PONYTAIL_COMMIT="$_c1" PONYTAIL_DIR="$_pdst" \
-   bash "$IP" >"$T/ip3.out" 2>&1; then
+  PONYTAIL_REPO="file://$_porig" PONYTAIL_TAG=v5.3.3 \
+  PONYTAIL_COMMIT="$_c1" PONYTAIL_DIR="$_pdst" \
+  bash "$IP" >"$T/ip3.out" 2>&1; then
   fail "install-ponytail.sh must refuse moved tag on existing checkout"
 fi
 grep -q 'refusing a moved tag' "$T/ip3.out" \
