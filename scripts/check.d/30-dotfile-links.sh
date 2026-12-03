@@ -26,6 +26,7 @@ if command -v stow >/dev/null 2>&1; then
   _blocked=""
   for _d in "$REPO_ROOT"/stow/*/; do
     _d=$(basename "$_d")
+    no_ai_stow_skip "$_d" && continue
     stow -d "$REPO_ROOT/stow" -n -R -t "$HOME" "$_d" >/dev/null 2>&1 || _blocked+="$_d "
   done
   if [[ -z $_blocked ]]; then

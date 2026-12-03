@@ -10,7 +10,7 @@ setup() {
 # Package bundles: a repo with a small pacman.txt / aur.txt; pacman knows nothing.
 setup_lists() {
   mkdir -p "$T/repo/packages" "$T/repo/provision/lib" "$T/bin"
-  cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/dmi.sh" "$T/repo/provision/lib/"
+  cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/no-ai.sh" "$ROOT/provision/lib/dmi.sh" "$T/repo/provision/lib/"
   printf '%s\n' git ghidra jdk-openjdk jdk17-openjdk openssl-3 >"$T/repo/packages/pacman.txt"
   printf '%s\n' forgit vscodium-bin cursor-bin antigravity-ide flutter-bin >"$T/repo/packages/aur.txt"
   printf '#!/bin/sh\nexit 1\n' >"$T/bin/pacman"
@@ -20,7 +20,8 @@ setup_lists() {
 targets() {
   local kind=$1
   shift
-  env REPO_ROOT="$T/repo" DMI_SYSFS_ROOT="$T/none" PCI_SYSFS_ROOT="$T/none" PATH="$T/bin:$PATH" "$@" \
+  # NO_AI=0: the host's --no-ai choice (env or marker) must not change the lists.
+  env NO_AI=0 REPO_ROOT="$T/repo" DMI_SYSFS_ROOT="$T/none" PCI_SYSFS_ROOT="$T/none" PATH="$T/bin:$PATH" "$@" \
     bash -c 'source "$REPO_ROOT/provision/lib/pkg-lists.sh"; '"${kind}_targets"
 }
 

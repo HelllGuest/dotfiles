@@ -15,6 +15,8 @@ source "$REPO_ROOT/provision/lib/dmi.sh"
 source "$REPO_ROOT/provision/lib/progress.sh"
 # shellcheck source=../lib/ui-menu.sh
 source "$REPO_ROOT/provision/lib/ui-menu.sh"
+# shellcheck source=../lib/no-ai.sh
+source "$REPO_ROOT/provision/lib/no-ai.sh"
 
 while (($#)); do
   case $1 in
@@ -66,18 +68,28 @@ run_mod() {
 
 # Checklist → run selected modules (fail-fast). Returns 1 if checklist aborted.
 run_modules_batch() {
-  local OPTS
-  OPTS="$(
-    UI_CANCEL_LABEL=Back ui_checklist "Stage B modules" \
-      SETUP_FIREWALLD "firewalld drop + libvirt + lab-malware zones" on \
-      APPLY_PROFILE "Re-run machine profile (detect / hostname)" off \
-      SETUP_OLLAMA "P15: ollama-cuda + qwen models (localhost)" "$OLLAMA_STATE" \
-      SETUP_LABS "Labs lab-triage/re/android/web (+ capture)" off \
-      SETUP_DETONATE "Detonation VMs + INetSim/PolarProxy" off \
-      SETUP_AI "AI MCP / Headroom / OpenCode / Ponytail" off \
-      SETUP_RICE "Re-run terminal/CLI rice (also runs on install desktop)" off \
-      SETUP_THEMES "GNOME theme packs manager (install/uninstall)" off
-  )" || return 1
+  local OPTS rows
+  rows=(
+    SETUP_FIREWALLD "firewalld drop + libvirt + lab-malware zones" on
+    APPLY_PROFILE "Re-run machine profile (detect / hostname)" off
+    SETUP_OLLAMA "P15: ollama-cuda + qwen models (localhost)" "$OLLAMA_STATE"
+    SETUP_LABS "Labs lab-triage/re/android/web (+ capture)" off
+    SETUP_DETONATE "Detonation VMs + INetSim/PolarProxy" off
+    SETUP_AI "AI MCP / Headroom / OpenCode / Ponytail" off
+    SETUP_RICE "Re-run terminal/CLI rice (also runs on install desktop)" off
+    SETUP_THEMES "GNOME theme packs manager (install/uninstall)" off
+  )
+  # --no-ai: the AI modules (Ollama, AI stack) are not offered.
+  if no_ai; then
+    local -a kept=()
+    local i
+    for ((i = 0; i < ${#rows[@]}; i += 3)); do
+      [[ ${rows[i]} == SETUP_OLLAMA || ${rows[i]} == SETUP_AI ]] && continue
+      kept+=("${rows[@]:i:3}")
+    done
+    rows=("${kept[@]}")
+  fi
+  OPTS="$(UI_CANCEL_LABEL=Back ui_checklist "Stage B modules" "${rows[@]}")" || return 1
 
   CONFIGURE_STEP=0
   CONFIGURE_STEPS=0

@@ -79,6 +79,9 @@ finish() {
 
 # shellcheck source=../provision/lib/dmi.sh
 source "$REPO_ROOT/provision/lib/dmi.sh"
+# no_ai (./install.sh --no-ai): AI checks and fixes stand down.
+# shellcheck source=../provision/lib/no-ai.sh
+source "$REPO_ROOT/provision/lib/no-ai.sh"
 
 # Written unconditionally by t14s-arch-install (lib/chroot/01-base-config.sh).
 is_stage_a_host() { [[ -f /etc/makepkg.conf.d/t14s.conf ]]; }
@@ -193,7 +196,9 @@ run_safe_fixes() {
     echo "→ Running stow-only.sh..."
     bash "$REPO_ROOT/stow-only.sh" || echo "○ stow-only.sh reported warnings"
   fi
-  if [[ -x "$REPO_ROOT/ai/rules/bin/agentsync" ]]; then
+  if no_ai; then
+    echo "○ agentsync skipped (--no-ai)"
+  elif [[ -x "$REPO_ROOT/ai/rules/bin/agentsync" ]]; then
     echo "→ Running ai/rules/bin/agentsync..."
     "$REPO_ROOT/ai/rules/bin/agentsync" "$REPO_ROOT" || echo "○ agentsync reported warnings"
   elif command -v agentsync >/dev/null 2>&1; then

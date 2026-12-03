@@ -161,9 +161,13 @@ grep -q 'CONFIGURE_ONCE=1' <(stageb_source "$ROOT") \
 # cfg_ran (modules that ran, one per line).
 CT="$(mktemp -d)"
 trap 'rm -rf "$CT"' EXIT
+# install.sh / configure.sh read and write the --no-ai marker under
+# XDG_STATE_HOME: never the host's, and the host's NO_AI must not leak in.
+export XDG_STATE_HOME="$CT/state"
+unset NO_AI
 mkdir -p "$CT/provision/scripts" "$CT/provision/lib" "$CT/security/scripts" "$CT/ai/scripts" "$CT/labs/scripts" "$CT/desktop/scripts" "$CT/bin"
 cp "$ROOT/provision/scripts/configure.sh" "$CT/provision/scripts/"
-cp "$ROOT/provision/lib/dmi.sh" "$ROOT/provision/lib/progress.sh" "$ROOT/provision/lib/ui-menu.sh" "$CT/provision/lib/"
+cp "$ROOT/provision/lib/dmi.sh" "$ROOT/provision/lib/progress.sh" "$ROOT/provision/lib/ui-menu.sh" "$ROOT/provision/lib/no-ai.sh" "$CT/provision/lib/"
 printf '#!/bin/sh\necho firewalld-lab-zones >>"%s/ran"\n' "$CT" >"$CT/security/scripts/firewalld-lab-zones.sh"
 printf '#!/bin/sh\necho apply-profile >>"%s/ran"\n' "$CT" >"$CT/provision/scripts/apply-profile.sh"
 for _m in ollama-setup ai-stack-setup; do
@@ -397,7 +401,7 @@ unset -v _dims _got
 IR="$CT/inst"
 mkdir -p "$IR/scripts" "$IR/provision/scripts" "$IR/provision/lib" "$IR/desktop/scripts" "$IR/security/scripts" "$IR/bin" "$IR/bin-ok"
 cp "$ROOT/install.sh" "$IR/"
-cp "$ROOT/provision/lib/progress.sh" "$ROOT/provision/lib/ui-menu.sh" "$ROOT/provision/lib/install-steps.sh" "$IR/provision/lib/"
+cp "$ROOT/provision/lib/progress.sh" "$ROOT/provision/lib/ui-menu.sh" "$ROOT/provision/lib/install-steps.sh" "$ROOT/provision/lib/no-ai.sh" "$IR/provision/lib/"
 cp -r "$ROOT/provision/steps" "$IR/provision/"
 for _s in check validate-configs; do
   printf '#!/bin/sh\necho %s >>"%s/ran"\n' "$_s" "$IR" >"$IR/scripts/$_s.sh"
@@ -419,7 +423,7 @@ grep -q '^packages ' <<<"$_out" && grep -q '^check ' <<<"$_out" \
 # --list, the custom checklist and INSTALL_ALL_SECTIONS name the same sections
 # in the same order, with the same descriptions (written out twice in install.sh).
 _ls="$(sed -E 's/ +/|/; s/ \[opt-in\]$//' <<<"$_out")"
-_cl="$(sed -n '/ui_checklist "Select sections/,/^ *check "/p' "$ROOT/install.sh" \
+_cl="$(sed -n '/_menu_items 3/,/^ *check "/p' "$ROOT/install.sh" \
   | sed -nE 's/^ *([a-z]+) "([^"]*)" (on|off).*/\1|\2/p')"
 _as="$(bash -c 'eval "$(grep -E "^INSTALL_(DEFAULT|ALL)_SECTIONS=" "$1")"; printf "%s\n" "${INSTALL_ALL_SECTIONS[@]}" | sort' _ "$ROOT/install.sh")"
 [[ -n $_ls && $_ls == "$_cl" ]] \

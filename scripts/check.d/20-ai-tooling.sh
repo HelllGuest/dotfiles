@@ -4,6 +4,10 @@
 # AI CLIs, Headroom, agent skills, OpenCode/Gemini/Antigravity, MCP configs.
 
 echo "--- AI tooling (optional) ---"
+if no_ai; then
+  echo "○ AI tooling left out (./install.sh --no-ai; NO_AI=0 ./install.sh adds it back)"
+  return 0
+fi
 for bin in claude agent cursor gemini agy opencode rtk headroom; do
   if command -v "$bin" >/dev/null 2>&1; then
     ver="$($bin --version 2>/dev/null | head -1 || true)"

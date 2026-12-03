@@ -31,9 +31,15 @@ source provision/lib/skel.sh
 remove_unmodified_skel "$PWD/stow"
 remove_stage_a_seeds "$PWD/stow"
 remove_app_templates "$PWD/stow"
+# shellcheck source=provision/lib/no-ai.sh
+source provision/lib/no-ai.sh
 cd stow || exit 1
 for dir in */; do
   dir=${dir%/}
+  if no_ai_stow_skip "$dir"; then
+    echo "○ $dir: AI editor config, left out (--no-ai)"
+    continue
+  fi
   echo "Processing $dir..."
   if [ "$STOW_CMD" == "stow" ]; then
     stow -R -t "$HOME" "$dir"

@@ -93,6 +93,7 @@ bash provision/scripts/p15-dotfiles-preflight.sh   # P15 only (optional readines
 ./install.sh --all                        # full default install without prompts (alias: -y / INSTALL_ALL=1)
 ./install.sh --minimal                    # skip heavy IDE/mobile/RE package bundles (MINIMAL_PACKAGES=1)
 ./install.sh --only stow,desktop,check    # run only selected sections (--list shows all sections)
+./install.sh --no-ai                      # everything except AI tooling (remembered; NO_AI=0 ./install.sh opts back in)
 ./install.sh --zsh                        # minimal shell only (= --only zsh): zsh, fzf/eza/bat/zoxide/atuin, starship,
                                           #   fastfetch, btop + their configs; login shell → zsh; rice-theme works after.
                                           #   The first zsh start needs network: zinit clones itself and the plugins
@@ -108,7 +109,7 @@ reboot                                    # required on P15 so UKI loads nvidia_
 #### Script execution order (fresh machine)
 
 ```text
-reject EUID==0 → parse flags (--all/--minimal/--zsh/--gui/--tui/--plain/--only/--skip/--list) or TUI/GUI menu
+reject EUID==0 → parse flags (--all/--minimal/--zsh/--no-ai/--gui/--tui/--plain/--only/--skip/--list) or TUI/GUI menu
 → sudo -v + keepalive (skipped for check-only runs)
 → cleanup-input-overrides.sh → pacman -Syu packages/pacman.txt (per-package retry) → bootvine enable
 → apply-profile.sh (profiles/$(hostname).sh or detect-profile.sh: thinkpad-p15 / thinkpad-t14s / laptop)
@@ -131,6 +132,7 @@ Nothing fails silently: every failed step or missing prerequisite is recorded an
 
 * **GPU filtering:** `pacman.txt` skips Intel GPU packages on T14s AMD and installs NVIDIA packages only when `has_nvidia_gpu` detects a PCI `10de` display device (Optimus config lives in `profiles/thinkpad-p15.sh`).
 * **Config only (no root):** `./stow-only.sh` (stows `$HOME` packages and enables `tmp-semgrep-cleanup.timer`; skips `/etc`, `zram`, `gdm`).
+* **No AI:** `./install.sh --no-ai` runs every default section except `ai` (agents, skills, Headroom, ghidra-cli, Obscura, Ollama) and also leaves out the AI editors: the Cursor and Antigravity AUR packages and their `cursor`/`antigravity` stow configs. `configure.sh` stops offering its AI stack and Ollama modules, privacy-hardener creates no `~/.claude`, `check.sh` skips the AI tooling section (and `--fix` skips agentsync), `make update-full` skips the agent rules/skills sync, the menu hides the AI preset and the `ai` checklist row, and new shells no longer point `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` at the Headroom proxy. Security, desktop, dev and everything else are unchanged (firewalld, usbguard, AppArmor setup as usual). The choice is stored in `~/.local/state/dotfiles/no-ai`, so later `./install.sh`, `./stow-only.sh`, `check.sh` and update runs keep it; `NO_AI=0 ./install.sh` opts back in and removes the marker (`NO_AI` takes `1`/`true`/`yes` or `0`/`false`/`no`; `install.sh` rejects other values). The marker is written when the run starts, so a run that fails later still keeps the choice. It does not uninstall AI tools that are already there; the inert `hr-*` Headroom shell helpers stay defined.
 * **Shell only:** `./install.sh --zsh` (also the "Minimal shell" menu preset) installs zsh, git, fzf, eza, bat, zoxide, starship, atuin, fastfetch, btop and vivid, stows only `zsh`, `starship`, `atuin`, `fastfetch` and `btop`, sets the login shell to zsh and imports history into atuin; nothing else (no GNOME, `/etc`, Node or other stow packages). An existing `~/.zshrc` or `~/.config/starship.toml` that is not the Stage A seed blocks stow: move it aside first (`~/.zshrc.local` is the place for local additions). `rice-theme gruvbox|secops` works afterwards; terminal emulators and their themes come from `bash desktop/scripts/rice-setup.sh`. `./uninstall.sh --only stow` removes the links.
 * **Uninstall:** `./uninstall.sh [--dry-run|--all|--only …|--skip …|--yes|--list]` (default scope: user `units`, `stow`, `ai`; privileged `/etc` layers `browsers`, `location`, `system` are opt-in; never deletes packages, GNOME dconf, or personal data).
 

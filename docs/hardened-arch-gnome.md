@@ -1644,7 +1644,7 @@ Log into GNOME, open a terminal, and run as your desktop user (never `sudo ./ins
 ```bash
 git clone https://github.com/HelllGuest/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-./install.sh   # opens TUI menu on TTY (--gui, --all, --minimal, --zsh, --only/skip)
+./install.sh   # opens TUI menu on TTY (--gui, --all, --minimal, --zsh, --no-ai, --only/skip)
 ```
 
 Full step order, flags, machine profiles, privacy hardening, and `configure.sh` modules live in [README — Installation & Setup](../README.md#script-execution-order-fresh-machine) (also see [configure.sh](../README.md#how-to-configuresh-stage-b-tui), [VM Stage B](../README.md#how-to-stage-b-on-a-stage-a-qcow2), [firewalld](../README.md#how-to-firewalld-lab-zones--lab-malware), and [ops / privacy kits](../README.md#how-to-ops--privacy-kits)).

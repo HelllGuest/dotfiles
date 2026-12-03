@@ -14,13 +14,15 @@ setup() {
   mkdir -p "$T/repo/scripts" "$T/repo/provision/lib" "$T/home" "$T/bin" "$T/inst/tests" "$T/dmi"
   cp "$ROOT/scripts/check.sh" "$ROOT/scripts/drift.sh" "$T/repo/scripts/"
   cp -r "$ROOT/scripts/check.d" "$T/repo/scripts/"
-  cp "$ROOT/provision/lib/dmi.sh" "$ROOT/provision/lib/pkg-lists.sh" "$T/repo/provision/lib/"
+  cp "$ROOT/provision/lib/dmi.sh" "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/no-ai.sh" "$T/repo/provision/lib/"
   sudo_cached 0
 }
 
 # sudo_cached 1|0: the stub sudo has (1) or lacks (0) a cached ticket.
 sudo_cached() { printf '#!/bin/sh\nexit %s\n' "$((1 - $1))" >"$T/bin/sudo" && chmod +x "$T/bin/sudo"; }
-check() { env HOME="$T/home" PATH="$T/bin:$PATH" DMI_SYSFS_ROOT="$T/dmi" "$@" 2>&1; }
+# -u NO_AI: the host's --no-ai choice must not reach check.sh (the marker is
+# under the fake HOME).
+check() { env -u NO_AI HOME="$T/home" PATH="$T/bin:$PATH" DMI_SYSFS_ROOT="$T/dmi" "$@" 2>&1; }
 
 # Stage A: a host-check.sh that exits RC, and the DMI product name.
 host_check_exits() { printf '#!/bin/bash\necho "HOSTCHECK ran"\nexit %s\n' "$1" >"$T/inst/tests/host-check.sh"; }
