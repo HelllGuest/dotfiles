@@ -173,7 +173,7 @@ sudo systemctl disable --now docker.service docker.socket
 
 ### Desktop, GNOME Theme Packs & Optional Apps
 
-* **Default desktop theme:** stock **Adwaita** via `desktop/scripts/theme-setup.sh` (`SKIP_THEME=1` skips). Mouse/touchpad/keyboard reset to stock GNOME defaults (`desktop/scripts/reset-input-defaults.sh`).
+* **Default desktop theme:** stock **Adwaita** via `desktop/scripts/theme-setup.sh` (`SKIP_THEME=1` skips). While a `theme-packs.sh` pack is installed, re-running `install.sh` keeps that pack's theme (`theme-setup.sh --force` resets to Adwaita anyway). Mouse/touchpad/keyboard reset to stock GNOME defaults (`desktop/scripts/reset-input-defaults.sh`).
 * **Optional GNOME theme packs:** `bash desktop/scripts/theme-packs.sh --gui` (`make themes-gui` / `make themes` / **Dotfiles Theme Packs** launcher) installs/uninstalls commit-pinned third-party packs (MacTahoe, GNOME-macOS-Tahoe, WhiteSur, Colloid, Graphite, Fluent, Flat Remix, Material-Gnome, GNOME 51-safe modular Adwaita/Gruvbox stacks, `gse-gdm`, `gdm-settings`) with opt-in `--gdm`/`--firefox`/`--flatpak`, reverting cleanly to stock Adwaita on uninstall.
 * **GDM:** `desktop/scripts/gdm-setup.sh` deploys root-owned `/etc` greeter config (Wayland, hidden user list); reboot to apply.
 * **Location spoofing:** `security/scripts/location-setup.sh` writes `/etc/geolocation` (from gitignored `system/etc/geolocation.local`, or VPN exit when `proton0` is up, falling back to `0.0` on lookup failure). Sync via `vpn-location-sync` or the Proton VPN panel extension.

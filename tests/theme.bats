@@ -50,7 +50,8 @@ esac
 exit 0
 EOF
   printf '#!/bin/sh\necho "sudo $*" >>"%s/sudo.log"\nexec "$@"\n' "$T" >"$B/sudo"
-  printf '#!/bin/sh\nexit 1\n' >"$B/pacman"
+  # -Qkk: $PACMAN_QKK is the integrity report; every package query fails.
+  printf '#!/bin/sh\n[ "$1" = -Qkk ] && printf "%%s\\n" "${PACMAN_QKK-}"\nexit 1\n' >"$B/pacman"
   printf '#!/bin/sh\nexit 0\n' >"$B/systemctl"
   printf '#!/bin/sh\necho "revert $*" >>"%s/old-gdm.log"\nrm -f "%s/old-hook" "$0"\n' "$T" "$T" >"$T/old-gdm"
   chmod +x "$B/"* "$T/old-gdm"
@@ -224,4 +225,63 @@ EOF
   grep -qx "sudo rm -f $T/old-hook" "$T/sudo.log"
   [[ ! -e $T/old-hook ]]
   theme_setup --check
+}
+
+# pack NAME [gdm]: a theme-packs.sh state file under the fake home.
+pack() {
+  local d="$H/.local/share/dotfiles/theme-packs/.installed"
+  mkdir -p "$d"
+  printf 'pack=%s\ncolor=dark\ngdm=%s\n' "$1" "${2:-0}" >"$d/$1"
+}
+PATCHED='warning: gnome-shell: /usr/share/gnome-shell/gnome-shell-theme.gresource (SHA256 checksum mismatch)'
+
+@test "an installed theme pack keeps its theme keys (install.sh re-runs theme-setup)" {
+  setup_ts
+  pack fluent
+  run theme_setup
+  echo "$output"
+  [[ $status -eq 0 && $output == *'theme pack installed (fluent)'* ]]
+  refute -q 'gsettings reset' "$T/gsettings.log"
+  # The Orchis cleanup still runs.
+  [[ ! -e $T/old-hook ]]
+}
+
+@test "--force resets to Adwaita even with a pack installed" {
+  setup_ts
+  pack fluent
+  run theme_setup --force
+  echo "$output"
+  [[ $status -eq 0 ]]
+  grep -q 'gsettings reset org.gnome.desktop.interface gtk-theme' "$T/gsettings.log"
+}
+
+@test "a login-screen-only tool does not block the Adwaita reset" {
+  setup_ts
+  pack gse-gdm
+  run theme_setup
+  grep -q 'gsettings reset org.gnome.desktop.interface gtk-theme' "$T/gsettings.log"
+}
+
+@test "--check accepts an applied pack and flags one reset to Adwaita" {
+  setup_ts
+  theme_setup >/dev/null
+  pack fluent
+  GTK_THEME_GET=Fluent-Dark run theme_setup --check
+  echo "$output"
+  [[ $status -eq 0 && $output == *'theme pack: fluent'* ]]
+  run theme_setup --check
+  echo "$output"
+  [[ $status -eq 2 && $output == *'desktop is on Adwaita'* ]]
+}
+
+@test "--check flags a patched login screen that no installed pack owns" {
+  setup_ts
+  theme_setup >/dev/null
+  PACMAN_QKK=$PATCHED run theme_setup --check
+  echo "$output"
+  [[ $status -eq 2 && $output == *'no installed pack owns it'* ]]
+  pack graphite 1
+  PACMAN_QKK=$PATCHED GTK_THEME_GET=Graphite-Dark run theme_setup --check
+  echo "$output"
+  [[ $status -eq 0 && $output == *'login screen: graphite'* ]]
 }

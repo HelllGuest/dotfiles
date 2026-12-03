@@ -38,7 +38,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 
 ### GNOME & Security (`desktop/`, `security/`)
 
-* **Theme & dconf:** stock Adwaita via `desktop/scripts/theme-setup.sh`. Do not add `gtk-theme`/`icon-theme`/`cursor-theme`/`user-theme`/`blur-my-shell` keys to `desktop/gnome/dconf/user.conf` (`backup-gsettings.sh` strips them and re-asserts enforced privacy keys; `tests/theme.bats` checks this). Keep `gnome-session-setup.sh` free of `stow --adopt`.
+* **Theme & dconf:** stock Adwaita via `desktop/scripts/theme-setup.sh`, which keeps the theme keys while a `theme-packs.sh` pack is installed (state in `~/.local/share/dotfiles/theme-packs/.installed/`; `--force` resets anyway). Do not add `gtk-theme`/`icon-theme`/`cursor-theme`/`user-theme`/`blur-my-shell` keys to `desktop/gnome/dconf/user.conf` (`backup-gsettings.sh` strips them and re-asserts enforced privacy keys; `tests/theme.bats` checks this). Keep `gnome-session-setup.sh` free of `stow --adopt`.
 * **Input:** keep stock GNOME touchpad/mouse/keyboard defaults (`reset-input-defaults.sh`).
 * **Location / VPN:** `vpn-location-sync.sh` runs as root via `pkexec`/NM dispatcher and reads only `/usr/local/share/vpn-location-sync/home.geolocation` (never user-writable repo paths). Re-run `security/scripts/location-setup.sh` after changes.
 * **Browser policies:** edit `security/browsers/policies/chromium-base.json` plus brand overlays (`chrome-extra.json`, `brave-extra.json`), validating key names against upstream policy schemas.

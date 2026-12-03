@@ -1356,7 +1356,7 @@ while true; do
     gdm) gui_gdm_flow ;;
     status) ui_msg "$(show_status)" ;;
     adwaita)
-      if act bash "$REPO_ROOT/desktop/scripts/theme-setup.sh"; then
+      if act bash "$REPO_ROOT/desktop/scripts/theme-setup.sh" --force; then
         ui_msg "Desktop reset to stock Adwaita."
       else
         ui_msg "theme-setup.sh failed (check terminal output)."
