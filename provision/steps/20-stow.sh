@@ -20,10 +20,16 @@ if section_on stow; then
   remove_unmodified_skel "$PWD/stow"
   remove_stage_a_seeds "$PWD/stow" || fail_step "Stage A ~/.zshrc not cleared — stow will refuse the zsh package"
   remove_app_templates "$PWD/stow"
+  # shellcheck source=provision/lib/no-ai.sh
+  source provision/lib/no-ai.sh
   # From the repo root (no cd): an exit here would end install.sh unrecorded.
   for dir in stow/*/; do
     dir=${dir#stow/}
     dir=${dir%/}
+    if no_ai_stow_skip "$dir"; then
+      echo "○ $dir: AI editor config, left out (--no-ai)"
+      continue
+    fi
     echo "Processing $dir..."
     if [ "$STOW_CMD" == "stow" ]; then
       stow -d stow -R -t "$HOME" "$dir" \

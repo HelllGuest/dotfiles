@@ -18,6 +18,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../lib/telemetry.sh
 source "$REPO_ROOT/security/lib/telemetry.sh"
+# shellcheck source=../../provision/lib/no-ai.sh
+source "$REPO_ROOT/provision/lib/no-ai.sh"
 
 say() { printf '→ %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
@@ -93,7 +95,12 @@ if [[ -f "$TELEMETRY_KIT_VS" ]]; then
 else
   warn "missing ai-rules/vscode-family-telemetry.json"
 fi
-telemetry_ensure_claude_env && echo "  Claude settings env opt-out merged" || true
+# --no-ai: no ~/.claude to create (an existing one still gets the opt-outs).
+if no_ai && [[ ! -d ${HOME}/.claude ]]; then
+  echo "  Claude settings: skipped (--no-ai)"
+else
+  telemetry_ensure_claude_env && echo "  Claude settings env opt-out merged" || true
+fi
 
 # Stow-managed copies (repo trees already present)
 for stow_settings in \

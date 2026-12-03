@@ -79,16 +79,22 @@ if [ "${SKIP_OPS_HYGIENE:-0}" != 1 ]; then
   bash "$REPO_ROOT/security/scripts/ops-hygiene.sh" || fail "ops-hygiene.sh failed"
 fi
 
+# shellcheck source=../lib/no-ai.sh
+source "$REPO_ROOT/provision/lib/no-ai.sh"
 if [[ $FULL -eq 1 ]]; then
-  if command -v agentsync >/dev/null 2>&1; then
+  if no_ai; then
+    echo "○ AI rules and agent skills sync skipped (--no-ai)"
+  elif command -v agentsync >/dev/null 2>&1; then
     echo "Syncing AI agent rules (agentsync)..."
     agentsync || fail "agentsync failed"
   elif [[ -x "$REPO_ROOT/ai/rules/bin/agentsync" ]]; then
     echo "Syncing AI agent rules..."
     "$REPO_ROOT/ai/rules/bin/agentsync" || fail "agentsync failed"
   fi
-  echo "Syncing agent skills..."
-  bash "$REPO_ROOT/ai/scripts/sync-agent-skills.sh" || fail "sync-agent-skills.sh failed"
+  if ! no_ai; then
+    echo "Syncing agent skills..."
+    bash "$REPO_ROOT/ai/scripts/sync-agent-skills.sh" || fail "sync-agent-skills.sh failed"
+  fi
   _sb="$(compgen -G '/sys/firmware/efi/efivars/SecureBoot-*' | head -1 || true)"
   if [[ -n $_sb && $(od -An -tu1 -j4 -N1 "$_sb" 2>/dev/null | tr -d ' ') == 1 ]] \
     && command -v sbctl >/dev/null 2>&1 && sudo -n true 2>/dev/null; then

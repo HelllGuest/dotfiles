@@ -157,4 +157,19 @@ _headroom_apply_env() {
     export OPENAI_BASE_URL="$_HEADROOM_AUTO_OPENAI"
   fi
 }
-_headroom_apply_env
+# ./install.sh --no-ai: no AI proxy defaults (the .bashrc / .zshrc re-apply
+# skips them too: the function is gone). Same rule as provision/lib/no-ai.sh:
+# NO_AI 1/true/yes is on, 0/false/no off, otherwise the marker decides.
+_dot_no_ai() {
+  case ${NO_AI:-} in
+    1 | [Tt]rue | TRUE | [Yy]es | YES | [Yy]) return 0 ;;
+    0 | [Ff]alse | FALSE | [Nn]o | NO | [Nn]) return 1 ;;
+  esac
+  [[ -e ${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/no-ai ]]
+}
+if _dot_no_ai; then
+  unset -f _headroom_apply_env
+else
+  _headroom_apply_env
+fi
+unset -f _dot_no_ai

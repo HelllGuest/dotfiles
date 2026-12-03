@@ -34,7 +34,7 @@ bootvine_step() { PATH="$T/bin:$PATH" stage 11-bootvine.sh 2>&1; }
 setup_packages() {
   mkdir -p "$T/pk/bin" "$T/pk/repo/packages" "$T/pk/repo/provision/lib" \
     "$T/pk/root/usr/lib/modules/$(uname -r)" "$T/pk/empty"
-  cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/dmi.sh" "$T/pk/repo/provision/lib/"
+  cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/no-ai.sh" "$ROOT/provision/lib/dmi.sh" "$T/pk/repo/provision/lib/"
   printf '%s\n' bash bootvine zsh >"$T/pk/repo/packages/pacman.txt"
   cp "$T/bin/sudo" "$T/pk/bin/sudo"
   cat >"$T/pk/bin/pacman" <<'STUB'

@@ -2,6 +2,10 @@
 # pkg-lists.sh: read packages/*.txt the same way in install.sh and check.sh.
 # Source it; needs REPO_ROOT. Comments ("# …", also inline) and blanks dropped.
 
+# NO_AI_AUR_PACKAGES / no_ai (./install.sh --no-ai).
+# shellcheck source=provision/lib/no-ai.sh
+source "${BASH_SOURCE[0]%/*}/no-ai.sh"
+
 # list_entries FILE: one entry per line.
 list_entries() {
   sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$1"
@@ -43,7 +47,8 @@ pacman_targets() {
 }
 
 # aur_targets: packages/aur.txt minus opt-out heavy bundles.
-# Opt-out env flags: MINIMAL_PACKAGES=1, SKIP_AI_IDES=1, SKIP_MOBILE_DEV=1.
+# Opt-out env flags: MINIMAL_PACKAGES=1, SKIP_AI_IDES=1, SKIP_MOBILE_DEV=1;
+# no_ai (--no-ai) drops the AI editors only (VSCodium stays).
 aur_targets() {
   local list skip_ides="${SKIP_AI_IDES:-0}" skip_mobile="${SKIP_MOBILE_DEV:-0}"
   if [[ ${MINIMAL_PACKAGES:-0} == 1 ]]; then
@@ -56,6 +61,9 @@ aur_targets() {
   fi
   if [[ $skip_mobile == 1 ]]; then
     list="$(grep -vx 'flutter-bin' <<<"$list" || true)"
+  fi
+  if no_ai; then
+    list="$(grep -vxF -f <(printf '%s\n' "${NO_AI_AUR_PACKAGES[@]}") <<<"$list" || true)"
   fi
   if [ -n "$list" ]; then
     printf '%s\n' "$list"

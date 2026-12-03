@@ -67,7 +67,7 @@ printf "%s|" "$INSTALL_FAILED" "${INSTALL_FAIL_REASONS[@]}"' 2>/dev/null | tail 
 setup_installers() {
   mkdir -p "$T/repo/provision/scripts" "$T/repo/provision/lib" "$T/repo/packages"
   cp "$ROOT/provision/scripts/install-aur.sh" "$ROOT/provision/scripts/install-flatpaks.sh" "$T/repo/provision/scripts/"
-  cp "$ROOT/provision/lib/pkg-lists.sh" "$T/repo/provision/lib/"
+  cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/no-ai.sh" "$T/repo/provision/lib/"
   cat >"$T/bin/pacman" <<EOF
 #!/bin/sh
 [ "\$1" = -Q ] && grep -qx "\$2" "$T/installed"
@@ -340,7 +340,7 @@ setup_atuin() {
   block="$(check_block)"
   mkdir -p "$C/bin" "$C/repo/packages" "$C/repo/desktop/gnome" "$C/repo/desktop/scripts" "$C/repo/provision/lib" \
     "$C/home/.local/share/applications" "$C/home/.local/share/gnome-shell/extensions/good@ext"
-  cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/dmi.sh" "$C/repo/provision/lib/"
+  cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/no-ai.sh" "$ROOT/provision/lib/dmi.sh" "$C/repo/provision/lib/"
   cp "$ROOT/desktop/scripts/theme-setup.sh" "$C/repo/desktop/scripts/"
   printf '%s\n' present missing-pkg >"$C/repo/packages/pacman.txt"
   printf '%s\n' aur-present >"$C/repo/packages/aur.txt"

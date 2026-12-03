@@ -28,6 +28,20 @@ unset _p
 # ── Sections & CLI / Menu selection ──────────────────────────────────────
 INSTALL_DEFAULT_SECTIONS=(packages profile flatpak fonts stow aur shell desktop dev ai apps hardening check)
 INSTALL_ALL_SECTIONS=("${INSTALL_DEFAULT_SECTIONS[@]}" zsh configure)
+# no_ai (--no-ai / NO_AI / the marker an earlier --no-ai left).
+# shellcheck source=provision/lib/no-ai.sh
+source provision/lib/no-ai.sh
+
+# _menu_items FIELDS ITEM…: menu or checklist items (FIELDS words each), one
+# word per line, without the ai item when AI is opted out.
+_menu_items() {
+  local n=$1 i
+  shift
+  for ((i = 1; i <= $#; i += n)); do
+    no_ai && [[ ${!i} == ai ]] && continue
+    printf '%s\n' "${@:i:n}"
+  done
+}
 
 install_usage() {
   cat <<'EOF'
@@ -46,6 +60,9 @@ Options:
   --skip LIST      Run default sections except comma-separated ones (repeatable; no menu)
   --minimal        Skip heavy IDE/mobile/RE package bundles (MINIMAL_PACKAGES=1)
   --zsh            Minimal shell only: zsh, plugins, prompt & CLI rice (= --only zsh)
+  --no-ai          No AI tooling: drops the ai section, AI editors (Cursor, Antigravity)
+                   and their configs, and the AI/Ollama configure modules; remembered
+                   for later runs, check.sh and make update (NO_AI=0 opts back in)
   --list           List available section names and exit
   -h, --help       Show this help and exit
 
@@ -56,6 +73,7 @@ Environment:
   MINIMAL_PACKAGES=1 / SKIP_AI_IDES=1 / SKIP_MOBILE_DEV=1 / SKIP_RE_TOOLS=1
   SKIP_THEME=1 / SKIP_RICE=1 / SKIP_OLLAMA=1 / SKIP_FOXCAGE=1 / SKIP_OPS_HYGIENE=1
   CONFIGURE=1 / SKIP_CONFIGURE=1
+  NO_AI=1|true|yes (same as --no-ai) / NO_AI=0|false|no (opt back in after --no-ai)
 EOF
 }
 
@@ -161,6 +179,7 @@ while (($#)); do
       INSTALL_CLI_MODE=1
       ;;
     --minimal) export MINIMAL_PACKAGES=1 ;;
+    --no-ai) NO_AI=1 ;;
     --zsh)
       set -- --only=zsh "${@:2}"
       continue
@@ -181,6 +200,13 @@ while (($#)); do
   shift
 done
 
+_nai=0
+no_ai_env || _nai=$?
+if ((_nai == 3)); then
+  echo "install.sh: NO_AI must be 1/true/yes or 0/false/no, not '$NO_AI'" >&2
+  exit 2
+fi
+unset _nai
 if ((INSTALL_CLI_ALL && INSTALL_CLI_MENU)); then
   echo "install.sh: use either --all or --menu, not both" >&2
   exit 2
@@ -260,7 +286,7 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
   DEFAULT_MENU_ITEM="custom"
 
   while true; do
-    _pick="$(ui_menu "Choose what to install" \
+    mapfile -t _items < <(_menu_items 2 \
       custom "Custom install — pick sections (checklist)" \
       full "Full install — all standard sections" \
       core "Core system (packages, profile, stow, shell, dev, check)" \
@@ -269,12 +295,13 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
       ai "AI & RE stack (ai, check)" \
       configure "Stage B modules (configure.sh: firewalld, labs, rice)" \
       check "Health check & config validation only" \
-      quit "Quit")" || _pick="quit"
+      quit "Quit")
+    _pick="$(ui_menu "Choose what to install" "${_items[@]}")" || _pick="quit"
     # shellcheck disable=SC2034 # consumed by ui_menu in lib/ui-menu.sh
     DEFAULT_MENU_ITEM="$_pick"
     case "$_pick" in
       custom)
-        if _sel="$(UI_CANCEL_LABEL=Back ui_checklist "Select sections to run" \
+        mapfile -t _rows < <(_menu_items 3 \
           packages "Pacman packages (pacman.txt), input cleanup, bootvine" on \
           profile "Machine hardware profile (apply-profile.sh)" on \
           flatpak "Flatpak apps (packages/flatpak.txt)" on \
@@ -289,7 +316,8 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
           apps "Optional apps (PhotoGIMP, foxcage)" on \
           configure "Stage B configurator (firewalld, labs, detonate, rice)" off \
           hardening "Privacy hardener, ops hygiene, Tailscale firewalld" on \
-          check "Health check (check.sh) + config validation" on)"; then
+          check "Health check (check.sh) + config validation" on)
+        if _sel="$(UI_CANCEL_LABEL=Back ui_checklist "Select sections to run" "${_rows[@]}")"; then
           _valid=()
           _bad=()
           while IFS= read -r _s; do
@@ -366,12 +394,53 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
         ;;
     esac
   done
-  unset _pick
+  unset _pick _items _rows
+fi
+
+# --no-ai, or the marker an earlier --no-ai left: drop the ai section from
+# whatever was selected. Steps and the scripts they run read NO_AI themselves.
+if no_ai; then
+  export NO_AI=1
+  if ((INSTALL_ONLY_SET)) && printf '%s\n' "$INSTALL_SECTIONS" | grep -qx ai; then
+    echo "install.sh: --only ai conflicts with --no-ai (NO_AI=0 ./install.sh opts back in)" >&2
+    exit 2
+  fi
+  if [[ -z $INSTALL_SECTIONS ]]; then
+    INSTALL_SECTIONS="$(printf '%s\n' "${INSTALL_DEFAULT_SECTIONS[@]}")"
+    if [[ ${CONFIGURE:-0} == 1 || ${CONFIGURE:-} == Y ]]; then
+      INSTALL_SECTIONS+=$'\nconfigure'
+    fi
+  fi
+  _kept=()
+  while IFS= read -r _s; do
+    [[ -n $_s && $_s != ai ]] && _kept+=("$_s")
+  done <<<"$INSTALL_SECTIONS"
+  INSTALL_SECTIONS="$(printf '%s\n' "${_kept[@]}")"
+  unset _kept _s
+  if [[ -z $INSTALL_SECTIONS ]]; then
+    echo "install.sh: nothing left to run without the ai section (--no-ai)"
+    exit 0
+  fi
+  echo "○ AI tooling left out (--no-ai; NO_AI=0 ./install.sh adds it back)"
 fi
 
 # Step helpers and run state (INSTALL_FAILED, section_on, run_step, …).
 # shellcheck source=provision/lib/install-steps.sh
 source provision/lib/install-steps.sh
+
+# Remember --no-ai for later runs (check.sh, make update, stow-only.sh);
+# NO_AI=0 forgets it. Recorded when the run starts: a run that then fails
+# (sudo, a step) still keeps the choice.
+if [[ ${NO_AI:-} == 1 ]]; then
+  if ! { mkdir -p "$(dirname "$(no_ai_marker)")" && : >"$(no_ai_marker)"; }; then
+    fail_step "could not record --no-ai in $(no_ai_marker): later check.sh / update runs will not know"
+  fi
+elif [[ -n ${NO_AI:-} ]]; then
+  export NO_AI=0
+fi
+if [[ ${NO_AI:-} == 0 && -e "$(no_ai_marker)" ]]; then
+  rm -f -- "$(no_ai_marker)" || fail_step "could not remove $(no_ai_marker): AI stays opted out"
+fi
 
 # Stage B steps, in file order. Each is sourced into this shell (shared
 # helpers, globals and cwd) and gates itself with section_on. A missing steps

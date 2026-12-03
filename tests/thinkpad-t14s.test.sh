@@ -404,7 +404,7 @@ grep -q 'phase-14--thinkpad-optimization' "$ROOT/docs/fresh-install-coding-re.md
 _pkgblk="source $(printf %q "$ROOT/provision/lib/install-steps.sh")
 source $(printf %q "$ROOT/provision/steps/10-packages.sh")"
 mkdir -p "$TMP/pk/bin" "$TMP/pk/repo/packages" "$TMP/pk/repo/provision/lib" "$TMP/none"
-cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/dmi.sh" "$TMP/pk/repo/provision/lib/"
+cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/no-ai.sh" "$ROOT/provision/lib/dmi.sh" "$TMP/pk/repo/provision/lib/"
 printf '%s\n' '# comment' 'bash' '' '  # indented comment' 'power-profiles-daemon' \
   'rust' 'zsh   # trailing comment' >"$TMP/pk/repo/packages/pacman.txt"
 cat >"$TMP/pk/bin/sudo" <<'STUB'

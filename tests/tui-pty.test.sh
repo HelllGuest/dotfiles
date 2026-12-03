@@ -14,6 +14,8 @@ import fcntl, os, pty, select, shutil, struct, subprocess, sys, tempfile, termio
 
 ROOT = sys.argv[1]
 
+STATE_HOME = tempfile.mkdtemp(prefix="tui-state-")
+
 def run_pty(cmd, steps, env=None, rows=24, cols=80, timeout=20, tui=False):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
@@ -22,6 +24,10 @@ def run_pty(cmd, steps, env=None, rows=24, cols=80, timeout=20, tui=False):
     e["LINES"] = str(rows)
     e["COLUMNS"] = str(cols)
     e["ESCDELAY"] = "25"
+    # The menus hide the ai item under --no-ai: neither the host's NO_AI nor
+    # its marker may shift them (and install.sh must never touch the real one).
+    e.pop("NO_AI", None)
+    e["XDG_STATE_HOME"] = STATE_HOME
     if env:
         e.update(env)
     proc = subprocess.Popen(
@@ -163,6 +169,15 @@ rc, out = run_pty(["bash", "./install.sh", "--plain"], [(0.35, b"1\r"), (0.35, b
 check("install.sh --plain PTY custom BACK + configure back + quit",
       rc == 0 and "Back to installer menu" in out and "Installation cancelled." in out, f"rc={rc}")
 
+# --no-ai (marker in a temp XDG_STATE_HOME): the AI preset is not offered, so Quit is 8.
+with tempfile.TemporaryDirectory(prefix="tui-noai-") as _st:
+    os.makedirs(os.path.join(_st, "dotfiles"))
+    open(os.path.join(_st, "dotfiles", "no-ai"), "w").close()
+    rc, out = run_pty(["bash", "./install.sh", "--plain"], [(0.35, b"8\r")], env={"XDG_STATE_HOME": _st})
+    check("install.sh --plain PTY --no-ai hides the AI preset",
+          rc == 0 and "Installation cancelled." in out and "AI & RE stack" not in out and "Minimal shell" in out,
+          f"rc={rc}")
+
 rc, out = run_pty(["bash", "provision/scripts/configure.sh", "--plain"], [(0.35, b"3\r")])
 check("configure.sh --plain PTY quit", rc == 0 and "configure.sh finished" in out, f"rc={rc}")
 
@@ -220,7 +235,7 @@ if ui_menu 'Cancel' a 'Alpha' b 'Beta'; then echo 'UNEXPECTED_OK'; else echo 'CA
         for _d in ("provision/lib", "provision/scripts", "scripts", "bin"):
             os.makedirs(os.path.join(_tmp, _d), exist_ok=True)
         for _f in ("install.sh", "provision/lib/ui-menu.sh", "provision/lib/progress.sh",
-                   "provision/lib/install-steps.sh", "provision/lib/dmi.sh",
+                   "provision/lib/install-steps.sh", "provision/lib/dmi.sh", "provision/lib/no-ai.sh",
                    "provision/scripts/configure.sh"):
             shutil.copy(os.path.join(ROOT, _f), os.path.join(_tmp, _f))
         shutil.copytree(os.path.join(ROOT, "provision/steps"), os.path.join(_tmp, "provision/steps"))
@@ -363,6 +378,7 @@ printf 'SA_BACK=<%d|%d>\\n' "$m_rc" "$i_rc"
     check(f"stage-a TUI {backend} PTY 80x24 (Back+13L msg)",
           rc == 0 and "SA_BACK=<10|10>" in out, f"rc={rc} tail={out[-300:]!r}")
 
+shutil.rmtree(STATE_HOME, ignore_errors=True)
 sys.exit(1 if failures else 0)
 PY
 
