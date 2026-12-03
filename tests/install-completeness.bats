@@ -213,6 +213,86 @@ echo FAILED=\$INSTALL_FAILED" 2>&1
   [[ ${lines[-1]} == FAILED=1 ]]
 }
 
+# 15-zsh.sh under stub sudo/stow (log their args), with a fake HOME. LEFT= lists
+# step variables still set afterwards (none should be).
+zsh_step() { # INSTALL_SECTIONS
+  mkdir -p "$T/home"
+  core mkdir
+  printf '#!/bin/sh\necho "sudo $*" >>"%s/calls.log"\n' "$T" >"$T/bin/sudo"
+  printf '#!/bin/sh\necho "stow $*" >>"%s/calls.log"\n' "$T" >"$T/bin/stow"
+  chmod +x "$T/bin/sudo" "$T/bin/stow"
+  (cd "$ROOT" && INSTALL_SECTIONS="$1" HOME="$T/home" PATH="$SP" bash -c "$helpers"'
+progress_line() { :; }
+source provision/steps/15-zsh.sh
+echo "FAILED=$INSTALL_FAILED TICKS=$INSTALL_STEP/$(count_progress_steps provision/steps/15-zsh.sh) LEFT=${ZSH_PACKAGES+set}${ZSH_STOW_PACKAGES+set}"' 2>&1)
+}
+
+@test "zsh section: installs only the shell packages and stows only their configs" {
+  run zsh_step zsh
+  echo "$output"
+  [[ ${lines[-1]} == 'FAILED=0 TICKS=2/2 LEFT=' ]]
+  grep -qx 'sudo pacman -S --needed --noconfirm zsh git stow fzf eza bat zoxide starship atuin fastfetch btop vivid' "$T/calls.log"
+  [[ $(grep -c '^stow ' "$T/calls.log") == 5 ]]
+  local p
+  for p in zsh starship atuin fastfetch btop; do
+    grep -qx "stow -d stow -R -t $T/home $p" "$T/calls.log"
+  done
+}
+
+@test "zsh section: real stow links the shell configs into an empty home" {
+  core stow perl readlink
+  mkdir -p "$T/home"
+  printf '#!/bin/sh\n' >"$T/bin/sudo"
+  chmod +x "$T/bin/sudo"
+  cd "$ROOT"
+  INSTALL_SECTIONS=zsh HOME="$T/home" PATH="$SP" run bash -c "$helpers"'
+progress_line() { :; }
+source provision/steps/15-zsh.sh
+echo "FAILED=$INSTALL_FAILED"'
+  echo "$output"
+  [[ ${lines[-1]} == FAILED=0 ]]
+  local f
+  for f in .zshrc .zsh-plugins .shell-functions .config/starship.toml .config/atuin/config.toml \
+    .config/fastfetch/config.jsonc .config/btop/btop.conf; do
+    [[ $(readlink -f "$T/home/$f") == "$ROOT/stow/"*/"$f" ]] || {
+      echo "not linked into the repo: ~/$f"
+      return 1
+    }
+  done
+  [[ ! -e $T/home/.bashrc && ! -e $T/home/.config/kitty ]]
+}
+
+@test "zsh section is opt-in: a full run leaves it out" {
+  run zsh_step ""
+  echo "$output"
+  [[ ${lines[-1]} == 'FAILED=0 TICKS=0/1 LEFT=' && ! -e $T/calls.log ]]
+}
+
+@test "zsh section: its packages are in pacman.txt (git: Stage A base) and its stow packages exist" {
+  local pkgs stows p
+  pkgs="$(sed -n 's/^  ZSH_PACKAGES=(\(.*\))$/\1/p' "$ROOT/provision/steps/15-zsh.sh")"
+  stows="$(sed -n 's/^  ZSH_STOW_PACKAGES=(\(.*\))$/\1/p' "$ROOT/provision/steps/15-zsh.sh")"
+  [[ -n $pkgs && -n $stows ]]
+  grep -qE '^[[:space:]]*networkmanager sudo zsh git ' "$ROOT/stage-a/lib/50-packages.sh"
+  for p in $pkgs; do [[ $p == git ]] || list pacman.txt | grep -qx "$p" || {
+    echo "not in pacman.txt: $p"
+    return 1
+  }; done
+  for p in $stows; do [[ -d $ROOT/stow/$p ]] || {
+    echo "no stow package: $p"
+    return 1
+  }; done
+}
+
+@test "zsh section also runs the login shell and atuin steps; shell still does" {
+  local f
+  for f in 22-login-shell.sh 24-atuin.sh; do
+    grep -qx 'if section_on shell || section_picked zsh; then' "$ROOT/provision/steps/$f"
+  done
+  [[ $(INSTALL_SECTIONS=zsh bash -c 'source "$1"; count_progress_steps "$2"/provision/steps/*.sh' _ \
+    "$ROOT/provision/lib/install-steps.sh" "$ROOT") == 3 ]]
+}
+
 # 24-atuin.sh with a stub atuin that logs HISTFILE and its arguments.
 atuin_step() {
   local blk

@@ -151,10 +151,10 @@ def check(name, cond, detail=""):
         failures.append(name)
 
 # 1. Plain PTY tests (always run)
-rc, out = run_pty(["bash", "./install.sh", "--plain"], [(0.35, b"8\r")])
+rc, out = run_pty(["bash", "./install.sh", "--plain"], [(0.35, b"9\r")])
 check("install.sh --plain PTY quit", rc == 0 and "Installation cancelled." in out, f"rc={rc}")
 
-rc, out = run_pty(["bash", "./install.sh", "--plain"], [(0.35, b"1\r"), (0.35, b"BACK\r"), (0.35, b"6\r"), (0.35, b"b\r"), (0.35, b"8\r")])
+rc, out = run_pty(["bash", "./install.sh", "--plain"], [(0.35, b"1\r"), (0.35, b"BACK\r"), (0.35, b"7\r"), (0.35, b"b\r"), (0.35, b"9\r")])
 check("install.sh --plain PTY custom BACK + configure back + quit",
       rc == 0 and "Back to installer menu" in out and "Installation cancelled." in out, f"rc={rc}")
 
@@ -228,36 +228,46 @@ if ui_menu 'Cancel' a 'Alpha' b 'Beta'; then echo 'UNEXPECTED_OK'; else echo 'CA
         open(_sp, "w").write(f"#!/usr/bin/env bash\necho SUDO >> '{_ran}'; exit 99\n")
         os.chmod(_sp, 0o755)
         _env = {"INSTALL_UI": backend, "PATH": f"{_tmp}/bin:{os.environ['PATH']}"}
-        # custom (Enter) -> Cancel -> returns to menu -> quit (7 downs + Enter)
+        # custom (Enter) -> Cancel -> returns to menu -> quit (8 downs + Enter)
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\r"), (0.4, cancel_keys), (0.4, b"\x1b[B"*7 + b"\r")], env=_env)
+                          [(0.4, b"\r"), (0.4, cancel_keys), (0.4, b"\x1b[B"*8 + b"\r")], env=_env)
         check(f"install.sh {backend} PTY custom-cancel+quit",
               rc == 0 and "Installation cancelled." in out and not os.path.exists(_ran), f"rc={rc}")
-        # custom -> uncheck all 13 default items -> "No sections selected." -> Enter -> quit
-        _uncheck_all = b"".join((b" " if i != 11 else b"") + (b"\x1b[B" if i < 13 else b"") for i in range(14)) + b"\r"
+        # custom -> uncheck all 13 default items (zsh, item 8, and configure, item 13, are off)
+        # -> "No sections selected." -> Enter -> quit
+        _uncheck_all = b"".join((b" " if i not in (7, 12) else b"") + (b"\x1b[B" if i < 14 else b"") for i in range(15)) + b"\r"
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\r"), (0.4, _uncheck_all), (0.4, b"\r"), (0.4, b"\x1b[B"*7 + b"\r")],
+                          [(0.4, b"\r"), (0.4, _uncheck_all), (0.4, b"\r"), (0.4, b"\x1b[B"*8 + b"\r")],
                           rows=28, cols=110, env=_env)
         check(f"install.sh {backend} PTY custom-empty+quit",
               rc == 0 and "No sections selected." in out and "Installation cancelled." in out and not os.path.exists(_ran),
               f"rc={rc}")
-        # custom -> uncheck first 12 defaults, leave ONLY check (item 13) -> runs check+validate, no sudo
-        _only_check = b"".join((b" " if i != 11 else b"") + b"\x1b[B" for i in range(13)) + b"\r"
+        # custom -> uncheck the first 12 defaults, leave ONLY check (item 15) -> runs check+validate, no sudo
+        _only_check = b"".join((b" " if i not in (7, 12) else b"") + b"\x1b[B" for i in range(14)) + b"\r"
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
                           [(0.4, b"\r"), (0.4, _only_check)], rows=28, cols=110, env=_env)
         _got = open(_ran).read().splitlines() if os.path.exists(_ran) else []
         check(f"install.sh {backend} PTY custom-only-check (no sudo)",
               rc == 0 and _got == ["check", "validate"], f"rc={rc} ran={_got}")
         if os.path.exists(_ran): os.unlink(_ran)
-        # check (6 downs + Enter) -> runs check+validate, never calls sudo
+        # check (7 downs + Enter) -> runs check+validate, never calls sudo
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\x1b[B"*6 + b"\r")], env=_env)
+                          [(0.4, b"\x1b[B"*7 + b"\r")], env=_env)
         _got = open(_ran).read().splitlines() if os.path.exists(_ran) else []
         check(f"install.sh {backend} PTY check (no sudo)",
               rc == 0 and _got == ["check", "validate"], f"rc={rc} ran={_got}")
-        # configure (5 downs + Enter) -> opens configure.sh -> Back returns to install.sh menu -> Quit
+        if os.path.exists(_ran): os.unlink(_ran)
+        # zsh preset (3 downs + Enter) -> selects only the zsh section, which needs sudo
+        # (the stub sudo fails, so nothing runs)
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\x1b[B"*5 + b"\r"), (0.5, cancel_keys), (0.5, cancel_keys)], env=_env)
+                          [(0.4, b"\x1b[B"*3 + b"\r")], env=_env)
+        _got = open(_ran).read().splitlines() if os.path.exists(_ran) else []
+        check(f"install.sh {backend} PTY zsh preset",
+              rc == 1 and "Selected sections: zsh" in out and _got == ["SUDO"], f"rc={rc} ran={_got}")
+        if os.path.exists(_ran): os.unlink(_ran)
+        # configure (6 downs + Enter) -> opens configure.sh -> Back returns to install.sh menu -> Quit
+        rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
+                          [(0.4, b"\x1b[B"*6 + b"\r"), (0.5, cancel_keys), (0.5, cancel_keys)], env=_env)
         check(f"install.sh {backend} PTY configure back+quit",
               rc == 0 and "configure.sh finished" in out and "Installation cancelled." in out,
               f"rc={rc} tail={out[-200:]!r}")

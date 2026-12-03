@@ -4,8 +4,8 @@
 
 # 2.0 Login shell: zsh (the dotfiles' primary shell; kitty, Ghostty, Console
 # and the rest start the login shell). Stage A sets it at useradd; other hosts
-# may still be on bash.
-if section_on shell; then
+# may still be on bash. The opt-in zsh section (15-zsh.sh) sets it too.
+if section_on shell || section_picked zsh; then
   if need_cmd zsh "zsh login shell"; then
     zsh_path="$(command -v zsh)"
     login_shell="$(getent passwd "$USER" | cut -d: -f7)"

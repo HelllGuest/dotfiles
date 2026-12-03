@@ -13,6 +13,11 @@ section_on() {
   [[ -z "$INSTALL_SECTIONS" ]] && return 0
   printf '%s\n' "$INSTALL_SECTIONS" | grep -qx "$1"
 }
+# section_picked NAME: NAME was selected explicitly (--only, a menu preset or
+# the checklist). Opt-in sections gate on it, so a full run leaves them out.
+section_picked() {
+  [[ -n "$INSTALL_SECTIONS" ]] && section_on "$1"
+}
 fail_step() {
   if [[ -t 1 && -z ${NO_COLOR:-} && ${TERM:-} != dumb ]]; then
     printf '\e[1;31m✗ %s\e[0m\n' "$1"
@@ -32,13 +37,20 @@ INSTALL_STEP=0
 INSTALL_STEPS=45
 
 # count_progress_steps STEP…: run_step / advance_progress sites in the steps
-# whose section is selected (conditionals inside a step leave headroom).
+# whose section is selected (conditionals inside a step leave headroom). A
+# step's gate is its first top-level `if section_on A || section_picked B …`.
 count_progress_steps() {
-  local f sec n=0
+  local f gate fn sec on n=0
   for f; do
-    sec="$(sed -n 's/^if section_on \([a-z]*\).*/\1/p' "$f")"
-    sec=${sec%%$'\n'*}
-    if [[ -z $sec ]] || section_on "$sec"; then
+    gate="$(grep -m1 -E '^if section_(on|picked) ' "$f")"
+    on=1
+    if [[ -n $gate ]]; then
+      on=0
+      while read -r fn sec; do
+        "section_$fn" "$sec" && on=1
+      done < <(grep -oE 'section_(on|picked) [a-z]+' <<<"$gate" | sed 's/^section_//')
+    fi
+    if ((on)); then
       n=$((n + $(grep -cE '^[[:space:]]*(run_step|advance_progress) "' "$f")))
     fi
   done

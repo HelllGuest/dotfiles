@@ -42,7 +42,8 @@ grep -q 'progress_line' <(stageb_source "$ROOT") \
 grep -q 'advance_progress' <(stageb_source "$ROOT") \
   || fail "install.sh must define advance_progress"
 
-_rs=$(grep -c 'run_step "' <(stageb_source "$ROOT"))
+# Opt-in steps (section_picked) are not part of a full run.
+_rs=$(grep -c 'run_step "' <(stageb_source "$ROOT" | sed '/^if section_picked /,/^fi$/d'))
 _ap=0
 for _lab in "pacman packages" "machine profile" "stow dotfiles" "Node 22 (fnm install)" \
   "privacy hardener" "health check"; do
@@ -56,6 +57,7 @@ _count() { INSTALL_SECTIONS="$1" bash -c 'source "$1"; count_progress_steps "$2"
   "$ROOT/provision/lib/install-steps.sh" "$ROOT"; }
 [[ $(_count "") == "$_expect" ]] || fail "full run total must be run_step($_rs)+advance($_ap)=$_expect: $(_count "")"
 [[ $(_count check) == 2 ]] || fail "--only check total must be 2 (health check + config validation): $(_count check)"
+[[ $(_count zsh) == 3 ]] || fail "--only zsh total must be 3 (zsh packages, zsh configs, login shell): $(_count zsh)"
 [[ $(_count configure) == 1 ]] || fail "a section with no progress sites must count 1, not 0: $(_count configure)"
 grep -q 'INSTALL_STEPS="$(count_progress_steps "${_steps\[@\]}")"' "$ROOT/install.sh" \
   || fail "install.sh must size the bar from the selected steps"

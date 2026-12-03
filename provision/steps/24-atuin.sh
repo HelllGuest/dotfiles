@@ -7,8 +7,9 @@
 # HISTFILE (import auto would look for ~/.zsh_history and fail). No history yet
 # (fresh install) means nothing to import, not a failure. Import once: atuin
 # re-imports duplicate entries (bash history has no timestamps), and after the
-# first import atuin records new commands itself.
-if section_on shell; then
+# first import atuin records new commands itself. Also run by the opt-in
+# zsh section (15-zsh.sh).
+if section_on shell || section_picked zsh; then
   if need_cmd atuin "atuin history import"; then
     _hist_found=0
     _stamp_dir="${XDG_DATA_HOME:-$HOME/.local/share}/atuin"

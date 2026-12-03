@@ -93,6 +93,9 @@ bash provision/scripts/p15-dotfiles-preflight.sh   # P15 only (optional readines
 ./install.sh --all                        # full default install without prompts (alias: -y / INSTALL_ALL=1)
 ./install.sh --minimal                    # skip heavy IDE/mobile/RE package bundles (MINIMAL_PACKAGES=1)
 ./install.sh --only stow,desktop,check    # run only selected sections (--list shows all sections)
+./install.sh --zsh                        # minimal shell only (= --only zsh): zsh, fzf/eza/bat/zoxide/atuin, starship,
+                                          #   fastfetch, btop + their configs; login shell → zsh; rice-theme works after.
+                                          #   The first zsh start needs network: zinit clones itself and the plugins
 ./install.sh --skip ai,apps               # run defaults except listed sections
 # Optional: CONFIGURE=1 ./install.sh --all  (runs configure.sh checklist during install)
 # Step/bundle opt-outs: SKIP_FOXCAGE=1 SKIP_OLLAMA=1 SKIP_THEME=1 SKIP_RICE=1 SKIP_OPS_HYGIENE=1 SKIP_CONFIGURE=1
@@ -105,11 +108,11 @@ reboot                                    # required on P15 so UKI loads nvidia_
 #### Script execution order (fresh machine)
 
 ```text
-reject EUID==0 → parse flags (--all/--minimal/--gui/--tui/--plain/--only/--skip/--list) or TUI/GUI menu
+reject EUID==0 → parse flags (--all/--minimal/--zsh/--gui/--tui/--plain/--only/--skip/--list) or TUI/GUI menu
 → sudo -v + keepalive (skipped for check-only runs)
 → cleanup-input-overrides.sh → pacman -Syu packages/pacman.txt (per-package retry) → bootvine enable
 → apply-profile.sh (profiles/$(hostname).sh or detect-profile.sh: thinkpad-p15 / thinkpad-t14s / laptop)
-→ install-flatpaks.sh → install-fonts.sh
+→ install-flatpaks.sh → install-fonts.sh → [--zsh only: shell packages + stow zsh/starship/atuin/fastfetch/btop]
 → stow ($HOME; removes unmodified /etc/skel + Stage A seeds) → system/scripts/system-setup.sh (/etc regular files)
 → install-aur.sh (bootstraps paru after rustup default stable; --sudoloop unless NOPASSWD without verifypw=any)
 → tmp-semgrep-cleanup.timer → chsh zsh → fnm Node 22 → atuin import → zram-setup.sh
