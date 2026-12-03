@@ -1,0 +1,3 @@
+# Formatting-only commits for `git blame` to skip (GitHub reads this file too).
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Add the full hash of each shfmt-only commit below, one per line.

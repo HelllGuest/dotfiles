@@ -1,4 +1,4 @@
-.PHONY: help ci lint lint-docs test test-stage-a check check-all drift fix \
+.PHONY: help ci lint lint-docs fmt fmt-check test test-stage-a check check-all drift fix \
 	update update-full themes themes-gui uninstall uninstall-dry \
 	vm-a vm-b vm-desktop vm-dual vm-clean \
 	snapshot rollback backup restore secrets-init secrets-unlock
@@ -40,6 +40,14 @@ lint: ## Run bash -n and ShellCheck on all scripts
 
 lint-docs: ## Run markdownlint on all repository markdown docs
 	@bash scripts/lint-docs.sh
+
+FMT_BASE ?= origin/main
+
+fmt: ## shfmt shell scripts changed vs FMT_BASE (origin/main); style in .editorconfig
+	@bash scripts/fmt.sh $(FMT_BASE)
+
+fmt-check: ## Fail if shell scripts changed vs FMT_BASE (origin/main) are unformatted
+	@bash scripts/fmt.sh --check $(FMT_BASE)
 
 test: ## Run all dotfiles unit tests
 	@failed=(); \

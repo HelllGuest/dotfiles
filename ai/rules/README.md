@@ -58,5 +58,5 @@ Edit `ai/rules/` in this repo and re-run `./install.sh` (re-runnable anytime; us
 `install.sh` sets global `core.hooksPath` (replaces per-repo `.git/hooks`; unset via `git config --global --unset core.hooksPath`):
 
 * **`commit-msg` / `prepare-commit-msg`:** strips AI attribution trailers, enforces Conventional Commits, prefills branch prefix (preserves `commit.verbose` diffs).
-* **`pre-commit` / `pre-push` (opt-in per repo):** execute repo-defined checks (stow inventory, `tsc`/lint, `cargo check`/`clippy`, `go vet`, `ruff`) **only** in `~/dotfiles` or repos explicitly marked trusted via `git config --local hooks.trusted true` (never cloned from untrusted remotes).
+* **`pre-commit` / `pre-push` (opt-in per repo):** execute repo-defined checks (stow inventory, shfmt + ShellCheck on staged scripts via `scripts/fmt.sh`, `tsc`/lint, `cargo check`/`clippy`, `go vet`, `ruff`) **only** in `~/dotfiles` or repos explicitly marked trusted via `git config --local hooks.trusted true` (never cloned from untrusted remotes).
 * **`agentsync` safety:** warns and refuses to overwrite an existing custom `CLAUDE.md` or `GEMINI.md`.
