@@ -68,15 +68,14 @@ if yn_on "$DESKTOP"; then
   if ! yn_on "${SKIP_THINKPAD_HW}"; then
     _gnome_pkgs+=(fprintd)
   fi
-  if pkg_try "GNOME desktop" "${_gnome_pkgs[@]}"
-  then
+  if pkg_try "GNOME desktop" "${_gnome_pkgs[@]}"; then
     unset -v _gnome_pkgs
     systemctl enable gdm earlyoom.service "${_power_units[@]}"
-    if (( _enable_bolt )); then systemctl enable bolt.service; fi
+    if ((_enable_bolt)); then systemctl enable bolt.service; fi
     unset -v _enable_bolt
     mkdir -p /etc/gdm /etc/environment.d /etc/udev/rules.d /etc/systemd/system/gdm.service.d \
       /etc/dconf/db/gdm.d /etc/dconf/profile
-    cat > /etc/gdm/custom.conf <<'EOF'
+    cat >/etc/gdm/custom.conf <<'EOF'
 [daemon]
 WaylandEnable=true
 AutomaticLoginEnable=false
@@ -89,9 +88,9 @@ DisallowTCP=true
 Enable=false
 EOF
     printf '%s\n' 'user-db:user' 'system-db:gdm' 'file-db:/usr/share/gdm/greeter-dconf-defaults' \
-      > /etc/dconf/profile/gdm
+      >/etc/dconf/profile/gdm
     # GDM greeter (not user session); compiled by the dconf update below.
-    cat > /etc/dconf/db/gdm.d/00-login-screen <<'EOF'
+    cat >/etc/dconf/db/gdm.d/00-login-screen <<'EOF'
 [org/gnome/login-screen]
 disable-user-list=true
 banner-message-enable=false
@@ -141,10 +140,12 @@ EOF
     _libva=""
     case ${HW_PROFILE:-t14s} in
       t14s) _libva=radeonsi ;;
-      p15)  _libva=iHD ;;
+      p15) _libva=iHD ;;
       *)
-        if [[ $_gpus == *" amd "* ]]; then _libva=radeonsi
-        elif [[ $_gpus == *" intel "* ]]; then _libva=iHD
+        if [[ $_gpus == *" amd "* ]]; then
+          _libva=radeonsi
+        elif [[ $_gpus == *" intel "* ]]; then
+          _libva=iHD
         fi
         ;;
     esac
@@ -160,9 +161,9 @@ EOF
         'SDL_VIDEODRIVER=wayland' \
         'CLUTTER_BACKEND=wayland'
       if [[ -n $_libva ]]; then printf 'LIBVA_DRIVER_NAME=%s\n' "$_libva"; fi
-    } > /etc/environment.d/99-wayland.conf
+    } >/etc/environment.d/99-wayland.conf
     if [[ ${HW_PROFILE:-t14s} == p15 ]]; then
-      cat > /etc/udev/rules.d/61-gdm-wayland.rules <<'EOF'
+      cat >/etc/udev/rules.d/61-gdm-wayland.rules <<'EOF'
 # Intel + NVIDIA Optimus — keep GDM on Wayland
 SUBSYSTEM=="drm", KERNEL=="card*", \
   ATTRS{vendor}=="0x8086", \
@@ -174,7 +175,7 @@ SUBSYSTEM=="drm", KERNEL=="card*", \
   ENV{GDM_DISABLE_WAYLAND}=""
 EOF
     elif [[ ${HW_PROFILE:-t14s} == t14s ]]; then
-      cat > /etc/udev/rules.d/61-gdm-wayland.rules <<'EOF'
+      cat >/etc/udev/rules.d/61-gdm-wayland.rules <<'EOF'
 # AMD Radeon 680M Rembrandt (1002:1681) — keep GDM on Wayland
 SUBSYSTEM=="drm", KERNEL=="card*", \
   ATTRS{vendor}=="0x1002", ATTRS{device}=="0x1681", \
@@ -197,7 +198,7 @@ EOF
         if [[ $_gpus == *" nvidia "* ]]; then
           printf 'SUBSYSTEM=="drm", KERNEL=="card*", ATTRS{vendor}=="0x10de", ENV{GDM_DISABLE_WAYLAND}=""\n'
         fi
-      } > /etc/udev/rules.d/61-gdm-wayland.rules
+      } >/etc/udev/rules.d/61-gdm-wayland.rules
     fi
     {
       printf '# /etc/systemd/system/gdm.service.d/override.conf\n\n[Service]\n'
@@ -210,7 +211,7 @@ EOF
         'OOMScoreAdjust=-500' \
         'Restart=always' \
         'RestartSec=1s'
-    } > /etc/systemd/system/gdm.service.d/override.conf
+    } >/etc/systemd/system/gdm.service.d/override.conf
     unset -v _libva _gpus
     flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
     # Optional first-boot Flatpak apps (browsers + ProtonVPN): off by default so
@@ -218,7 +219,7 @@ EOF
     if yn_on "${INSTALL_FLATPAK_APPS:-N}"; then
       stage 58 72 "Flatpak first-boot service"
       mkdir -p /usr/local/sbin
-      cat > /usr/local/sbin/t14s-flatpak-apps <<'FP'
+      cat >/usr/local/sbin/t14s-flatpak-apps <<'FP'
 #!/usr/bin/env bash
 # First-boot Flatpak apps (written by t14s-arch-install). Log: journalctl -u t14s-flatpak-apps
 set -uo pipefail
@@ -236,7 +237,7 @@ done
 mkdir -p /var/lib/t14s && touch /var/lib/t14s/flatpak-apps.done
 FP
       chmod 755 /usr/local/sbin/t14s-flatpak-apps
-      cat > /etc/systemd/system/t14s-flatpak-apps.service <<'FP'
+      cat >/etc/systemd/system/t14s-flatpak-apps.service <<'FP'
 [Unit]
 Description=Install Flatpak apps (first boot, t14s-arch-install)
 Wants=network-online.target
@@ -257,7 +258,7 @@ FP
       # Started by a timer, not WantedBy=multi-user.target: targets order After=
       # the units they want, so a oneshot retrying until Wi-Fi exists would hold
       # multi-user/graphical.target "starting" for the whole first boot.
-      cat > /etc/systemd/system/t14s-flatpak-apps.timer <<'FP'
+      cat >/etc/systemd/system/t14s-flatpak-apps.timer <<'FP'
 [Unit]
 Description=Start first-boot Flatpak app install (t14s-arch-install)
 ConditionPathExists=!/var/lib/t14s/flatpak-apps.done
@@ -278,13 +279,22 @@ FP
     # Console map names ≠ XKB layout/variant; remap commons, else best-effort.
     XKB_LAYOUT='' XKB_VARIANT=''
     case $KEYMAP in
-      us|de|fr|es|it|ru) XKB_LAYOUT=$KEYMAP ;;
+      us | de | fr | es | it | ru) XKB_LAYOUT=$KEYMAP ;;
       uk) XKB_LAYOUT=gb ;;
       jp106) XKB_LAYOUT=jp ;;
       pt-latin1) XKB_LAYOUT=pt ;;
-      br-abnt2) XKB_LAYOUT=br; XKB_VARIANT=abnt2 ;;
-      dvorak) XKB_LAYOUT=us; XKB_VARIANT=dvorak ;;
-      colemak) XKB_LAYOUT=us; XKB_VARIANT=colemak ;;
+      br-abnt2)
+        XKB_LAYOUT=br
+        XKB_VARIANT=abnt2
+        ;;
+      dvorak)
+        XKB_LAYOUT=us
+        XKB_VARIANT=dvorak
+        ;;
+      colemak)
+        XKB_LAYOUT=us
+        XKB_VARIANT=colemak
+        ;;
       *)
         XKB_LAYOUT=${KEYMAP%%-*}
         [[ $KEYMAP == *-* ]] && XKB_VARIANT=${KEYMAP#*-}
@@ -301,7 +311,7 @@ FP
         [[ -n $XKB_VARIANT ]] \
           && printf '        Option "XkbVariant" "%s"\n' "$XKB_VARIANT"
         printf '%s\n' 'EndSection'
-      } > /etc/X11/xorg.conf.d/00-keyboard.conf
+      } >/etc/X11/xorg.conf.d/00-keyboard.conf
     }
     if command -v localectl >/dev/null 2>&1 \
       && localectl set-x11-keymap "$XKB_LAYOUT" "" "$XKB_VARIANT" "" 2>/dev/null; then

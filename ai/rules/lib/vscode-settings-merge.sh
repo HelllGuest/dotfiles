@@ -21,7 +21,7 @@ VSCODE_TELEMETRY_CURSOR_KEYS=(
 # True only for Cursor app trees (not paths that merely contain "cursor").
 vscode_is_cursor_settings_path() {
   case "$1" in
-    */Cursor/*|*/.cursor/*) return 0 ;;
+    */Cursor/* | */.cursor/*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -41,7 +41,7 @@ _settings_write_atomic() {
   if [[ -f "$settings" ]] && cmp -s "$tmp" "$settings"; then
     rm -f "$tmp"
   elif [[ -L "$settings" ]]; then
-    cat "$tmp" > "$settings"
+    cat "$tmp" >"$settings"
     rm -f "$tmp"
   else
     chmod "$mode" "$tmp" 2>/dev/null || true
@@ -70,7 +70,7 @@ vscode_merge_settings_telemetry() {
       . as $kit
       | reduce $keys[] as $k ({}; .[$k] = $kit[$k])
       | with_entries(select(.value != null))
-    ' "$kit" > "$tmp"
+    ' "$kit" >"$tmp"
   else
     jq --argjson keys "$keys_json" --argjson strip "$strip_json" -s '
       .[0] as $user | .[1] as $kit
@@ -78,7 +78,7 @@ vscode_merge_settings_telemetry() {
           reduce $keys[] as $k ({}; if $kit[$k] != null then .[$k] = $kit[$k] else . end)
         ))
       | reduce $strip[] as $k (.; del(.[$k]))
-    ' "$settings" "$kit" > "$tmp"
+    ' "$settings" "$kit" >"$tmp"
   fi
   _settings_write_atomic "$tmp" "$settings" 644
 }
@@ -101,7 +101,7 @@ gemini_merge_settings_telemetry() {
   [[ -f "$kit" ]] || return 1
   if [[ ! -s "$settings" ]]; then
     if [[ -L "$settings" ]]; then
-      cat "$kit" > "$settings"
+      cat "$kit" >"$settings"
     else
       install -m 0600 "$kit" "$settings"
     fi
@@ -114,7 +114,7 @@ gemini_merge_settings_telemetry() {
     (if length == 0 then {}
      elif length == 1 and (.[0] | type == "object") then .[0]
      else error("expected JSON object") end) * $k[0]
-  ' "$settings" > "$tmp"; then
+  ' "$settings" >"$tmp"; then
     _settings_write_atomic "$tmp" "$settings" 600
   else
     rm -f "$tmp"
@@ -129,7 +129,7 @@ claude_merge_settings_telemetry() {
   [[ -f "$kit" ]] || return 1
   if [[ ! -s "$settings" ]]; then
     if [[ -L "$settings" ]]; then
-      cat "$kit" > "$settings"
+      cat "$kit" >"$settings"
     else
       install -m 0600 "$kit" "$settings"
     fi
@@ -148,7 +148,7 @@ claude_merge_settings_telemetry() {
         skipWebFetchPreflight: ($kit.skipWebFetchPreflight // $user.skipWebFetchPreflight),
         env: (($user.env // {}) + ($kit.env // {}))
       }
-  ' "$settings" > "$tmp"; then
+  ' "$settings" >"$tmp"; then
     _settings_write_atomic "$tmp" "$settings" 600
   else
     rm -f "$tmp"

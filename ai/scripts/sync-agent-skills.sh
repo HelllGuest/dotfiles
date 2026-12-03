@@ -25,7 +25,10 @@ OPENCODE="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
 GEMINI_SKILLS="${HOME}/.gemini/skills"
 AGY_SKILLS="${HOME}/.gemini/config/skills"
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 
 [[ -x "$AI_RULES_SRC/install.sh" ]] || die "missing $AI_RULES_SRC/install.sh (clone full dotfiles repo)"
@@ -116,7 +119,7 @@ if [[ -f "${AI_RULES_TARGET}/AGENTS.md" ]]; then
   ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.agents/AGENTS.md"
   ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.claude/AGENTS.md"
   if [[ ! -f "${HOME}/.claude/CLAUDE.md" ]]; then
-    printf '@AGENTS.md\n' > "${HOME}/.claude/CLAUDE.md"
+    printf '@AGENTS.md\n' >"${HOME}/.claude/CLAUDE.md"
   fi
   ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.gemini/AGENTS.md"
   ln -sfn "${AI_RULES_TARGET}/AGENTS.md" "${HOME}/.gemini/GEMINI.md"

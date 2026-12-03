@@ -5,40 +5,43 @@
 
 echo "--- AI tooling (optional) ---"
 for bin in claude agent cursor gemini agy opencode rtk headroom; do
-    if command -v "$bin" >/dev/null 2>&1; then
-        ver="$($bin --version 2>/dev/null | head -1 || true)"
-        echo "✓ $bin is installed${ver:+ ($ver)}"
-    else
-        echo "○ $bin not installed (optional)"
-    fi
+  if command -v "$bin" >/dev/null 2>&1; then
+    ver="$($bin --version 2>/dev/null | head -1 || true)"
+    echo "✓ $bin is installed${ver:+ ($ver)}"
+  else
+    echo "○ $bin not installed (optional)"
+  fi
 done
 if command -v headroom >/dev/null 2>&1; then
-    echo "  shell: hr-claude | hr-cursor | hr-opencode | hr-agy | hr-proxy"
-    # Optional: hr-* wrappers start their own proxy. A persistent one is either
-    # headroom's install preset (headroom-default) or the repo's hr-proxy unit.
-    _hr_unit=""
-    for _u in headroom-default.service hr-proxy.service; do
-        systemctl --user is-enabled --quiet "$_u" 2>/dev/null && { _hr_unit=$_u; break; }
-    done
-    if [[ -n $_hr_unit ]]; then
-        echo "✓ persistent Headroom proxy: $_hr_unit ($(systemctl --user is-active "$_hr_unit" 2>/dev/null))"
-    else
-        echo "○ no persistent Headroom proxy (optional; hr-* wrappers start one) — systemctl --user enable --now hr-proxy.service"
-    fi
-    unset _hr_unit _u
-    echo "  doctor: headroom doctor"
+  echo "  shell: hr-claude | hr-cursor | hr-opencode | hr-agy | hr-proxy"
+  # Optional: hr-* wrappers start their own proxy. A persistent one is either
+  # headroom's install preset (headroom-default) or the repo's hr-proxy unit.
+  _hr_unit=""
+  for _u in headroom-default.service hr-proxy.service; do
+    systemctl --user is-enabled --quiet "$_u" 2>/dev/null && {
+      _hr_unit=$_u
+      break
+    }
+  done
+  if [[ -n $_hr_unit ]]; then
+    echo "✓ persistent Headroom proxy: $_hr_unit ($(systemctl --user is-active "$_hr_unit" 2>/dev/null))"
+  else
+    echo "○ no persistent Headroom proxy (optional; hr-* wrappers start one) — systemctl --user enable --now hr-proxy.service"
+  fi
+  unset _hr_unit _u
+  echo "  doctor: headroom doctor"
 else
-    echo "  install/upgrade: bash ai/scripts/headroom-setup.sh"
+  echo "  install/upgrade: bash ai/scripts/headroom-setup.sh"
 fi
 
 AGENTS_SKILLS="${HOME}/.agents/skills"
 check_agent_skill() {
-    local name=$1 hint=$2
-    if [[ -f "${AGENTS_SKILLS}/${name}/SKILL.md" ]]; then
-        echo "✓ skill $name"
-    else
-        echo "○ skill $name missing (optional: $hint)"
-    fi
+  local name=$1 hint=$2
+  if [[ -f "${AGENTS_SKILLS}/${name}/SKILL.md" ]]; then
+    echo "✓ skill $name"
+  else
+    echo "○ skill $name missing (optional: $hint)"
+  fi
 }
 check_agent_skill caveman "bash ai/scripts/install-caveman.sh"
 check_agent_skill ponytail "bash ai/scripts/install-ponytail.sh"
@@ -69,32 +72,32 @@ check_agent_skill arch-linux-triage "bash ai/scripts/install-ecosystem-skills.sh
 check_agent_skill agent-browser "bash ai/scripts/install-ecosystem-skills.sh"
 
 check_skill_mirror() {
-    local label=$1 dir=$2
-    if [[ -f "${dir}/caveman/SKILL.md" ]]; then
-        echo "✓ ${label} (caveman)"
-    else
-        echo "○ ${label} missing (bash ai/scripts/sync-agent-skills.sh)"
-    fi
+  local label=$1 dir=$2
+  if [[ -f "${dir}/caveman/SKILL.md" ]]; then
+    echo "✓ ${label} (caveman)"
+  else
+    echo "○ ${label} missing (bash ai/scripts/sync-agent-skills.sh)"
+  fi
 }
-check_skill_mirror "Claude skills"      "${HOME}/.claude/skills"
-check_skill_mirror "Cursor skills"      "${HOME}/.cursor/skills"
-check_skill_mirror "OpenCode skills"    "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
-check_skill_mirror "Gemini CLI skills"  "${HOME}/.gemini/skills"
+check_skill_mirror "Claude skills" "${HOME}/.claude/skills"
+check_skill_mirror "Cursor skills" "${HOME}/.cursor/skills"
+check_skill_mirror "OpenCode skills" "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
+check_skill_mirror "Gemini CLI skills" "${HOME}/.gemini/skills"
 check_skill_mirror "Antigravity skills" "${HOME}/.gemini/config/skills"
 if command -v obscura >/dev/null 2>&1; then
-    echo "✓ obscura ($(obscura --version 2>/dev/null | head -1))"
+  echo "✓ obscura ($(obscura --version 2>/dev/null | head -1))"
 else
-    echo "○ obscura missing (bash ai/scripts/install-obscura.sh)"
+  echo "○ obscura missing (bash ai/scripts/install-obscura.sh)"
 fi
 if command -v foxcage >/dev/null 2>&1; then
-    echo "✓ foxcage ($(foxcage --version 2>/dev/null | head -1))"
+  echo "✓ foxcage ($(foxcage --version 2>/dev/null | head -1))"
 else
-    echo "○ foxcage missing (bash provision/scripts/install-foxcage.sh)"
+  echo "○ foxcage missing (bash provision/scripts/install-foxcage.sh)"
 fi
 opencode_json="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
 if [[ -f "$opencode_json" ]] && grep -q '"obscura"' "$opencode_json"; then
-    echo "✓ OpenCode MCP obscura"
+  echo "✓ OpenCode MCP obscura"
 else
-    echo "○ OpenCode MCP obscura missing (bash ai/scripts/install-obscura.sh)"
+  echo "○ OpenCode MCP obscura missing (bash ai/scripts/install-obscura.sh)"
 fi
 check_agent_skill obscura-host "bash ai/scripts/install-obscura.sh"

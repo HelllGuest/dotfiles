@@ -29,7 +29,10 @@ OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 PONYTAIL_TMPS=()
 trap '(( ${#PONYTAIL_TMPS[@]} )) && rm -rf -- "${PONYTAIL_TMPS[@]}"' EXIT
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
 
@@ -154,7 +157,7 @@ if command -v agy >/dev/null 2>&1 || [[ -d "${HOME}/.gemini/config" ]]; then
   _agy_stage="$(mktemp -d "${TMPDIR:-/tmp}/ponytail-agy.XXXXXX")"
   PONYTAIL_TMPS+=("$_agy_stage")
   mkdir -p "$_agy_stage/ponytail/rules" "$_agy_stage/ponytail/skills"
-  cat > "$_agy_stage/ponytail/plugin.json" <<'EOF'
+  cat >"$_agy_stage/ponytail/plugin.json" <<'EOF'
 {
   "name": "ponytail",
   "description": "Lazy senior dev mode for AI agents. The best code is the code you never wrote.",

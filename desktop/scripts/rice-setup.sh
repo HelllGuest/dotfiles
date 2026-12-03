@@ -8,14 +8,14 @@ cd "$REPO_ROOT"
 
 RICE_FAILED=0
 fail_rice() {
-    echo "✗ $1" >&2
-    RICE_FAILED=1
+  echo "✗ $1" >&2
+  RICE_FAILED=1
 }
 
 echo "→ Host packages for rice / notifications..."
 if ! sudo pacman -S --needed --noconfirm libnotify btop fastfetch htop starship \
   gnome-text-editor gnome-console kitty ghostty alacritty contour; then
-    fail_rice "pacman rice packages failed"
+  fail_rice "pacman rice packages failed"
 fi
 
 echo "→ Stow rice packages..."
@@ -57,7 +57,7 @@ if [[ -f $HOME/.shell-functions ]]; then
   fi
 fi
 
-if (( RICE_FAILED )); then
+if ((RICE_FAILED)); then
   echo "✗ rice finished with failures (re-run after fixing the ✗ lines above)" >&2
   exit 1
 fi

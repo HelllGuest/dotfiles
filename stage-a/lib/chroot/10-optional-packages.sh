@@ -67,7 +67,7 @@ fi
 if yn_on "${INSTALL_VM_GUEST:-N}"; then
   _vh="$(detect_vm_hypervisor)"
   case $_vh in
-    kvm|qemu)
+    kvm | qemu)
       say "installing QEMU/KVM guest agent"
       if pkg_try "qemu-guest-agent" qemu-guest-agent; then
         systemctl enable qemu-guest-agent.service
@@ -115,7 +115,7 @@ fi
 
 # thinkfan is AUR-only — leave a post-boot note instead of a failing pacman -S.
 if yn_on "${INSTALL_THINKFAN}"; then
-  cat > /root/t14s-thinkfan.txt <<'TF'
+  cat >/root/t14s-thinkfan.txt <<'TF'
 thinkfan is not in official Arch repos (AUR). After first boot with an AUR helper:
   yay -S thinkfan
   # then configure /etc/thinkfan.conf for your T14s and:
@@ -181,7 +181,7 @@ if yn_on "${INSTALL_YAY}"; then
       say "WARN: yay-bin HEAD ($_yay_got) != pinned $_yay_pin — refusing unverified AUR build (override YAY_BIN_COMMIT or install post-boot)"
     elif runuser -u "$USERNAME" -- git -C "$_yay_dir" checkout -q "$_yay_pin" \
       && runuser -u "$USERNAME" -- env HOME="/home/$USERNAME" \
-           bash -c 'cd "$1" && makepkg --noconfirm --nocheck' _ "$_yay_dir"; then
+        bash -c 'cd "$1" && makepkg --noconfirm --nocheck' _ "$_yay_dir"; then
       _yay_pkg=$(find "$_yay_dir" -maxdepth 1 -name 'yay-bin-[0-9]*.pkg.tar.*' ! -name '*.sig' | head -n1)
       if [[ -n $_yay_pkg ]] && pacman -U --noconfirm --needed "$_yay_pkg"; then
         say "yay installed ($(pacman -Q yay-bin 2>/dev/null || echo yay-bin))"

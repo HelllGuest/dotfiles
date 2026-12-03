@@ -30,7 +30,10 @@ GHIDRA_INSTALL_DIR="${GHIDRA_INSTALL_DIR:-/opt/ghidra}"
 HOPPER_LAUNCHER_PATH="${HOPPER_LAUNCHER_PATH:-/opt/hopper/bin/Hopper}"
 HEADROOM_BIN="${HOME}/.local/bin/headroom"
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
 
@@ -40,7 +43,7 @@ install_caveman_opencode() {
   # Installer refuses to replace hub symlinks; clear only known caveman skill names.
   local s target
   for s in caveman ultracave megacave caveman-commit caveman-review caveman-help \
-           caveman-stats caveman-compress cavecrew; do
+    caveman-stats caveman-compress cavecrew; do
     target="${OPENCODE_DIR}/skills/${s}"
     if [[ -L "$target" ]]; then
       rm -f "$target"

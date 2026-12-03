@@ -22,10 +22,16 @@ sed -i "s/^HOOKS=.*/${_HOOKS}/" /etc/mkinitcpio.conf
 unset -v _HOOKS
 if yn_on "${ENCRYPT_ROOT:-Y}"; then
   grep -Eq '^HOOKS=.*sd-encrypt' /etc/mkinitcpio.conf \
-    || { echo "ERROR: mkinitcpio HOOKS missing sd-encrypt after sed" >&2; exit 1; }
+    || {
+      echo "ERROR: mkinitcpio HOOKS missing sd-encrypt after sed" >&2
+      exit 1
+    }
 else
   grep -Eq '^HOOKS=.*filesystems' /etc/mkinitcpio.conf \
-    || { echo "ERROR: mkinitcpio HOOKS missing filesystems after sed" >&2; exit 1; }
+    || {
+      echo "ERROR: mkinitcpio HOOKS missing filesystems after sed" >&2
+      exit 1
+    }
 fi
 
 # kernel cmdline (shared by UKIs)
@@ -38,7 +44,10 @@ mkdir -p /etc/kernel
 if yn_on "${ENCRYPT_ROOT:-Y}"; then
   _cmdline="rd.luks.name=${LUKS_UUID}=cryptroot rd.luks.options=discard root=/dev/mapper/cryptroot"
 else
-  [[ -n ${ROOT_UUID:-} ]] || { echo "ERROR: ROOT_UUID empty for unencrypted root" >&2; exit 1; }
+  [[ -n ${ROOT_UUID:-} ]] || {
+    echo "ERROR: ROOT_UUID empty for unencrypted root" >&2
+    exit 1
+  }
   _cmdline="root=UUID=${ROOT_UUID}"
 fi
 if [[ ${ROOT_FS:-btrfs} == btrfs ]]; then
@@ -54,7 +63,7 @@ case ${HW_PROFILE:-t14s} in
     ;;
   *)
     case $(detect_cpu_vendor) in
-      amd)   _cmdline+=" amd_iommu=on amd_pstate=active" ;;
+      amd) _cmdline+=" amd_iommu=on amd_pstate=active" ;;
       intel) _cmdline+=" intel_iommu=on" ;;
     esac
     if [[ " $(detect_gpu_vendors) " == *" nvidia "* ]]; then
@@ -68,7 +77,7 @@ fi
 if yn_on "${VM_SERIAL_CONSOLE:-N}"; then
   _cmdline+=" console=tty0 console=ttyS0,115200n8"
 fi
-printf '%s\n' "$_cmdline" > /etc/kernel/cmdline
+printf '%s\n' "$_cmdline" >/etc/kernel/cmdline
 unset -v _cmdline
 
 # Canonical hardware policy (CHARGE_START / CHARGE_END) + monorepo system/ source.
@@ -76,7 +85,7 @@ unset -v _cmdline
 CHARGE_START="${CHARGE_START:-70}"
 CHARGE_END="${CHARGE_END:-80}"
 if ! [[ $CHARGE_START =~ ^[0-9]+$ && $CHARGE_END =~ ^[0-9]+$ ]] \
-  || (( CHARGE_START < 0 || CHARGE_START > 99 || CHARGE_END < 1 || CHARGE_END > 100 || CHARGE_START >= CHARGE_END )); then
+  || ((CHARGE_START < 0 || CHARGE_START > 99 || CHARGE_END < 1 || CHARGE_END > 100 || CHARGE_START >= CHARGE_END)); then
   echo "ERROR: invalid CHARGE_START/CHARGE_END (${CHARGE_START}/${CHARGE_END}; need 0 <= START < END <= 100)" >&2
   exit 1
 fi
@@ -131,7 +140,7 @@ fi
 # Charge window, touchpad s2idle wakeup disable, lid policy — skipped on VM / SKIP_THINKPAD_HW.
 mkdir -p /etc/tmpfiles.d /usr/local/lib/thinkpad /etc/udev/rules.d /etc/systemd/logind.conf.d
 if ! yn_on "${SKIP_THINKPAD_HW}"; then
-_sys_install templates/thinkpad-charge-thresholds.conf /etc/tmpfiles.d/thinkpad-charge-thresholds.conf 0644 <<'EOF'
+  _sys_install templates/thinkpad-charge-thresholds.conf /etc/tmpfiles.d/thinkpad-charge-thresholds.conf 0644 <<'EOF'
 # ThinkPad charge thresholds 70–80 (PPD host; no TLP).
 # Canonical BAT0 template for bare-metal installer scripts/arch-install-t14s.sh
 # (generic arch-install.sh does not seed charge). Live hosts: prefer
@@ -142,12 +151,12 @@ _sys_install templates/thinkpad-charge-thresholds.conf /etc/tmpfiles.d/thinkpad-
 w /sys/class/power_supply/BAT0/charge_control_start_threshold - - - - 70
 w /sys/class/power_supply/BAT0/charge_control_end_threshold - - - - 80
 EOF
-if [[ $CHARGE_START != 70 || $CHARGE_END != 80 ]]; then
-  sed -i -e "s/charge_control_start_threshold - - - - 70/charge_control_start_threshold - - - - ${CHARGE_START}/" \
-         -e "s/charge_control_end_threshold - - - - 80/charge_control_end_threshold - - - - ${CHARGE_END}/" \
-    /etc/tmpfiles.d/thinkpad-charge-thresholds.conf
-fi
-_sys_install etc/udev/rules.d/61-thinkpad-charge-limit.rules /etc/udev/rules.d/61-thinkpad-charge-limit.rules 0644 <<'EOF'
+  if [[ $CHARGE_START != 70 || $CHARGE_END != 80 ]]; then
+    sed -i -e "s/charge_control_start_threshold - - - - 70/charge_control_start_threshold - - - - ${CHARGE_START}/" \
+      -e "s/charge_control_end_threshold - - - - 80/charge_control_end_threshold - - - - ${CHARGE_END}/" \
+      /etc/tmpfiles.d/thinkpad-charge-thresholds.conf
+  fi
+  _sys_install etc/udev/rules.d/61-thinkpad-charge-limit.rules /etc/udev/rules.d/61-thinkpad-charge-limit.rules 0644 <<'EOF'
 # UPower 1.90+ / GNOME Preserve Battery Health:
 # 60-upower-battery.rules only imports CHARGE_LIMIT from hwdb if
 # charge_control_start_threshold already exists when BAT0 is added (races
@@ -155,24 +164,24 @@ _sys_install etc/udev/rules.d/61-thinkpad-charge-limit.rules /etc/udev/rules.d/6
 # on BAT* so upowerd writes 70–80 instead of clobbering start_threshold to 0.
 ACTION!="remove", SUBSYSTEM=="power_supply", KERNEL=="BAT*", ENV{CHARGE_LIMIT}="70,80"
 EOF
-if [[ $CHARGE_START != 70 || $CHARGE_END != 80 ]]; then
-  sed -i "s/ENV{CHARGE_LIMIT}=\"70,80\"/ENV{CHARGE_LIMIT}=\"${CHARGE_START},${CHARGE_END}\"/" \
-    /etc/udev/rules.d/61-thinkpad-charge-limit.rules
-fi
-_sys_install etc/udev/rules.d/71-thinkpad-t14s-touchpad-wakeup.rules /etc/udev/rules.d/71-thinkpad-t14s-touchpad-wakeup.rules 0644 <<'EOF'
+  if [[ $CHARGE_START != 70 || $CHARGE_END != 80 ]]; then
+    sed -i "s/ENV{CHARGE_LIMIT}=\"70,80\"/ENV{CHARGE_LIMIT}=\"${CHARGE_START},${CHARGE_END}\"/" \
+      /etc/udev/rules.d/61-thinkpad-charge-limit.rules
+  fi
+  _sys_install etc/udev/rules.d/71-thinkpad-t14s-touchpad-wakeup.rules /etc/udev/rules.d/71-thinkpad-t14s-touchpad-wakeup.rules 0644 <<'EOF'
 # ThinkPad T14s Gen 3 AMD (21CQ/21CR): disable I2C touchpad wakeup from s2idle.
 # Prevents spurious wakeups when the lid flexes in transit (ArchWiki T14s Gen 3 AMD).
 # Matches both Elan (i2c-ELAN0678:00) and Synaptics (i2c-SYNA8018:00) SKUs.
 ACTION=="add|bind|change", SUBSYSTEM=="i2c", KERNEL=="i2c-ELAN0678:*|i2c-SYNA8018:*", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"
 EOF
-_sys_install etc/systemd/logind.conf.d/thinkpad-lid.conf /etc/systemd/logind.conf.d/thinkpad-lid.conf 0644 <<'EOF'
+  _sys_install etc/systemd/logind.conf.d/thinkpad-lid.conf /etc/systemd/logind.conf.d/thinkpad-lid.conf 0644 <<'EOF'
 [Login]
 # Battery / unknown: suspend on lid. On charger: stay awake (GNOME mirrors this).
 HandleLidSwitch=suspend
 HandleLidSwitchExternalPower=ignore
 HandleLidSwitchDocked=ignore
 EOF
-_sys_render_tmpl templates/apply-charge-thresholds.sh.tmpl /usr/local/lib/thinkpad/apply-charge-thresholds.sh 0755 <<'EOF'
+  _sys_render_tmpl templates/apply-charge-thresholds.sh.tmpl /usr/local/lib/thinkpad/apply-charge-thresholds.sh 0755 <<'EOF'
 #!/usr/bin/env bash
 # Wait for thinkpad_acpi BAT* charge_control_*, then apply @@START@@-@@END@@.
 # Exit 0 if absent (VM / no battery sysfs).
@@ -201,7 +210,7 @@ done
 shopt -u nullglob
 exit 0
 EOF
-_sys_render_tmpl templates/thinkpad-charge-thresholds.service.tmpl /etc/systemd/system/thinkpad-charge-thresholds.service 0644 <<'EOF'
+  _sys_render_tmpl templates/thinkpad-charge-thresholds.service.tmpl /etc/systemd/system/thinkpad-charge-thresholds.service 0644 <<'EOF'
 [Unit]
 Description=ThinkPad battery charge thresholds (@@START@@-@@END@@)
 Documentation=file://@@APPLY@@
@@ -216,7 +225,7 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl enable thinkpad-charge-thresholds.service
+  systemctl enable thinkpad-charge-thresholds.service
 else
   say "SKIP_THINKPAD_HW — charge thresholds not installed"
 fi

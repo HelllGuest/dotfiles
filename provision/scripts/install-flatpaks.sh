@@ -7,19 +7,19 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIST="$REPO_ROOT/packages/flatpak.txt"
 
 if [[ ! -f "$LIST" ]]; then
-    exit 0
+  exit 0
 fi
 
 if ! command -v flatpak >/dev/null 2>&1; then
-    echo "✗ flatpak not installed: apps in packages/flatpak.txt not installed (sudo pacman -S flatpak)" >&2
-    exit 1
+  echo "✗ flatpak not installed: apps in packages/flatpak.txt not installed (sudo pacman -S flatpak)" >&2
+  exit 1
 fi
 
 # shellcheck source=../lib/pkg-lists.sh
 source "$REPO_ROOT/provision/lib/pkg-lists.sh"
 mapfile -t refs < <(flatpak_targets)
 if [[ ${#refs[@]} -eq 0 ]]; then
-    exit 0
+  exit 0
 fi
 
 sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
@@ -30,23 +30,23 @@ sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub
 user_apps="$(flatpak list --user --app --columns=application 2>/dev/null || true)"
 sys_refs=()
 for ref in "${refs[@]}"; do
-    grep -qx "$ref" <<<"$user_apps" || sys_refs+=("$ref")
+  grep -qx "$ref" <<<"$user_apps" || sys_refs+=("$ref")
 done
 if [[ ${#sys_refs[@]} -gt 0 ]] && ! sudo flatpak install --system --or-update -y flathub "${sys_refs[@]}"; then
-    echo "Batch failed — retrying one app at a time..."
-    for ref in "${sys_refs[@]}"; do
-        sudo flatpak install --system --or-update -y flathub "$ref" \
-            || echo "✗ flatpak install failed: $ref" >&2
-    done
+  echo "Batch failed — retrying one app at a time..."
+  for ref in "${sys_refs[@]}"; do
+    sudo flatpak install --system --or-update -y flathub "$ref" \
+      || echo "✗ flatpak install failed: $ref" >&2
+  done
 fi
 
 installed="$(flatpak list --app --columns=application)"
 missing=()
 for ref in "${refs[@]}"; do
-    grep -qx "$ref" <<<"$installed" || missing+=("$ref")
+  grep -qx "$ref" <<<"$installed" || missing+=("$ref")
 done
 if [[ ${#missing[@]} -gt 0 ]]; then
-    echo "✗ flatpaks not installed: ${missing[*]}" >&2
-    exit 1
+  echo "✗ flatpaks not installed: ${missing[*]}" >&2
+  exit 1
 fi
 echo "✓ all ${#refs[@]} flatpaks installed"

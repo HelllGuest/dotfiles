@@ -17,7 +17,10 @@ DAEMON_CONF="${USBGUARD_CONF:-/etc/usbguard/usbguard-daemon.conf}"
 
 say() { printf '→ %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 
 # Idempotently grant group wheel IPC access in usbguard-daemon.conf so wheel
 # users can inspect/allow devices and GNOME's USB protection bridge works smoothly.
