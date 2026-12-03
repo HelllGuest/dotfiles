@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 # theme-packs.test.sh — offline unit tests for desktop/scripts/theme-packs.sh (CLI + zenity GUI).
 set -euo pipefail
+# Scripts resolve XDG_*_HOME before $HOME: drop the session's values so a
+# fake HOME is honored (otherwise they write into the real ~/.config).
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT="$ROOT/desktop/scripts/theme-packs.sh"
 DESK="$ROOT/stow/applications/.local/share/applications/dotfiles-themes.desktop"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
 
 [[ -x "$SCRIPT" ]] || fail "theme-packs.sh must be executable"
 bash -n "$SCRIPT" || fail "bash -n theme-packs.sh"
 [[ -f "$DESK" ]] || fail "missing dotfiles-themes.desktop"
 grep -q 'desktop/scripts/theme-packs.sh --gui' "$DESK" \
-    || fail "dotfiles-themes.desktop must launch theme-packs.sh --gui"
+  || fail "dotfiles-themes.desktop must launch theme-packs.sh --gui"
 if command -v desktop-file-validate >/dev/null 2>&1; then
-    desktop-file-validate "$DESK" 2>&1 | grep -v ' hint: ' | grep -q . \
-        && fail "desktop-file-validate dotfiles-themes.desktop failed"
+  desktop-file-validate "$DESK" 2>&1 | grep -v ' hint: ' | grep -q . \
+    && fail "desktop-file-validate dotfiles-themes.desktop failed"
 fi
 
 # CLI help, list, and invalid args
@@ -22,14 +28,17 @@ help_out="$("$SCRIPT" --help)"
 grep -q -- '--install PACK' <<<"$help_out" || fail "--help must document --install"
 list_out="$("$SCRIPT" --list)"
 for _p in mactahoe kayozxo-tahoe whitesur colloid graphite fluent flat-remix material-gnome modular-adwaita modular-gruvbox gse-gdm gdm-settings; do
-    grep -q "^${_p} " <<<"$list_out" || fail "--list missing pack: $_p"
+  grep -q "^${_p} " <<<"$list_out" || fail "--list missing pack: $_p"
 done
 unset _p help_out list_out
-rc=0; "$SCRIPT" --bogus >/dev/null 2>&1 || rc=$?
+rc=0
+"$SCRIPT" --bogus >/dev/null 2>&1 || rc=$?
 [[ $rc -eq 2 ]] || fail "unknown flag must exit 2 (got $rc)"
-rc=0; "$SCRIPT" --install nonexistent >/dev/null 2>&1 || rc=$?
+rc=0
+"$SCRIPT" --install nonexistent >/dev/null 2>&1 || rc=$?
 [[ $rc -eq 2 ]] || fail "unknown pack must exit 2 (got $rc)"
-rc=0; "$SCRIPT" --color neon >/dev/null 2>&1 || rc=$?
+rc=0
+"$SCRIPT" --color neon >/dev/null 2>&1 || rc=$?
 [[ $rc -eq 2 ]] || fail "invalid color must exit 2 (got $rc)"
 
 # Isolated fake environment + stubbed external tools
@@ -44,7 +53,7 @@ mkdir -p "$H/.local/share/icons" "$H/.local/share/themes" "$H/.config/gtk-4.0" "
 
 # Stub build-tool deps (sassc, sass, glib-compile-resources, convert, dconf, gnome-shell)
 for _dep in sassc sass glib-compile-resources convert dconf gnome-shell; do
-    printf '#!/bin/sh\nexit 0\n' >"$B/$_dep"
+  printf '#!/bin/sh\nexit 0\n' >"$B/$_dep"
 done
 printf '#!/bin/sh\necho "make \$*" >>"%s"\nexit 0\n' "$LOG" >"$B/make"
 # Stub curl to build a real minimal Bibata-Material tar.gz when fetching release archives
@@ -294,42 +303,46 @@ printf '#!/bin/sh\necho "theme-setup-adwaita" >>"%s"\n' "$LOG" >"$FAKE_REPO/desk
 chmod +x "$FAKE_REPO/desktop/scripts/theme-setup.sh"
 
 run_tp() {
-    HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config" \
-        THEME_PACKS_DIR="$CACHE" DBUS_SESSION_BUS_ADDRESS="unix:path=/fake" \
-        PATH="$B:$PATH" bash "$FAKE_REPO/desktop/scripts/theme-packs.sh" "$@"
+  HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config" \
+    THEME_PACKS_DIR="$CACHE" DBUS_SESSION_BUS_ADDRESS="unix:path=/fake" \
+    PATH="$B:$PATH" bash "$FAKE_REPO/desktop/scripts/theme-packs.sh" "$@"
 }
 
 # 0) Missing sassc fails fast BEFORE cloning
 NO_SASSC="$T/no-sassc"
 mkdir -p "$NO_SASSC"
 for _cmd in bash env mkdir rm mktemp dirname basename cat grep sed printf date tr git; do
-    _p="$(command -v "$_cmd" 2>/dev/null || true)"
-    [[ -n $_p ]] && ln -sf "$_p" "$NO_SASSC/$_cmd"
+  _p="$(command -v "$_cmd" 2>/dev/null || true)"
+  [[ -n $_p ]] && ln -sf "$_p" "$NO_SASSC/$_cmd"
 done
 rc=0
 err_out="$(HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config" \
-    THEME_PACKS_DIR="$CACHE" PATH="$NO_SASSC" \
-    bash "$FAKE_REPO/desktop/scripts/theme-packs.sh" --install mactahoe 2>&1)" || rc=$?
+  THEME_PACKS_DIR="$CACHE" PATH="$NO_SASSC" \
+  bash "$FAKE_REPO/desktop/scripts/theme-packs.sh" --install mactahoe 2>&1)" || rc=$?
 [[ $rc -ne 0 && $err_out == *"missing required command 'sassc'"* && ! -d "$CACHE" ]] \
-    || fail "missing sassc must fail before cloning (rc=$rc out=$err_out)"
+  || fail "missing sassc must fail before cloning (rc=$rc out=$err_out)"
 unset _cmd _p err_out
 
 # 1) --dry-run mutates nothing and logs no real commands
 dry_out="$(run_tp --dry-run --install mactahoe --gdm --firefox --flatpak)"
 grep -qE '^\[dry-run\] git fetch --depth=1 https://github\.com/vinceliuice/MacTahoe-gtk-theme\.git [0-9a-f]{40} ' <<<"$dry_out" \
-    || fail "--dry-run must preview pinned MacTahoe fetch"
+  || fail "--dry-run must preview pinned MacTahoe fetch"
 grep -q 'GDM note (GNOME 51)' <<<"$dry_out" \
-    || fail "--gdm must print GNOME 51 gresource warning"
+  || fail "--gdm must print GNOME 51 gresource warning"
 [[ ! -s "$LOG" && ! -d "$CACHE" ]] || fail "--dry-run must not run commands or create cache"
 
 # 1b) Non-TTY privileged GDM / gse-gdm / modular pacman / --uninstall all must fail closed without -y or -n
-rc=0; run_tp --install mactahoe --gdm </dev/null >/dev/null 2>&1 || rc=$?
+rc=0
+run_tp --install mactahoe --gdm </dev/null >/dev/null 2>&1 || rc=$?
 [[ $rc -ne 0 ]] || fail "non-TTY --install --gdm without -y must fail closed"
-rc=0; run_tp --install gse-gdm </dev/null >/dev/null 2>&1 || rc=$?
+rc=0
+run_tp --install gse-gdm </dev/null >/dev/null 2>&1 || rc=$?
 [[ $rc -ne 0 ]] || fail "non-TTY --install gse-gdm without -y must fail closed"
-rc=0; run_tp --install modular-adwaita </dev/null >/dev/null 2>&1 || rc=$?
+rc=0
+run_tp --install modular-adwaita </dev/null >/dev/null 2>&1 || rc=$?
 [[ $rc -ne 0 ]] || fail "non-TTY --install modular-adwaita (needs pacman) without -y must fail closed"
-rc=0; run_tp --uninstall all </dev/null >/dev/null 2>&1 || rc=$?
+rc=0
+run_tp --uninstall all </dev/null >/dev/null 2>&1 || rc=$?
 [[ $rc -ne 0 ]] || fail "non-TTY --uninstall all without -y must fail closed"
 ! grep -q 'sudo\|git fetch\|git clone' "$LOG" || fail "failed confirmation gates must not fetch or run sudo"
 
@@ -357,7 +370,7 @@ grep -q 'Installed packs:  mactahoe' <<<"$status_out" || fail "--status must rep
 # Re-installing without --gdm/--firefox/--flatpak must preserve previously recorded 1 flags
 run_tp --install mactahoe --color light >/dev/null
 grep -qx 'gdm=1' "$CACHE/.installed/mactahoe" && grep -qx 'firefox=1' "$CACHE/.installed/mactahoe" && grep -qx 'flatpak=1' "$CACHE/.installed/mactahoe" \
-    || fail "re-install without --gdm/--firefox/--flatpak must preserve recorded 1 flags"
+  || fail "re-install without --gdm/--firefox/--flatpak must preserve recorded 1 flags"
 
 : >"$LOG"
 run_tp --uninstall mactahoe -y >/dev/null
@@ -368,11 +381,11 @@ grep -q 'gtk-tweaks MacTahoe-gtk-theme -f -r' "$LOG" || fail "mactahoe uninstall
 grep -q 'gtk-tweaks MacTahoe-gtk-theme -F -r' "$LOG" || fail "mactahoe uninstall must revert recorded Flatpak"
 grep -q 'theme-setup-adwaita' "$LOG" || fail "uninstalling last pack must restore stock Adwaita"
 [[ -f "$H/.config/gtk-4.0/gtk.css" && $(cat "$H/.config/gtk-4.0/gtk.css") == '/* user custom */' ]] \
-    || fail "uninstall must preserve real user gtk-4.0/gtk.css"
+  || fail "uninstall must preserve real user gtk-4.0/gtk.css"
 [[ ! -L "$H/.config/gtk-4.0/gtk-dark.css" ]] \
-    || fail "uninstall must remove MacTahoe gtk-4.0 symlink"
+  || fail "uninstall must remove MacTahoe gtk-4.0 symlink"
 [[ -L "$H/.config/gtk-4.0/assets" ]] \
-    || fail "uninstall must preserve other theme gtk-4.0 symlink"
+  || fail "uninstall must preserve other theme gtk-4.0 symlink"
 rm -f "$H/.config/gtk-4.0/gtk.css" "$H/.config/gtk-4.0/assets"
 
 # 3) Fluent has no GDM (-g rejected by stub), cleans .Fluent-dark-base; Colloid sets capitalized Colloid-Dark icons
@@ -388,7 +401,7 @@ grep -q 'gtk-install Fluent-gtk-theme -u' "$LOG" || fail "fluent uninstall must 
 run_tp --install colloid --gdm >/dev/null
 grep -qx 'gdm=0' "$CACHE/.installed/colloid" || fail "colloid state must record gdm=0 when GDM unsupported"
 grep -q 'gsettings set org.gnome.desktop.interface icon-theme Colloid-Dark' "$LOG" \
-    || fail "colloid must set capitalized Colloid-Dark icon theme"
+  || fail "colloid must set capitalized Colloid-Dark icon theme"
 
 # 4) Shared-asset preservation: colloid + graphite share Colloid-icon-theme
 run_tp --install graphite >/dev/null
@@ -406,45 +419,46 @@ ln -sfn "$H/.local/share/themes/MacTahoe-Dark/gtk-4.0/gtk.css" "$H/.config/gtk-4
 run_tp --install mactahoe >/dev/null
 run_tp --install kayozxo-tahoe >/dev/null
 grep -q 'gsettings set org.gnome.desktop.interface gtk-theme Tahoe-Dark' "$LOG" \
-    || fail "kayozxo-tahoe must not collide with MacTahoe-Dark when detecting theme dir"
+  || fail "kayozxo-tahoe must not collide with MacTahoe-Dark when detecting theme dir"
 run_tp --uninstall kayozxo-tahoe >/dev/null
 [[ -d "$H/.local/share/icons/MacTahoe-dark" ]] \
-    || fail "uninstalling kayozxo-tahoe while mactahoe installed must keep MacTahoe icons"
+  || fail "uninstalling kayozxo-tahoe while mactahoe installed must keep MacTahoe icons"
 [[ -L "$H/.config/gtk-4.0/gtk.css" ]] \
-    || fail "uninstalling kayozxo-tahoe must keep MacTahoe gtk-4.0 symlink"
+  || fail "uninstalling kayozxo-tahoe must keep MacTahoe gtk-4.0 symlink"
 run_tp --uninstall mactahoe >/dev/null
 [[ ! -d "$H/.local/share/icons/MacTahoe-dark" && ! -L "$H/.config/gtk-4.0/gtk.css" ]] \
-    || fail "uninstalling last MacTahoe user must clean icons and gtk-4.0 symlink"
+  || fail "uninstalling last MacTahoe user must clean icons and gtk-4.0 symlink"
 
 # 4c) flat-remix without --gdm must NOT invoke make/sudo; light variant uses Flat-Remix-GTK-Blue-Light + color-scheme default
 : >"$LOG"
 run_tp --install flat-remix --color light >/dev/null
 ! grep -q '^make\|sudo make' "$LOG" || fail "flat-remix without --gdm must not invoke make or sudo make"
 grep -q 'gsettings set org.gnome.desktop.interface gtk-theme Flat-Remix-GTK-Blue-Light' "$LOG" \
-    || fail "flat-remix --color light must set Flat-Remix-GTK-Blue-Light"
+  || fail "flat-remix --color light must set Flat-Remix-GTK-Blue-Light"
 grep -q 'gsettings set org.gnome.desktop.interface color-scheme default' "$LOG" \
-    || fail "--color light must set color-scheme default"
+  || fail "--color light must set color-scheme default"
 [[ -d "$H/.local/share/themes/Flat-Remix-Dark" && -d "$H/.local/share/themes/Flat-Remix-GTK-Blue-Dark" ]] \
-    || fail "flat-remix user install must copy shell and root-level GTK themes"
+  || fail "flat-remix user install must copy shell and root-level GTK themes"
 run_tp --uninstall flat-remix >/dev/null
 ! grep -q 'sudo make uninstall' "$LOG" || fail "flat-remix uninstall without GDM must not invoke sudo make uninstall"
 grep -q 'gsettings set org.gnome.desktop.interface color-scheme prefer-dark' "$LOG" \
-    || fail "uninstalling last light pack must restore color-scheme prefer-dark"
+  || fail "uninstalling last light pack must restore color-scheme prefer-dark"
 
 # 4d) material-gnome extracts Bibata-Material cursor, cleans colors.css symlink, and rejects bad SHA-256
 mkdir -p "$H/.themes/Material-Gnome/gtk-4.0"
 : >"$H/.themes/Material-Gnome/gtk-4.0/colors.css"
 ln -sfn "$H/.themes/Material-Gnome/gtk-4.0/colors.css" "$H/.config/gtk-4.0/colors.css"
-rc=0; FAKE_BIBATA_BAD_SHA=1 run_tp --install material-gnome >/dev/null 2>&1 || rc=$?
+rc=0
+FAKE_BIBATA_BAD_SHA=1 run_tp --install material-gnome >/dev/null 2>&1 || rc=$?
 [[ $rc -ne 0 ]] || fail "material-gnome must fail closed on Bibata SHA-256 mismatch"
 : >"$LOG"
 run_tp --install material-gnome >/dev/null
 [[ -d "$H/.local/share/icons/Bibata-Material-Grey" ]] || fail "material-gnome must extract Bibata-Material-Grey cursor"
 grep -q 'gsettings set org.gnome.desktop.interface cursor-theme Bibata-Material-Grey' "$LOG" \
-    || fail "material-gnome must set cursor-theme Bibata-Material-Grey"
+  || fail "material-gnome must set cursor-theme Bibata-Material-Grey"
 run_tp --uninstall material-gnome >/dev/null
 [[ ! -d "$H/.local/share/icons/Bibata-Material-Grey" && ! -L "$H/.config/gtk-4.0/colors.css" ]] \
-    || fail "material-gnome uninstall must remove Bibata-Material-* and gtk-4.0/colors.css symlink"
+  || fail "material-gnome uninstall must remove Bibata-Material-* and gtk-4.0/colors.css symlink"
 
 : >"$LOG"
 run_tp --install flat-remix --gdm -y >/dev/null
@@ -456,24 +470,24 @@ grep -q 'sudo make uninstall' "$LOG" || fail "flat-remix --gdm uninstall must ru
 : >"$LOG"
 run_tp --install modular-adwaita --gdm -y >/dev/null
 grep -q 'sudo python3 install.py --blue --filled --mode dark --gdm' "$LOG" \
-    || fail "modular-adwaita --gdm must pass --blue --filled --mode dark --gdm"
+  || fail "modular-adwaita --gdm must pass --blue --filled --mode dark --gdm"
 _mg_out="$(run_tp --install modular-gruvbox --gdm -y 2>&1)" || fail "modular-gruvbox --gdm install failed"
 grep -q 'sudo python3 install.py --yellow --filled --mode dark --gdm' "$LOG" \
-    || fail "modular-gruvbox --gdm must pass --yellow --filled --mode dark --gdm"
+  || fail "modular-gruvbox --gdm must pass --yellow --filled --mode dark --gdm"
 grep -q 'hint: match CLI rice with: rice-theme gruvbox' <<<"$_mg_out" \
-    || fail "modular-gruvbox install must hint rice-theme gruvbox"
+  || fail "modular-gruvbox install must hint rice-theme gruvbox"
 unset -v _mg_out
 run_tp --uninstall modular-adwaita -y >/dev/null
 run_tp --uninstall modular-gruvbox -y >/dev/null
 
 # 5) Install + uninstall remaining packs (incl. kayozxo-tahoe + flat-remix)
 for _p in kayozxo-tahoe flat-remix whitesur material-gnome modular-adwaita modular-gruvbox gse-gdm gdm-settings; do
-    : >"$LOG"
-    run_tp --install "$_p" -y >/dev/null || fail "install failed for $_p"
-    [[ -f "$CACHE/.installed/$_p" ]] || fail "state missing after install $_p"
+  : >"$LOG"
+  run_tp --install "$_p" -y >/dev/null || fail "install failed for $_p"
+  [[ -f "$CACHE/.installed/$_p" ]] || fail "state missing after install $_p"
 done
 [[ -d "$H/.local/share/themes/Flat-Remix-GTK-Blue-Dark" && -d "$H/.local/share/icons/Flat-Remix-Blue-Dark" ]] \
-    || fail "flat-remix must install GTK and icon dirs"
+  || fail "flat-remix must install GTK and icon dirs"
 [[ -d "$H/.local/share/icons/MacTahoe-dark" ]] || fail "kayozxo-tahoe must install MacTahoe icons"
 [[ -d "$H/.local/share/icons/Gruvbox-Plus-Dark" ]] || fail "modular-gruvbox must install Gruvbox-Plus-Dark icons"
 [[ -d "$H/.local/share/icons/WhiteSur-cursors" ]] || fail "WhiteSur-cursors must be installed"
@@ -482,10 +496,10 @@ grep -q 'flatpak install -y flathub io.github.realmazharhussain.GdmSettings' "$L
 : >"$LOG"
 run_tp --uninstall all -y >/dev/null
 for _p in kayozxo-tahoe flat-remix whitesur material-gnome modular-adwaita modular-gruvbox gse-gdm gdm-settings; do
-    [[ ! -e "$CACHE/.installed/$_p" ]] || fail "--uninstall all left state for $_p"
+  [[ ! -e "$CACHE/.installed/$_p" ]] || fail "--uninstall all left state for $_p"
 done
 [[ ! -d "$H/.local/share/themes/Flat-Remix-GTK-Blue-Dark" && ! -d "$H/.local/share/icons/Flat-Remix-Blue-Dark" ]] \
-    || fail "--uninstall all must remove Flat-Remix GTK and icons"
+  || fail "--uninstall all must remove Flat-Remix GTK and icons"
 grep -q 'kayozxo-tahoe -u' "$LOG" || fail "kayozxo-tahoe uninstall must pass -u"
 [[ ! -d "$H/.local/share/icons/Gruvbox-Plus-Dark" ]] || fail "--uninstall all must remove Gruvbox-Plus-Dark"
 [[ ! -d "$H/.local/share/icons/WhiteSur-cursors" ]] || fail "--uninstall all must remove WhiteSur-cursors"
@@ -506,13 +520,13 @@ printf 'NONE\nGDM\n' >"$T/zextras"
 WAYLAND_DISPLAY=wayland-0 ZN_QUEUE="$T/zqueue" ZN_EXTRAS_FILE="$T/zextras" run_tp --gui </dev/null >/dev/null
 [[ ! -s "$T/zqueue" ]] || fail "GUI menu did not consume all queued actions"
 [[ ! -e "$CACHE/.installed/whitesur" && ! -e "$CACHE/.installed/mactahoe" && ! -e "$CACHE/.installed/gse-gdm" ]] \
-    || fail "GUI uninstalls must remove state files"
+  || fail "GUI uninstalls must remove state files"
 ! grep -q 'gtk-tweaks WhiteSur-gtk-theme -g -r' "$LOG" \
-    || fail "GUI OPT_GDM bleed: whitesur had gdm=0 and must NOT revert GDM"
+  || fail "GUI OPT_GDM bleed: whitesur had gdm=0 and must NOT revert GDM"
 grep -q 'gtk-tweaks MacTahoe-gtk-theme -g -r' "$LOG" \
-    || fail "mactahoe had gdm=1 and must revert GDM"
+  || fail "mactahoe had gdm=1 and must revert GDM"
 grep -q 'gse-install' "$LOG" && grep -q 'gse-uninstall' "$LOG" \
-    || fail "GUI gdm submenu must install and uninstall gse-gdm"
+  || fail "GUI gdm submenu must install and uninstall gse-gdm"
 grep -q 'theme-setup-adwaita' "$LOG" || fail "GUI adwaita action must run theme-setup.sh"
 
 # 10) Every upstream GitHub repo URL in theme-packs.sh must be 40-hex commit-pinned,
@@ -536,17 +550,17 @@ FAKE_GIT_BAD_HEAD=1 run_tp --install fluent -y >/dev/null 2>&1 || rc=$?
 
 # 11) Real git (not stubbed) exercises clone_or_update against a local file:// repo
 if command -v git >/dev/null 2>&1; then
-    _rsrc="$T/real-git-src"
-    _rdst="$T/real-git-dst"
-    git init -q "$_rsrc"
-    git -C "$_rsrc" config user.email "test@example.com"
-    git -C "$_rsrc" config user.name "Test"
-    printf 'ok\n' >"$_rsrc/marker"
-    git -C "$_rsrc" add marker
-    git -C "$_rsrc" -c core.hooksPath=/dev/null -c commit.gpgsign=false commit -q -m "init"
-    _pin="$(git -C "$_rsrc" rev-parse HEAD)"
-    _clone_fn="$(awk '/^clone_or_update\(\)/{f=1} f{print} f&&/^}$/{exit}' "$SCRIPT")"
-    bash -euo pipefail -c "
+  _rsrc="$T/real-git-src"
+  _rdst="$T/real-git-dst"
+  git init -q "$_rsrc"
+  git -C "$_rsrc" config user.email "test@example.com"
+  git -C "$_rsrc" config user.name "Test"
+  printf 'ok\n' >"$_rsrc/marker"
+  git -C "$_rsrc" add marker
+  git -C "$_rsrc" -c core.hooksPath=/dev/null -c commit.gpgsign=false commit -q -m "init"
+  _pin="$(git -C "$_rsrc" rev-parse HEAD)"
+  _clone_fn="$(awk '/^clone_or_update\(\)/{f=1} f{print} f&&/^}$/{exit}' "$SCRIPT")"
+  bash -euo pipefail -c "
       DRY_RUN=0
       need_cmd() { command -v \"\$1\" >/dev/null 2>&1; }
       declare -A REPO_PINS=([\"file://$_rsrc\"]=\"$_pin\")
@@ -554,7 +568,7 @@ if command -v git >/dev/null 2>&1; then
       clone_or_update \"file://$_rsrc\" \"$_rdst\"
       [[ \$(git -C \"$_rdst\" rev-parse HEAD) == \"$_pin\" && -f \"$_rdst/marker\" ]]
     " || fail "clone_or_update failed with real git against file:// repo"
-    unset -v _rsrc _rdst _pin _clone_fn
+  unset -v _rsrc _rdst _pin _clone_fn
 fi
 
 echo "PASS: theme-packs.test.sh"

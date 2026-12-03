@@ -3,7 +3,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"
@@ -37,14 +40,14 @@ out=$(hc sysctl_check "$T/missing.conf")
 printf '%s\n' 'CFLAGS="-march=x86-64 -mtune=generic -O2"' 'OPTIONS=(strip !debug lto)' >"$T/makepkg.conf"
 mkdir -p "$T/mk.d"
 printf 'RUSTFLAGS="-C force-frame-pointers=yes"\n' >"$T/mk.d/rust.conf"
-awk '/^cat > \/etc\/makepkg\.conf\.d\/t14s\.conf <<.EOF.$/{f=1;next} f&&/^EOF$/{exit} f' \
+awk '/^[[:space:]]*cat > ?\/etc\/makepkg\.conf\.d\/t14s\.conf <<.EOF.$/{f=1;next} f&&/^EOF$/{exit} f' \
   "$ROOT/lib/80-chroot-setup.sh" "$ROOT"/lib/chroot/*.sh >"$T/mk.d/t14s.conf"
 [[ -s $T/mk.d/t14s.conf ]] || fail "could not extract installer t14s.conf"
 out=$(hc makepkg_flags "$T/makepkg.conf" "$T/mk.d")
 grep -qx 'RUSTFLAGS=-C force-frame-pointers=yes -C target-cpu=x86-64-v3' <<<"$out" || fail "makepkg_flags RUSTFLAGS: $out"
 grep -q '^CFLAGS=-march=x86-64-v3' <<<"$out" || fail "makepkg_flags CFLAGS: $out"
 grep -q '^OPTIONS=.*!debug' <<<"$out" || fail "makepkg_flags OPTIONS: $out"
-mv "$T/mk.d/t14s.conf" "$T/mk.d/00-t14s.conf"   # sorts before rust.conf -> loses
+mv "$T/mk.d/t14s.conf" "$T/mk.d/00-t14s.conf" # sorts before rust.conf -> loses
 out=$(hc makepkg_flags "$T/makepkg.conf" "$T/mk.d")
 grep -qx 'RUSTFLAGS=-C force-frame-pointers=yes' <<<"$out" || fail "makepkg_flags must follow glob order: $out"
 
@@ -68,7 +71,8 @@ touch -d '2026-01-03' "$T/db"
 
 # touchpad_wakeups: both T14s Gen 3 pad SKUs, nothing else.
 for d in i2c-SYNA8018:00 i2c-ELAN0678:00 i2c-OTHER0001:00; do
-  mkdir -p "$T/i2c/$d/power"; echo enabled >"$T/i2c/$d/power/wakeup"
+  mkdir -p "$T/i2c/$d/power"
+  echo enabled >"$T/i2c/$d/power/wakeup"
 done
 out=$(hc touchpad_wakeups "$T/i2c")
 [[ $(wc -l <<<"$out") == 2 && $out == *ELAN0678* && $out == *SYNA8018* && $out != *OTHER* ]] \

@@ -5,7 +5,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Concatenated INSTALL_SH lives under /tmp — force local modules for live runs.
 export T14S_LIB_DIR="${T14S_LIB_DIR:-$ROOT/lib}"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+# shellcheck source=lib/extract.sh
+source "$ROOT/tests/lib/extract.sh"
 
 [[ -f "$ROOT/install.sh" ]] || fail "missing install.sh"
 [[ -x "$ROOT/install.sh" ]] || fail "install.sh not executable"
@@ -21,7 +26,7 @@ ORCH_SH="$ROOT/install.sh"
 # Stages exactly as install.sh sources them; lib/steps/ must hold no more, no less.
 mapfile -t STEPS < <(sed -n '/^_t14s_steps=(/,/^)$/p' "$ORCH_SH" \
   | tr ' ' '\n' | sed 's/;$//' | grep -E '^[0-9]{2}-[a-z0-9-]+\.sh$')
-(( ${#STEPS[@]} > 0 )) || fail "could not read the stage list from install.sh"
+((${#STEPS[@]} > 0)) || fail "could not read the stage list from install.sh"
 [[ "$(printf '%s\n' "${STEPS[@]}")" == "$(cd "$ROOT/lib/steps" && ls -1 [0-9]*.sh)" ]] \
   || fail "install.sh stage list and lib/steps/ differ (or are not in run order)"
 # curl one-liner path: _lib_path fetches lib/steps/* (subdir) from the same
@@ -36,26 +41,26 @@ mapfile -t LIBS < <(sed -n '/^for _lib in/,/; do$/p' "$ORCH_SH" | tr ' ' '\n' | 
   | grep -E '^[0-9]{2}-[a-z0-9-]+\.sh$')
 [[ "$(printf '%s\n' "${LIBS[@]}")" == "$(cd "$ROOT/lib" && ls -1 [0-9]*.sh | grep -vx 80-chroot-setup.sh)" ]] \
   || fail "install.sh library list and lib/*.sh differ (or are not in load order)"
-UI_SH=$(mktemp)       # the TUI layer (10-13) in load order, for tests that source it
+UI_SH=$(mktemp) # the TUI layer (10-13) in load order, for tests that source it
 trap 'rm -f "$UI_SH"' EXIT
 _ui=()
 for _l in "${LIBS[@]}"; do [[ $_l == 1[0-9]-ui*.sh ]] && _ui+=("$ROOT/lib/$_l"); done
 cat "${_ui[@]}" >"$UI_SH"
 unset -v _ui _l
 INSTALL_SH=$(mktemp)
-WIZARD_SH=$(mktemp)   # install.sh + stages in run order: the code install.sh runs
+WIZARD_SH=$(mktemp) # install.sh + stages in run order: the code install.sh runs
 trap 'rm -f "$INSTALL_SH" "$WIZARD_SH" "${CHROOT_SH:-}" "$UI_SH"' EXIT
 cat "$ROOT/install.sh" "${STEPS[@]/#/$ROOT/lib/steps/}" >"$WIZARD_SH"
 # Chroot stages as lib/steps/23-install-chroot.sh deploys them; 80-chroot-setup.sh
 # sources /root/t14s-lib/chroot/[0-9]*.sh in glob order, so names must sort in run order.
 mapfile -t CHROOT_STAGES < <(sed -n '/^for _cs in/,/; do$/p' "$ROOT/lib/steps/23-install-chroot.sh" \
   | tr ' ' '\n' | sed 's/;$//' | grep -E '^[0-9]{2}-[a-z0-9-]+\.sh$')
-(( ${#CHROOT_STAGES[@]} > 0 )) || fail "could not read the chroot stage list"
+((${#CHROOT_STAGES[@]} > 0)) || fail "could not read the chroot stage list"
 [[ "$(printf '%s\n' "${CHROOT_STAGES[@]}")" == "$(cd "$ROOT/lib/chroot" && ls -1 [0-9]*.sh)" ]] \
   || fail "deployed chroot stage list and lib/chroot/ differ (or are not in run order)"
 grep -q 'for _t14s_cstage in /root/t14s-lib/chroot/\[0-9\]\*.sh; do' "$ROOT/lib/80-chroot-setup.sh" \
   || fail "80-chroot-setup.sh must source the deployed chroot stages"
-CHROOT_SH=$(mktemp)   # chroot entry + stages in run order: the code arch-chroot runs
+CHROOT_SH=$(mktemp) # chroot entry + stages in run order: the code arch-chroot runs
 cat "$ROOT/lib/80-chroot-setup.sh" "${CHROOT_STAGES[@]/#/$ROOT/lib/chroot/}" >"$CHROOT_SH"
 cat "$WIZARD_SH" "$ROOT"/lib/*.sh "${CHROOT_STAGES[@]/#/$ROOT/lib/chroot/}" >"$INSTALL_SH"
 
@@ -119,7 +124,10 @@ if command -v unshare >/dev/null 2>&1 && unshare -rn true 2>/dev/null; then
     fail "offline checkout must resolve lib/ without GitHub API"
   }
   echo "$_off_err" | grep -q 'ok offline local lib' \
-    || { rm -rf -- "$_off_tmp"; fail "offline local lib probe: $_off_err"; }
+    || {
+      rm -rf -- "$_off_tmp"
+      fail "offline local lib probe: $_off_err"
+    }
   rm -rf -- "$_off_tmp"
   unset -v _off_tmp _off_err
 fi
@@ -180,7 +188,7 @@ grep -q 'LIBVA_DRIVER_NAME=%s' "$INSTALL_SH" \
 grep -q '61-gdm-wayland.rules' "$INSTALL_SH" \
   || fail "must install 61-gdm-wayland.rules for AMD 0x1002/0x1681"
 # GDM hardening: check the actual heredoc bodies, not just any line in install.sh.
-_heredoc() { awk -v t="$1" 'index($0, "cat > " t " <<\x27EOF\x27"){f=1;next} f&&/^EOF$/{exit} f' "$INSTALL_SH"; }
+_heredoc() { awk -v t="$1" '(index($0, "cat > " t " <<\x27EOF\x27") || index($0, "cat >" t " <<\x27EOF\x27")){f=1;next} f&&/^EOF$/{exit} f' "$INSTALL_SH"; }
 _gdmconf="$(_heredoc /etc/gdm/custom.conf)"
 grep -qx 'DisallowTCP=true' <<<"$_gdmconf" || fail "gdm custom.conf must set DisallowTCP=true"
 grep -qx 'AutomaticLoginEnable=false' <<<"$_gdmconf" || fail "gdm custom.conf must disable autologin"
@@ -201,7 +209,7 @@ if command -v dconf >/dev/null; then
 fi
 grep -q 'check gdm_dconf' "$INSTALL_SH" || fail "t14s-selftest must check the compiled GDM dconf db"
 # The GDM block must sit inside the DESKTOP guard (headless installs have no gdm).
-awk '/^if yn_on "\$DESKTOP"; then$/{d=1} d&&/^fi$/{d=0} /cat > \/etc\/gdm\/custom\.conf/{print d+0; exit}' "$INSTALL_SH" \
+awk '/^if yn_on "\$DESKTOP"; then$/{d=1} d&&/^fi$/{d=0} /cat > ?\/etc\/gdm\/custom\.conf/{print d+0; exit}' "$INSTALL_SH" \
   | grep -qx 1 || fail "GDM config must be written inside the DESKTOP guard"
 grep -q 'gdm.service.d/override.conf' "$INSTALL_SH" \
   || fail "must install GDM systemd override.conf"
@@ -224,7 +232,7 @@ grep -q '71-thinkpad-t14s-touchpad-wakeup.rules' "$INSTALL_SH" \
 grep -q 'i2c-ELAN0678:\*|i2c-SYNA8018:\*' "$INSTALL_SH" \
   || fail "touchpad wakeup rule must match ELAN0678 and SYNA8018"
 # Functional check: extract /etc/makepkg.conf.d/t14s.conf and /usr/local/bin/t14s-selftest
-_mkconf="$(awk '/^cat > \/etc\/makepkg\.conf\.d\/t14s\.conf <<\x27EOF\x27$/{f=1;next} f&&/^EOF$/{exit} f' "$INSTALL_SH")"
+_mkconf="$(awk '/^[[:space:]]*cat > ?\/etc\/makepkg\.conf\.d\/t14s\.conf <<\x27EOF\x27$/{f=1;next} f&&/^EOF$/{exit} f' "$INSTALL_SH")"
 [[ -n $_mkconf ]] || fail "could not extract makepkg.conf.d/t14s.conf heredoc"
 bash -c '
   set -euo pipefail
@@ -238,7 +246,7 @@ bash -c '
   [[ $GOAMD64 == "v3" ]] || exit 14
 ' _ "$_mkconf" || fail "makepkg.conf.d/t14s.conf runtime flag rewrite failed"
 unset -v _mkconf
-_stbody="$(awk '/cat > \/usr\/local\/bin\/t14s-selftest <<\x27ST\x27$/{f=1;next} f&&/^ST$/{exit} f' "$INSTALL_SH")"
+_stbody="$(awk '/cat > ?\/usr\/local\/bin\/t14s-selftest <<\x27ST\x27$/{f=1;next} f&&/^ST$/{exit} f' "$INSTALL_SH")"
 [[ -n $_stbody ]] || fail "could not extract t14s-selftest heredoc"
 bash -n <<<"$_stbody" || fail "t14s-selftest bash -n failed"
 grep -qE '^check .*\|' <<<"$_stbody" \
@@ -273,7 +281,7 @@ t = Path(sys.argv[1]).read_text().splitlines()
 cut = next((i for i, ln in enumerate(t) if "80-chroot-setup.sh" in ln and "deploy" in ln.lower() or ln.strip().endswith("80-chroot-setup.sh")), len(t))
 # Prefer explicit deploy marker if present.
 for i, ln in enumerate(t):
-    if "_deploy_lib 80-chroot-setup.sh" in ln or ln.startswith("cat > /mnt/root/chroot-setup.sh"):
+    if "_deploy_lib 80-chroot-setup.sh" in ln or ln.replace("cat >/", "cat > /", 1).startswith("cat > /mnt/root/chroot-setup.sh"):
         cut = i
         break
 t = t[:cut]
@@ -451,7 +459,7 @@ unset -v _f
   || fail "the log offer must appear once, at the end of 30-finish.sh"
 # ui_offer_log behaviour: unattended and plain UI skip it; Abort/no terminal
 # exits; [log] opens the viewer and returns to the menu; exit leaves.
-_ol() {  # UI NONINTERACTIVE menu-answers... -> "menus=N views=N rc=N" (a loop times out)
+_ol() { # UI NONINTERACTIVE menu-answers... -> "menus=N views=N rc=N" (a loop times out)
   timeout 10 bash -c '
     eval "$(awk "/^(ui_offer_log|ui_nav_special)\\(\\) *\\{/{f=1} f{print} f&&/^}\$/{f=0}" "$1")"
     UI=$2 NONINTERACTIVE=$3; shift 3
@@ -689,7 +697,8 @@ for _k in Color ILoveCandy VerbosePkgLists DisableDownloadTimeout '\[multilib\]'
 done
 grep -q '^#\[multilib-testing\]' "$_pt" || fail "pacman_tune must not enable [multilib-testing]"
 [[ $(grep -c '^Include' "$_pt") == 2 ]] || fail "pacman_tune: only [multilib] Include uncommented"
-rm -f "$_pt"; unset -v _pt _k
+rm -f "$_pt"
+unset -v _pt _k
 grep -qE '^[^#]*XferCommand = ' "$INSTALL_SH" \
   && fail "installer must not add an XferCommand" || true
 grep -qE 'declare -f pacman_tune( [^>]+)? >/mnt/root/t14s-lib\.sh' "$INSTALL_SH" \
@@ -718,7 +727,11 @@ chmod +x "$_pk/bin/pacman"
 _chroot_body="$(cat "$CHROOT_SH")"
 PK_DIR="$_pk" PATH="$_pk/bin:$PATH" bash -c '
   set -euo pipefail
-  eval "$(printf "%s\n" "$1" | awk "/^WARN_FILE=/{f=1} f; /^source \\/root\\/t14s-lib.sh/{exit}" | grep -v "^source ")"
+  # Fail closed: print the slice only if its end marker was found. An unmatched
+  # end would otherwise eval the rest of the chroot script on the host.
+  _slice="$(awk "/^[[:space:]]*WARN_FILE=/{f=1} f{b=b \$0 ORS} f&&/^[[:space:]]*source \\/root\\/t14s-lib.sh/{ok=1; exit} END{if (ok) printf \"%s\", b}" <<<"$1" | grep -v "^[[:space:]]*source ")"
+  [[ -n $_slice ]] || exit 25
+  eval "$_slice"
   WARN_FILE=$2/warn
   # Key case first: its refresh must be the ONLY keyring call; a later
   # non-key failure must not trigger another one.
@@ -734,14 +747,15 @@ grep -q 'Key set' "$_pk/warn" && fail "key error fixed by refresh must not warn"
 [[ $(grep -c 'archlinux-keyring' "$_pk/calls") == 1 ]] \
   || fail "only the key error may trigger a keyring refresh (not 'checking keys in keyring' noise)"
 grep -qx -- '-Su --noconfirm' "$_pk/calls" || fail "keyring refresh must be followed by -Su (no partial upgrade)"
-rm -rf "$_pk"; unset -v _pk _chroot_body
+rm -rf "$_pk"
+unset -v _pk _chroot_body
 echo "ok pkg_try"
 
 # New option flags are wired end to end (answers, canonicalize, chroot env).
 for _fl in INSTALL_MULTILIB INSTALL_YAY INSTALL_TUNED INSTALL_DEVTOOLS INSTALL_BTRFS_ASSISTANT \
-           INSTALL_LINUX_HARDENED INSTALL_LINUX_STABLE INSTALL_LINUX_ZEN INSTALL_OLLAMA \
-           INSTALL_FLATPAK_APPS INSTALL_BLUETOOTH INSTALL_VM_GUEST VM_SERIAL_CONSOLE \
-           FW_SYNCTHING FW_KDECONNECT; do
+  INSTALL_LINUX_HARDENED INSTALL_LINUX_STABLE INSTALL_LINUX_ZEN INSTALL_OLLAMA \
+  INSTALL_FLATPAK_APPS INSTALL_BLUETOOTH INSTALL_VM_GUEST VM_SERIAL_CONSOLE \
+  FW_SYNCTHING FW_KDECONNECT; do
   python3 - "$INSTALL_SH" "$_fl" <<'PY' || fail "flag $_fl not wired everywhere"
 import re, sys
 t = open(sys.argv[1]).read(); f = sys.argv[2]
@@ -749,7 +763,7 @@ keys = t[t.index('ANSWERS_KEYS=('):t.index(')', t.index('ANSWERS_KEYS=('))]
 assert f in keys.split(), 'ANSWERS_KEYS'
 # Tokenize the yn_canon for-list (stop at newline+do), not substring 'do' in names.
 start = t.index('for _flag in DESKTOP')
-end = t.index('\ndo\n', start)
+end = start + re.search(r'(?:\n|;[ \t]*)do\n', t[start:]).start()  # `\ndo` or shfmt's `; do`
 canon = t[start:end]
 assert f in canon.split(), 'yn_canon loop'
 env = t[t.index('arch-chroot /mnt env'):t.index('bash /root/chroot-setup.sh', t.index('arch-chroot /mnt env'))]
@@ -784,11 +798,11 @@ grep -q 'systemctl enable NetworkManager-wait-online.service t14s-flatpak-apps.t
   || fail "first-boot flatpak timer + wait-online must be enabled"
 # The retrying oneshot must not be WantedBy a target: targets order After= their
 # wants, so boot would stay "starting" until Flatpak downloads succeed (VM test).
-_fpsvc="$(awk '/cat > \/etc\/systemd\/system\/t14s-flatpak-apps.service/{f=1;next} f&&/^FP$/{exit} f' <<<"$_chr")"
+_fpsvc="$(awk '/cat > ?\/etc\/systemd\/system\/t14s-flatpak-apps.service/{f=1;next} f&&/^FP$/{exit} f' <<<"$_chr")"
 [[ -n $_fpsvc ]] || fail "could not extract t14s-flatpak-apps.service"
 ! grep -qE '^\[Install\]|^WantedBy=' <<<"$_fpsvc" \
   || fail "flatpak oneshot must not be WantedBy a target (start it from the timer)"
-_fptmr="$(awk '/cat > \/etc\/systemd\/system\/t14s-flatpak-apps.timer/{f=1;next} f&&/^FP$/{exit} f' <<<"$_chr")"
+_fptmr="$(awk '/cat > ?\/etc\/systemd\/system\/t14s-flatpak-apps.timer/{f=1;next} f&&/^FP$/{exit} f' <<<"$_chr")"
 grep -qx 'OnBootSec=1min' <<<"$_fptmr" && grep -qx 'WantedBy=timers.target' <<<"$_fptmr" \
   || fail "flatpak timer must fire OnBootSec and be WantedBy timers.target"
 grep -q 'TimeoutStartSec=30min' <<<"$_chr" || fail "flatpak oneshot timeout must be 30min"
@@ -970,10 +984,11 @@ grep -q 'sbctl verify' "$ROOT/README.md" || fail "README must mention sbctl veri
 # NONINTERACTIVE must keep EXTRA_PKGS_LIST replay (not wipe array empty)
 python3 - "$INSTALL_SH" <<'PY' || fail "NONINTERACTIVE must not wipe EXTRA_PKGS after answers replay"
 from pathlib import Path
-import sys
+import re, sys
 t = Path(sys.argv[1]).read_text()
-i = t.find("if (( NONINTERACTIVE )); then\n  # Keep EXTRA_PKGS")
-assert i > 0, "missing NI EXTRA_PKGS keep comment"
+m = re.search(r"if \(\( ?NONINTERACTIVE ?\)\); then\n[ \t]*# Keep EXTRA_PKGS", t)  # shfmt: ((x))
+assert m, "missing NI EXTRA_PKGS keep comment"
+i = m.start()
 window = t[i:i+120]
 assert "EXTRA_PKGS=()" not in window, "NI still wipes EXTRA_PKGS"
 print("ok EXTRA_PKGS_LIST replay")
@@ -1077,7 +1092,8 @@ from pathlib import Path
 import sys
 t = Path(sys.argv[1]).read_text()
 confirm = t.find('"Start the installation? The partitions above will be ERASED."')
-dry_exit = t.find("exit 0", t.find("if (( DRYRUN )); then\n  printf 'DRYRUN:"))
+import re
+dry_exit = t.find("exit 0", re.search(r"if \(\( ?DRYRUN ?\)\); then\n[ \t]*printf 'DRYRUN:", t).start())
 release = t.find("release_target_devices", dry_exit)
 part = t.find('sgdisk --zap-all "$DISK"')
 assert 0 < confirm < dry_exit < release < part, (confirm, dry_exit, release, part)
@@ -1087,7 +1103,7 @@ fn = t.find("release_target_devices() {")
 assert fn > 0, "release_target_devices must be defined"
 body = t[fn:t.find("\n}", fn) + 2]
 assert '_on_target "$_src" || die' in body, "umount /mnt must be gated on the target"
-assert 'if _on_target "$_sw"; then swapoff "$_sw"' in body, "swapoff must be per-device on the target"
+assert re.search(r'if _on_target "\$_sw"; then\s+swapoff "\$_sw"', body), "swapoff must be per-device on the target"
 assert "_on_target /dev/mapper/cryptroot" in body, "cryptroot close must be gated on the target"
 print("ok scoped leftover cleanup")
 PY
@@ -1126,7 +1142,7 @@ done
 unset -v _c
 # The prompt re-asks; an answers-file value gets a box (a bare warn line there
 # was drawn over by the Review screen before logging even started).
-grep -A6 'REFLECTOR_COUNTRY=".*ui_input' "$WIZARD_SH" | grep -q 'valid_reflector_country' \
+awk '/REFLECTOR_COUNTRY=".*ui_input/{f=1} f{print} f&&/^[[:space:]]*done/{exit}' "$WIZARD_SH" | grep -q 'valid_reflector_country' \
   || fail "reflector country prompt must re-ask on invalid input"
 grep -A3 '^# Reflector country sanitize' "$WIZARD_SH" | grep -q 'ui_warn' \
   || fail "invalid REFLECTOR_COUNTRY from answers must be shown (ui_warn)"
@@ -1134,7 +1150,7 @@ grep -A3 '^# Reflector country sanitize' "$WIZARD_SH" | grep -q 'ui_warn' \
 # drawn over by the download gauge at once); never "skipped" on that path.
 _rb="$(awk '/^ML_TMP="\$\(mktemp\)"$/{f=1} f{print} f&&/^unset -v _reflector_args$/{exit}' "$WIZARD_SH")"
 grep -q '124) _rfl_why="timed out' <<<"$_rb" || fail "reflector failure must name a timeout"
-grep -q '(( NONINTERACTIVE )) || ui_warn "Mirror refresh' <<<"$_rb" || fail "reflector failure must be shown interactively"
+grep -qE '\(\( ?NONINTERACTIVE ?\)\) \|\| ui_warn "Mirror refresh' <<<"$_rb" || fail "reflector failure must be shown interactively"
 grep -q 'reflector skipped, timed out' <<<"$_rb" && fail "failure path must not say 'skipped'"
 unset -v _rb
 valid_hostname thinkpad-t14s || fail "hostname thinkpad-t14s should pass"
@@ -1214,7 +1230,7 @@ _dry_disk=""
 while read -r _name _typ; do
   [[ $_typ == disk ]] || continue
   case $_name in
-    /dev/zram*|/dev/loop*|/dev/ram*|/dev/md*) continue ;;
+    /dev/zram* | /dev/loop* | /dev/ram* | /dev/md*) continue ;;
   esac
   _dry_disk=$_name
   break
@@ -1257,11 +1273,10 @@ EOF
   : >"$_drytmp/keymaps/us.map.gz"
   _dry_log="$_drytmp/dryrun.log"
   if ! T14S_DRYRUN=1 T14S_UI=plain T14S_NONINTERACTIVE=1 T14S_I_WILL_ERASE=1 \
-      T14S_IDENTITY_OVERRIDES=1 KEYMAP_DIR="$_drytmp/keymaps" \
-      T14S_ANSWERS="$_ans" T14S_PASS_FILE="$_pass" T14S_ANSWERS_OUT="$_out" \
-      T14S_LIB_DIR="$ROOT/lib" \
-      bash "$ORCH_SH" >"$_dry_log" 2>&1
-  then
+    T14S_IDENTITY_OVERRIDES=1 KEYMAP_DIR="$_drytmp/keymaps" \
+    T14S_ANSWERS="$_ans" T14S_PASS_FILE="$_pass" T14S_ANSWERS_OUT="$_out" \
+    T14S_LIB_DIR="$ROOT/lib" \
+    bash "$ORCH_SH" >"$_dry_log" 2>&1; then
     tail -n 40 "$_dry_log" >&2 || true
     fail "NONINTERACTIVE dry-run exited non-zero (disk=$_dry_disk)"
   fi
@@ -1269,8 +1284,7 @@ EOF
     || fail "dry-run must print DRYRUN summary line"
   # On non-T14s CI VMs: warn path must not claim ok target profile.
   if ! grep -qiE '21C[QR]' /sys/class/dmi/id/product_name \
-        /sys/class/dmi/id/product_sku 2>/dev/null
-  then
+    /sys/class/dmi/id/product_sku 2>/dev/null; then
     grep -q 'DMI not 21CQ/21CR' "$_dry_log" \
       || fail "non-T14s dry-run must warn about DMI mismatch"
     grep -q 'ok target profile: T14s Gen 3 AMD' "$_dry_log" \
@@ -1327,11 +1341,11 @@ PY
 _pick="$(awk '/^pick_part\(\) \{/{f=1} f{print} f&&/^}$/{exit}' "$INSTALL_SH")"
 grep -q 'part_on_disk "\$ans" "\$disk"' <<<"$_pick" \
   || fail "pick_part must reject manual partitions on another disk"
-grep -qF '[[ -d /run/archiso ]] || (( ALLOW_NON_ISO ))' "$INSTALL_SH" \
+grep -qE '\[\[ -d /run/archiso \]\] \|\| \(\( ?ALLOW_NON_ISO ?\)\)' "$INSTALL_SH" \
   || fail "preflight must require /run/archiso unless T14S_ALLOW_NON_ISO=1"
 grep -q 'iflag=count_bytes count="\$size"' "$INSTALL_SH" \
   || fail "LUKS wipe must bound dd to the device size"
-grep -q '(( rc == 0 )) || die "LUKS wipe failed' "$INSTALL_SH" \
+grep -qE '\(\( ?rc == 0 ?\)\) \|\| die "LUKS wipe failed' "$INSTALL_SH" \
   || fail "LUKS wipe must only accept dd exit 0"
 _tmp="$(mktemp -d)"
 dd if=/dev/zero of="$_tmp/w" bs=64M iflag=count_bytes count=1000000 status=none \
@@ -1339,7 +1353,7 @@ dd if=/dev/zero of="$_tmp/w" bs=64M iflag=count_bytes count=1000000 status=none 
 [[ $(stat -c %s "$_tmp/w") == 1000000 ]] || fail "dd count_bytes wrote wrong size"
 # read -a must not glob: "*" stays literal even with files in cwd.
 touch "$_tmp/install.sh"
-( cd "$_tmp" && read -r -a _a <<<'htop * tmux' && [[ ${_a[*]} == 'htop * tmux' ]] ) \
+(cd "$_tmp" && read -r -a _a <<<'htop * tmux' && [[ ${_a[*]} == 'htop * tmux' ]]) \
   || fail "package tokenizing must not pathname-expand"
 rm -rf "$_tmp"
 ! grep -qE 'for _p in \$\{?(EXTRA_PKGS_LIST|_extra_in)' "$INSTALL_SH" \
@@ -1358,7 +1372,8 @@ grep -qF "trap '_on_err \"\$?\" \"\$LINENO\" \"\$BASH_COMMAND\"' ERR" "$ORCH_SH"
 # runs from a pipe on the curl path (/dev/fd/N) and must still say install.sh.
 _oe="$(awk '/^_on_err\(\) *\{/{f=1} f{print} f&&/^}$/{exit}' "$ORCH_SH")"
 [[ -n $_oe ]] || fail "could not extract _on_err"
-_st="$(mktemp -d)"; printf ': first line\n(exit 3)\n' >"$_st/22-x.sh"
+_st="$(mktemp -d)"
+printf ': first line\n(exit 3)\n' >"$_st/22-x.sh"
 _pre='set -euo pipefail; die() { echo "$1 rc=$2"; exit 1; }'
 _trap="trap '_on_err \"\$?\" \"\$LINENO\" \"\$BASH_COMMAND\"' ERR"
 _msg="$(bash -c "$_pre"$'\n'"$_oe"$'\n'"$_trap"$'\n''source "$1"' _ "$_st/22-x.sh" 2>&1 || true)"
@@ -1367,7 +1382,8 @@ _msg="$(bash -c "$_pre"$'\n'"$_oe"$'\n'"$_trap"$'\n''source "$1"' _ "$_st/22-x.s
 _msg="$(bash <(printf '%s\n' "$_pre" "$_oe" "$_trap" '(exit 5)') 2>&1 || true)"
 [[ $_msg == "failed at install.sh:"*" (exit 5): ( exit 5 ) rc=5" ]] \
   || fail "ERR in install.sh run from a pipe must say install.sh, got: $_msg"
-rm -rf -- "$_st"; unset -v _st _msg _oe _pre _trap
+rm -rf -- "$_st"
+unset -v _st _msg _oe _pre _trap
 grep -qF "trap 'on_exit \$?' EXIT" "$ORCH_SH" \
   || fail "EXIT trap must route through on_exit (backstop for failures inside helpers)"
 
@@ -1380,9 +1396,9 @@ for _v in true 'maybe' "a[\$(touch $_tmp/pwned)]"; do
     timeout 30 bash "$ORCH_SH" </dev/null >/dev/null 2>&1 || _rc=$?
   [[ -e $_tmp/pwned ]] && fail "T14S_DRYRUN value was executed: $_v"
   if [[ $_v == true ]]; then
-    (( _rc != 2 )) || fail "T14S_DRYRUN=true must be accepted as dry run"
+    ((_rc != 2)) || fail "T14S_DRYRUN=true must be accepted as dry run"
   else
-    (( _rc == 2 )) || fail "T14S_DRYRUN=$_v must abort with exit 2 (got $_rc)"
+    ((_rc == 2)) || fail "T14S_DRYRUN=$_v must abort with exit 2 (got $_rc)"
   fi
 done
 
@@ -1469,7 +1485,7 @@ rm -rf "$_tmp"
 unset -f _ui
 
 # t14s-selftest runs as the user (pipewire check): `ufw status` needs root.
-_st="$(awk '/cat > \/usr\/local\/bin\/t14s-selftest <<.ST.$/{f=1;next} f&&/^ST$/{exit} f' "$INSTALL_SH")"
+_st="$(awk '/cat > ?\/usr\/local\/bin\/t14s-selftest <<.ST.$/{f=1;next} f&&/^ST$/{exit} f' "$INSTALL_SH")"
 [[ -n $_st ]] || fail "could not extract t14s-selftest"
 ! grep -v '^[[:space:]]*#' <<<"$_st" | grep -q 'ufw status' \
   || fail "selftest must not call root-only 'ufw status'"
@@ -1535,10 +1551,12 @@ _fwrun() {
     source "$1"
     configure_firewalld >/dev/null' _ "$ROOT/lib/70-firewall.sh"
 }
-_fwrun Y; grep -qx -- '--add-service=mdns' "$_tmp/calls" || fail "INSTALL_AVAHI=Y must add mdns"
+_fwrun Y
+grep -qx -- '--add-service=mdns' "$_tmp/calls" || fail "INSTALL_AVAHI=Y must add mdns"
 grep -qx 'DefaultZone=drop' "$_tmp/etc/firewalld/firewalld.conf" || fail "firewalld.conf must be seeded with DefaultZone=drop"
 printf '%s\n' 'DefaultZone=public' 'FirewallBackend=iptables' >"$_tmp/etc/firewalld/firewalld.conf"
-rm -f "$_tmp/calls"; _fwrun N
+rm -f "$_tmp/calls"
+_fwrun N
 ! grep -qs -- 'mdns' "$_tmp/calls" || fail "INSTALL_AVAHI=N must not open mdns"
 [[ $(cat "$_tmp/etc/firewalld/firewalld.conf") == $'DefaultZone=drop\nFirewallBackend=nftables' ]] \
   || fail "existing firewalld.conf must be rewritten to drop + nftables"
@@ -1546,7 +1564,7 @@ rm -rf "$_tmp"
 unset -f _fwrun
 
 # P15 (Intel) must not get AMD-only post-boot checks.
-_st="$(awk '/cat > \/usr\/local\/bin\/t14s-selftest <<.ST.$/{f=1;next} f&&/^ST$/{exit} f' "$INSTALL_SH")"
+_st="$(awk '/cat > ?\/usr\/local\/bin\/t14s-selftest <<.ST.$/{f=1;next} f&&/^ST$/{exit} f' "$INSTALL_SH")"
 grep -q 'check intel_pstate' <<<"$_st" || fail "selftest must check intel_pstate on Intel (P15)"
 grep -q 'GenuineIntel' <<<"$_st" || fail "selftest cpufreq check must branch on CPU vendor"
 grep -q 'CMDLINE_HINT="grep -E .intel_iommu|nvidia_drm' "$WIZARD_SH" \
@@ -1568,8 +1586,8 @@ grep -q 'ERR interrupted (signal 2)' <<<"$_err" || fail "interrupt must be repor
 rm -rf "$_tmp"
 
 # reflector.conf: shlex-split per line, so a spaced country must stay one arg.
-_rf="$(awk '/^# reflector mirrors/{f=1;next} f{print} f&&/^} > \/etc\/xdg\/reflector\/reflector.conf$/{exit}' "$CHROOT_SH")"
-[[ -n $_rf ]] || fail "could not extract reflector.conf writer"
+_rf="$(extract_range "$CHROOT_SH" '^# reflector mirrors' '^} > ?/etc/xdg/reflector/reflector\.conf$')" \
+  || fail "could not extract reflector.conf writer"
 _rfout="$(REFLECTOR_COUNTRY='United States,DE' bash -c "${_rf%>*}")"
 python3 -c 'import shlex,sys; a=[t for l in sys.stdin for t in shlex.split(l, comments=True)]; i=a.index("--country"); sys.exit(0 if a[i+1]=="United States,DE" else 1)' <<<"$_rfout" \
   || fail "reflector.conf --country must survive shlex splitting: $_rfout"
@@ -1597,8 +1615,9 @@ if command -v script >/dev/null 2>&1; then
   [[ $(_geo 56 180 redirect) == "37 120 29 14 84" ]] \
     || fail "geometry must read /dev/tty when all fds are redirected: $(_geo 56 180 redirect)"
   read -r _gh _gw _ <<<"$(_geo 10 40)"
-  (( _gh <= 8 && _gw <= 38 )) || fail "tiny 40x10 console: box must fit the screen ($_gh x $_gw)"
-  unset -f _geo; unset -v _gh _gw
+  ((_gh <= 8 && _gw <= 38)) || fail "tiny 40x10 console: box must fit the screen ($_gh x $_gw)"
+  unset -f _geo
+  unset -v _gh _gw
 else
   echo "skip TUI geometry pty checks (no script(1))"
 fi
@@ -1679,7 +1698,8 @@ grep -qxF '/dev/nvme0n1p2|16M     empty       Microsoft reserved' <<<"$_menu" \
 _model="$(PATH="$_tmp/bin:$PATH" bash -c 'source "$1"; IFS=$'"'"'\x1f'"'"' read -r s m < <(lsblk_rows /dev/nvme0n1 SIZE MODEL); echo "$s|$m"' _ "$ROOT/lib/00-common.sh")"
 [[ $_model == '953.9G|SAMSUNG MZVL21T0HCLR-00BL7' ]] || fail "disk model must keep spaces: $_model"
 ! grep -q 'dnro SIZE,MODEL\|prno TYPE,PATH' "$WIZARD_SH" "$ROOT/lib/00-common.sh" || fail "menus must not use lsblk -r (escapes spaces)"
-rm -rf "$_tmp"; unset -v _menu _model
+rm -rf "$_tmp"
+unset -v _menu _model
 
 # msg_height counts the last (unterminated) line: 2 lines + 6 rows overhead.
 [[ $(bash -c 'source "$1"; MH=1 H=50 XH=50; msg_height "a
@@ -1690,13 +1710,14 @@ b"' _ "$UI_SH") == 8 ]] || fail "msg_height must count the final line"
 for _scr in 'ui_critical "AUTO mode ERASES' 'ui_info "Manual partitioning on'; do
   _n="$(awk -v s="$_scr" 'index($0, s){f=1} f{n++} f&&/^\$\(lsblk -o NAME/{print n; exit}' "$WIZARD_SH")"
   [[ -n $_n ]] || fail "could not find screen: $_scr"
-  (( _n - 1 <= 4 )) || fail "screen '$_scr' has $(( _n - 1 )) intro lines; keep ≤4 so a 5-partition table fits 80x24"
+  ((_n - 1 <= 4)) || fail "screen '$_scr' has $((_n - 1)) intro lines; keep ≤4 so a 5-partition table fits 80x24"
 done
 unset -v _scr _n
 
 # prefetch_pkgs: downloads retried (mirror resets aborted pacstrap mid-install);
 # pacstrap runs once, after a successful prefetch, from the target cache.
-_pfx="$(mktemp -d)"; mkdir -p "$_pfx/bin"
+_pfx="$(mktemp -d)"
+mkdir -p "$_pfx/bin"
 cat >"$_pfx/bin/pacman" <<EOF
 #!/bin/sh
 echo "\$*" >>"$_pfx/calls"
@@ -1716,12 +1737,14 @@ _o="$(PF_OK_AT=99 PREFETCH_TRIES=3 _pfrun)" && fail "prefetch must fail after th
 [[ $(wc -l <"$_pfx/calls") -eq 3 ]] && grep -q 'giving up' <<<"$_o" || fail "must stop after PREFETCH_TRIES and say so: $_o"
 _pf_line="$(grep -n 'prefetch_pkgs /mnt/var/cache/pacman/pkg' "$WIZARD_SH" | cut -d: -f1)"
 _ps_line="$(grep -n 'pacstrap -K /mnt' "$WIZARD_SH" | head -1 | cut -d: -f1)"
-[[ -n $_pf_line && -n $_ps_line ]] && (( _pf_line < _ps_line )) || fail "install.sh must prefetch before pacstrap"
+[[ -n $_pf_line && -n $_ps_line ]] && ((_pf_line < _ps_line)) || fail "install.sh must prefetch before pacstrap"
 grep -A2 'prefetch_pkgs /mnt/var/cache/pacman/pkg' "$WIZARD_SH" | grep -q '|| die' \
   || fail "a failed prefetch must stop before pacstrap touches the root"
 grep -q 'chmod 0755 "$db"' "$ROOT/lib/50-packages.sh" \
   || fail "prefetch db dir must be traversable by pacman's download user (alpm sandbox)"
-rm -rf "$_pfx"; unset -v _pfx _o _pf_line _ps_line; unset -f _pfrun
+rm -rf "$_pfx"
+unset -v _pfx _o _pf_line _ps_line
+unset -f _pfrun
 
 # Firmware boot entry: bootctl in the chroot writes no EFI variables, so the
 # host creates "Linux Boot Manager" for the chosen ESP and drops stale ones.
@@ -1741,19 +1764,20 @@ _o="$(_hw sdboot_plan 0A1D6820-8FD4-47D9-BE7C-79D7FDCF6C40 <<<"$_efi_fx")"
 _ebe="$(grep -n 'ensure_boot_entry "$EFI_PART"' "$WIZARD_SH" | cut -d: -f1)"
 _cc="$(grep -n 'ok "chroot config complete"' "$WIZARD_SH" | cut -d: -f1)"
 _iw="$(grep -n '^INSTALL_WARNINGS=""' "$WIZARD_SH" | cut -d: -f1)"
-[[ -n $_ebe && -n $_cc && -n $_iw ]] && (( _cc < _ebe && _ebe < _iw )) \
+[[ -n $_ebe && -n $_cc && -n $_iw ]] && ((_cc < _ebe && _ebe < _iw)) \
   || fail "install.sh must write the firmware entry after the chroot and before warnings are collected"
 grep -A5 'ensure_boot_entry "$EFI_PART"' "$WIZARD_SH" | grep -q 't14s-warnings.txt' \
   || fail "a missing firmware entry must be listed as an install warning"
-grep -B2 -A2 '_ef_reuse=on; _ef_fmt=off' "$WIZARD_SH" | grep -q 'grep -qx vfat' \
+grep -B3 -A3 '_ef_reuse=on' "$WIZARD_SH" | tr '\n' ' ' | grep -qE 'grep -qx vfat; then +_ef_reuse=on;? +_ef_fmt=off' \
   || fail "MANUAL must default to reusing an existing FAT32 ESP (formatting kills Windows' loader)"
-unset -v _efi_fx _o _ebe _cc _iw; unset -f _hw
+unset -v _efi_fx _o _ebe _cc _iw
+unset -f _hw
 
 # Audit & generic profile checks:
 # 1. Answers load BEFORE hardware detection so HW_PROFILE from T14S_ANSWERS applies.
 _ans_line="$(grep -n 'answers_load "\$ANSWERS_IN"' "$WIZARD_SH" | head -1 | cut -d: -f1)"
 _hw_line="$(grep -n 'target profile: Generic x86_64' "$WIZARD_SH" | head -1 | cut -d: -f1)"
-[[ -n $_ans_line && -n $_hw_line ]] && (( _ans_line < _hw_line )) \
+[[ -n $_ans_line && -n $_hw_line ]] && ((_ans_line < _hw_line)) \
   || fail "answers must load before hardware profile detection (ans=$_ans_line hw=$_hw_line)"
 unset -v _ans_line _hw_line
 
@@ -1775,17 +1799,18 @@ T14S_IDENTITY_OVERRIDES=1 LOCALE_FILES="$_ltmp/locales" \
 T14S_IDENTITY_OVERRIDES=1 LOCALE_FILES="$_ltmp/locales" \
   bash -c 'source "$1"; valid_locale de_DE@euro' _ "$ROOT/lib/00-common.sh" \
   && fail "valid_locale must reject non-UTF-8 de_DE@euro" || true
-rm -rf "$_ltmp"; unset -v _ltmp
+rm -rf "$_ltmp"
+unset -v _ltmp
 
 # 4. Generic hardware detection helpers (CPU vendor, GPU vendors, x86-64-v3).
 _gtmp="$(mktemp -d)"
 mkdir -p "$_gtmp/pci/0000:00:02.0" "$_gtmp/pci/0000:01:00.0" "$_gtmp/pci/0000:02:00.0"
 printf '0x030000\n' >"$_gtmp/pci/0000:00:02.0/class"
-printf '0x8086\n'   >"$_gtmp/pci/0000:00:02.0/vendor"
+printf '0x8086\n' >"$_gtmp/pci/0000:00:02.0/vendor"
 printf '0x030200\n' >"$_gtmp/pci/0000:01:00.0/class"
-printf '0x10de\n'   >"$_gtmp/pci/0000:01:00.0/vendor"
+printf '0x10de\n' >"$_gtmp/pci/0000:01:00.0/vendor"
 printf '0x020000\n' >"$_gtmp/pci/0000:02:00.0/class"
-printf '0x1002\n'   >"$_gtmp/pci/0000:02:00.0/vendor"
+printf '0x1002\n' >"$_gtmp/pci/0000:02:00.0/vendor"
 _gpus="$(T14S_PCI_DIR="$_gtmp/pci" bash -c 'source "$1"; detect_gpu_vendors' _ "$ROOT/lib/30-hardware.sh")"
 [[ $_gpus == "intel nvidia" ]] || fail "detect_gpu_vendors expected 'intel nvidia', got '$_gpus'"
 printf 'vendor_id\t: AuthenticAMD\nflags\t: avx2 bmi1 bmi2 fma movbe f16c\n' >"$_gtmp/cpu_amd"
@@ -1857,7 +1882,8 @@ _ex_out="$(bash -c '
 ' _ "$ROOT/lib/steps/11-extras.sh" "$_ex_keep")"
 [[ $_ex_out == "my-custom-pkg" ]] \
   || fail "_extras_keep must keep free-form pkgs and drop unchecked checklist items including htop (got: $_ex_out)"
-rm -rf "$_gtmp"; unset -v _gtmp _gpus _gblk _gblk_rw _case _prof _gv _gout _fe_blk _ex_keep _ex_out
+rm -rf "$_gtmp"
+unset -v _gtmp _gpus _gblk _gblk_rw _case _prof _gv _gout _fe_blk _ex_keep _ex_out
 
 # 5. No dead GNOME 51 experimental-features; whiptail maps to libnewt; cleanup_ui cleans fetch dir;
 #    AUTO review uses planned sizes; T14S_POST_HOOK_SHA256 validated before wipe & lowercased.
@@ -1920,7 +1946,7 @@ _bt_prof() {
 }
 [[ $(_bt_prof 1 gnome "") == N ]] || fail "05-profile gnome on VM must default INSTALL_BLUETOOTH=N"
 [[ $(_bt_prof 0 gnome "") == Y ]] || fail "05-profile gnome on bare metal must default INSTALL_BLUETOOTH=Y"
-[[ $(_bt_prof 0 dev   "") == Y ]] || fail "05-profile dev on bare metal must default INSTALL_BLUETOOTH=Y"
+[[ $(_bt_prof 0 dev "") == Y ]] || fail "05-profile dev on bare metal must default INSTALL_BLUETOOTH=Y"
 [[ $(_bt_prof 0 minimal "") == N ]] || fail "05-profile minimal must default INSTALL_BLUETOOTH=N"
 [[ $(_bt_prof 1 gnome Y) == Y ]] || fail "05-profile must honor explicit INSTALL_BLUETOOTH=Y on VM"
 [[ $(_bt_prof 0 gnome N) == N ]] || fail "05-profile must honor explicit INSTALL_BLUETOOTH=N on bare metal"
@@ -1939,8 +1965,8 @@ _fp_gate="$(NONINTERACTIVE=1 DESKTOP=N INSTALL_FLATPAK_APPS=Y INSTALL_BTRFS_ASSI
 unset -v _fp_gate
 
 # Behavioral: 08-gnome.sh bolt gating respects HW_PROFILE and yn_on(SKIP_THINKPAD_HW).
-_bolt_blk="$(awk '/^  _enable_bolt=0$/{f=1} f{print} f&&/^  fi$/{exit}' "$ROOT/lib/chroot/08-gnome.sh")"
-[[ -n $_bolt_blk ]] || fail "could not extract _enable_bolt block from 08-gnome.sh"
+_bolt_blk="$(extract_range "$ROOT/lib/chroot/08-gnome.sh" '^  _enable_bolt=0$' '^  fi$')" \
+  || fail "could not extract _enable_bolt block from 08-gnome.sh"
 _bolt_run() {
   HW_PROFILE=$1 SKIP_THINKPAD_HW=$2 bash -c '
     set -euo pipefail
@@ -1952,13 +1978,14 @@ _bolt_run() {
   ' _ "$_bolt_blk"
 }
 [[ $(_bolt_run generic N) == "0:" ]] || fail "generic without TB must skip bolt"
-[[ $(_bolt_run t14s    N) == "1:bolt" ]] || fail "t14s bare metal must enable bolt"
-[[ $(_bolt_run t14s    1) == "0:" ]] || fail "t14s with SKIP_THINKPAD_HW=1 must skip bolt"
-unset -v _bolt_blk; unset -f _bolt_run
+[[ $(_bolt_run t14s N) == "1:bolt" ]] || fail "t14s bare metal must enable bolt"
+[[ $(_bolt_run t14s 1) == "0:" ]] || fail "t14s with SKIP_THINKPAD_HW=1 must skip bolt"
+unset -v _bolt_blk
+unset -f _bolt_run
 
 # Behavioral: t14s-selftest skips bluetooth & pipewire when packages are absent.
 _st_tmp="$(mktemp -d)"
-awk "/cat > \/usr\/local\/bin\/t14s-selftest <<'ST'/{f=1;next} f&&/^ST$/{exit} f" \
+awk "/cat > ?\/usr\/local\/bin\/t14s-selftest <<'ST'/{f=1;next} f&&/^ST$/{exit} f" \
   "$ROOT/lib/chroot/11-helpers-selftest.sh" >"$_st_tmp/selftest.sh"
 [[ -s $_st_tmp/selftest.sh ]] || fail "could not extract t14s-selftest"
 mkdir -p "$_st_tmp/bin"
@@ -1982,7 +2009,8 @@ grep -q "grep -qw 'mem_sleep_default=s2idle' /proc/cmdline" "$_st_tmp/selftest.s
   || fail "t14s-selftest must gate mem_sleep on /proc/cmdline (not s2idle.conf)"
 grep -q 'host_profile != generic.*mem_sleep_default=s2idle' "$ROOT/tests/host-check.sh" \
   || fail "host-check.sh must gate mem_sleep_default=s2idle on non-generic profile/cmdline"
-rm -rf "$_st_tmp"; unset -v _st_tmp _st_out
+rm -rf "$_st_tmp"
+unset -v _st_tmp _st_out
 
 # Behavioral: ROOT_FS=btrfs|ext4|xfs wiring, packages, extras gating, and kernel cmdline.
 grep -q 'ROOT_FS' "$ROOT/lib/steps/03-answers.sh" \
@@ -2006,7 +2034,8 @@ grep -qx 'e2fsprogs' <<<"$_p_ext4" && ! grep -qxE 'btrfs-progs|snapper|snap-pac|
   || fail "ROOT_FS=ext4 must include e2fsprogs and omit btrfs/snapper/xfs tools"
 grep -qx 'xfsprogs' <<<"$_p_xfs" && ! grep -qxE 'btrfs-progs|snapper|snap-pac|e2fsprogs' <<<"$_p_xfs" \
   || fail "ROOT_FS=xfs must include xfsprogs and omit btrfs/snapper/ext4 tools"
-unset -v _p_btrfs _p_ext4 _p_xfs; unset -f _fs_pkgs
+unset -v _p_btrfs _p_ext4 _p_xfs
+unset -f _fs_pkgs
 
 # 10-downloads.sh validates & lowercases ROOT_FS in NONINTERACTIVE, and skips BTRFS_COMPRESS radio on ext4/xfs.
 for _fs in btrfs ext4 xfs EXT4 XFS; do
@@ -2069,7 +2098,9 @@ grep -q 'mkfs\.xfs -f -L archroot /dev/mapper/cryptroot' "$_dfm_tmp/calls_xfs" \
   && ! grep -q 'btrfs' "$_dfm_tmp/calls_xfs" \
   || fail "do_filesystems_and_mount xfs calls unexpected: $(cat "$_dfm_tmp/calls_xfs")"
 _dfm_run ntfs 2>/dev/null && fail "do_filesystems_and_mount must reject invalid ROOT_FS=ntfs" || true
-rm -rf "$_dfm_tmp"; unset -v _dfm_tmp; unset -f _dfm_run
+rm -rf "$_dfm_tmp"
+unset -v _dfm_tmp
+unset -f _dfm_run
 
 # Behavioral: 07-services-snapshots.sh skips snapper on non-btrfs; 08-gnome.sh guards btrfs-assistant; 30-finish.sh recovery mount matches ROOT_FS.
 _sn_skip="$(ROOT_FS=ext4 INSTALL_BLUETOOTH=N INSTALL_SNAPPER_HOME=N bash -c '
@@ -2113,9 +2144,10 @@ done
 unset -v _fs _sn_out
 
 # 03-initramfs-cmdline.sh emits rootflags=subvol=@ ONLY on btrfs (never ext4/xfs).
-_cmd_blk="$(awk '/^# kernel cmdline/{f=1} f{print} /^unset -v _cmdline$/{exit}' "$ROOT/lib/chroot/03-initramfs-cmdline.sh")"
-[[ -n $_cmd_blk ]] || fail "could not extract _cmdline block from 03-initramfs-cmdline.sh"
-_cmd_tmp="$(mktemp -d)"; mkdir -p "$_cmd_tmp/etc/kernel"
+_cmd_blk="$(extract_range "$ROOT/lib/chroot/03-initramfs-cmdline.sh" '^# kernel cmdline' '^[[:space:]]*unset -v _cmdline$')" \
+  || fail "could not extract _cmdline block from 03-initramfs-cmdline.sh"
+_cmd_tmp="$(mktemp -d)"
+mkdir -p "$_cmd_tmp/etc/kernel"
 _cmd_blk_rw="${_cmd_blk//\/etc\/kernel/$_cmd_tmp\/etc\/kernel}"
 for _fs in btrfs ext4 xfs; do
   ENCRYPT_ROOT=Y ROOT_FS="$_fs" LUKS_UUID=test-uuid HW_PROFILE=t14s INSTALL_PLYMOUTH=N VM_SERIAL_CONSOLE=N bash -c '
@@ -2131,7 +2163,8 @@ for _fs in btrfs ext4 xfs; do
       || fail "ROOT_FS=$_fs cmdline must NOT include rootflags=subvol=@"
   fi
 done
-rm -rf "$_cmd_tmp"; unset -v _cmd_blk _cmd_blk_rw _cmd_tmp _fs
+rm -rf "$_cmd_tmp"
+unset -v _cmd_blk _cmd_blk_rw _cmd_tmp _fs
 
 # Behavioral: Quick VM (PRESET=vm) defaults, hypervisor detect, fast pkgs, unencrypted LUKS/initramfs/cmdline/mount.
 _vm_prof="$(NONINTERACTIVE=1 PRESET=vm bash -c '
@@ -2154,7 +2187,8 @@ unset -v _vm_prof
   || fail "detect_vm_hypervisor oracle->virtualbox failed"
 # Regression: arch-chroot causes bare systemd-detect-virt to emit container-other; must use --vm and fall back to DMI.
 _dmi_tmp="$(mktemp -d)"
-printf 'QEMU\n' >"$_dmi_tmp/sys_vendor"; printf 'Standard PC (Q35)\n' >"$_dmi_tmp/product_name"
+printf 'QEMU\n' >"$_dmi_tmp/sys_vendor"
+printf 'Standard PC (Q35)\n' >"$_dmi_tmp/product_name"
 [[ $(T14S_VIRT=container-other T14S_DMI_DIR="$_dmi_tmp" bash -c 'source "$1"; detect_vm_hypervisor' _ "$ROOT/lib/30-hardware.sh") == kvm ]] \
   || fail "detect_vm_hypervisor must ignore container-other and fall back to DMI (kvm)"
 grep -q 'systemd-detect-virt --vm' "$ROOT/lib/30-hardware.sh" \
@@ -2169,7 +2203,8 @@ _hw_vm="$(NONINTERACTIVE=0 HW_PROFILE="" T14S_DMI_DIR="$_dmi_tmp" bash -c '
   source "$2"; source "$1"; printf "%s\n" "$HW_PROFILE"
 ' _ "$ROOT/lib/steps/04-hardware.sh" "$ROOT/lib/05-policy.sh")"
 [[ $_hw_vm == generic ]] || fail "04-hardware.sh must auto-select generic on VM without ui_radio (got: $_hw_vm)"
-rm -rf "$_dmi_tmp"; unset -v _dmi_tmp _hw_vm
+rm -rf "$_dmi_tmp"
+unset -v _dmi_tmp _hw_vm
 
 _vm_pkgs="$(ROOT_FS=ext4 ENCRYPT_ROOT=N VM_FAST_PKG=Y UCODE="" INSTALL_BLUETOOTH=N bash -c '
   source "$1"; source "$2"; t14s_base_packages; printf "%s\n" "${BASE_PKGS[@]}"
@@ -2192,10 +2227,11 @@ NONINTERACTIVE=1 ENCRYPT_ROOT=Y SECRETS_FROM_FILE=1 bash -c '
   && fail "08-luks.sh must require LUKS_PASS when ENCRYPT_ROOT=Y in NONINTERACTIVE" || true
 
 # 03-initramfs-cmdline.sh unencrypted ext4 + serial console: no sd-encrypt/rd.luks, uses root=UUID + console=ttyS0.
-_ic_tmp="$(mktemp -d)"; mkdir -p "$_ic_tmp/etc/kernel"
+_ic_tmp="$(mktemp -d)"
+mkdir -p "$_ic_tmp/etc/kernel"
 printf 'HOOKS=(base udev autodetect filesystems)\n' >"$_ic_tmp/etc/mkinitcpio.conf"
-_ic_blk="$(awk '/^if yn_on "\$\{ENCRYPT_ROOT:-Y\}"; then/{f=1} f{print} /^unset -v _cmdline$/{exit}' "$ROOT/lib/chroot/03-initramfs-cmdline.sh")"
-[[ -n $_ic_blk ]] || fail "could not extract initramfs/cmdline block from 03-initramfs-cmdline.sh"
+_ic_blk="$(extract_range "$ROOT/lib/chroot/03-initramfs-cmdline.sh" '^if yn_on "\$\{ENCRYPT_ROOT:-Y\}"; then' '^[[:space:]]*unset -v _cmdline$')" \
+  || fail "could not extract initramfs/cmdline block from 03-initramfs-cmdline.sh"
 _ic_blk_rw="${_ic_blk//\/etc\//$_ic_tmp\/etc\/}"
 ENCRYPT_ROOT=N ROOT_FS=ext4 ROOT_UUID=1111-2222 HW_PROFILE=generic INSTALL_PLYMOUTH=N VM_SERIAL_CONSOLE=Y bash -c '
   set -euo pipefail
@@ -2209,7 +2245,8 @@ grep -q 'root=UUID=1111-2222' "$_ic_tmp/etc/kernel/cmdline" \
   && grep -q 'console=tty0 console=ttyS0,115200n8' "$_ic_tmp/etc/kernel/cmdline" \
   && ! grep -qE 'rd\.luks|rootflags=subvol=@' "$_ic_tmp/etc/kernel/cmdline" \
   || fail "unencrypted Quick VM cmdline wrong: $(cat "$_ic_tmp/etc/kernel/cmdline")"
-rm -rf "$_ic_tmp"; unset -v _ic_tmp _ic_blk _ic_blk_rw
+rm -rf "$_ic_tmp"
+unset -v _ic_tmp _ic_blk _ic_blk_rw
 
 # do_filesystems_and_mount honors ROOT_DEV=/dev/vda2 for unencrypted installs.
 _vd_log="$(mktemp)"
@@ -2224,7 +2261,8 @@ ROOT_FS=ext4 ROOT_DEV=/dev/vda2 FORMAT_EFI=0 EFI_PART=/dev/vda1 CLEAN_ESP_ARCH=N
 grep -q 'mkfs\.ext4 -F -L archroot /dev/vda2' "$_vd_log" \
   && grep -q 'mount -o noatime /dev/vda2 /mnt' "$_vd_log" \
   || fail "do_filesystems_and_mount did not use ROOT_DEV=/dev/vda2: $(cat "$_vd_log")"
-rm -f "$_vd_log"; unset -v _vd_log
+rm -f "$_vd_log"
+unset -v _vd_log
 echo "ok audit + generic profile checks"
 
 # Behavioral: Back/Previous navigation in Stage A UI widgets and wizard step loop.
@@ -2278,7 +2316,9 @@ EOF
   for s in 21-install-filesystems.sh 22-install-base.sh 23-install-chroot.sh 30-finish.sh; do
     : >"$tmp/steps/$s"
   done
-  _loop=$(sed -n "/^_t14s_steps=(/,/^unset -v _t14s_step/p" "$ROOT/install.sh")
+  source "$ROOT/tests/lib/extract.sh"
+  _loop="$(extract_range "$ROOT/install.sh" "^_t14s_steps=[(]" "^unset -v _t14s_step")" \
+    || { echo "could not extract the step loop from install.sh" >&2; exit 1; }
   NONINTERACTIVE=0
   _lib_path() { _LIB_PATH="$tmp/$1"; }
   ( eval "$_loop" )
