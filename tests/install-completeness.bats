@@ -394,7 +394,7 @@ echo "$INSTALL_STEP $(count_progress_steps "$1")"' _ "provision/steps/$step")
   mkdir -p "$r/provision/lib" "$r/scripts" "$r/stow/a/.config/x" "$r/stow/b" "$T/home"
   cp "$ROOT/scripts/minimal-stow.sh" "$r/scripts/"
   # skel cleanup and system-setup are out of scope here.
-  printf 'remove_unmodified_skel() { :; }\nremove_stage_a_seeds() { :; }\n' >"$r/provision/lib/skel.sh"
+  printf 'remove_unmodified_skel() { :; }\nremove_stage_a_seeds() { :; }\nremove_app_templates() { :; }\n' >"$r/provision/lib/skel.sh"
   echo 1 >"$r/stow/a/.config/x/f"
   echo 2 >"$r/stow/b/.rc"
   core chmod mkdir realpath find ln

@@ -414,6 +414,17 @@ chmod +x "$IR/bin/sudo" "$IR/bin-ok/sudo"
 _out="$(bash "$IR/install.sh" --list)"
 grep -q '^packages ' <<<"$_out" && grep -q '^check ' <<<"$_out" \
   || fail "install.sh --list must print section names"
+# --list, the custom checklist and INSTALL_ALL_SECTIONS name the same sections
+# in the same order, with the same descriptions (written out twice in install.sh).
+_ls="$(sed -E 's/ +/|/; s/ \[opt-in\]$//' <<<"$_out")"
+_cl="$(sed -n '/ui_checklist "Select sections/,/^ *check "/p' "$ROOT/install.sh" \
+  | sed -nE 's/^ *([a-z]+) "([^"]*)" (on|off).*/\1|\2/p')"
+_as="$(bash -c 'eval "$(grep -E "^INSTALL_(DEFAULT|ALL)_SECTIONS=" "$1")"; printf "%s\n" "${INSTALL_ALL_SECTIONS[@]}" | sort' _ "$ROOT/install.sh")"
+[[ -n $_ls && $_ls == "$_cl" ]] \
+  || fail "install.sh --list and the custom checklist differ: $(diff <(echo "$_ls") <(echo "$_cl") | tr '\n' ' ')"
+[[ $(cut -d'|' -f1 <<<"$_ls" | sort) == "$_as" ]] \
+  || fail "install.sh --list sections differ from INSTALL_ALL_SECTIONS"
+unset -v _ls _cl _as
 bash "$IR/install.sh" --help | grep -q -- '--only' \
   || fail "install.sh --help must document --only"
 if bash "$IR/install.sh" --only bogus >/dev/null 2>&1; then
