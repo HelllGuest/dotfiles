@@ -1,4 +1,4 @@
-.PHONY: help ci lint lint-docs fmt fmt-check test test-stage-a check check-all drift fix \
+.PHONY: help ci lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable check check-all drift fix \
 	update update-full themes themes-gui uninstall uninstall-dry \
 	vm-a vm-b vm-desktop vm-dual vm-clean \
 	snapshot rollback backup restore secrets-init secrets-unlock
@@ -9,7 +9,7 @@ SHELL := /usr/bin/env bash
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-zA-Z0-9_-]+:.*## / { printf "  %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-ci: lint test test-stage-a lint-docs ## Run full local CI (exact mirror of .github/workflows/ci.yml)
+ci: lint fmt-check test test-stage-a test-fmt-stable lint-docs ## Run full local CI (mirrors .github/workflows/ci.yml; fmt base is FMT_BASE, CI uses the push/PR base)
 	@rc=0; git grep -nIE \
 		-e '-----BEGIN (RSA|EC|OPENSSH|DSA|PGP) PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9-]{20,}|sk-[A-Za-z0-9]{32,}' \
 		-- ':!.github/workflows/ci.yml' ':!Makefile' || rc=$$?; \
@@ -28,7 +28,7 @@ lint: ## Run bash -n and ShellCheck on all scripts
 	@shellcheck -x -S warning -s bash \
 		install.sh stow-only.sh uninstall.sh t14s-arch-install/install.sh \
 		scripts/*.sh scripts/check.d/*.sh \
-		provision/scripts/*.sh provision/lib/*.sh \
+		provision/scripts/*.sh provision/lib/*.sh provision/steps/*.sh \
 		system/scripts/*.sh \
 		ai/scripts/*.sh ai/lib/*.sh \
 		desktop/scripts/*.sh desktop/lib/*.sh \
@@ -36,7 +36,8 @@ lint: ## Run bash -n and ShellCheck on all scripts
 		builds/scripts/*.sh \
 		profiles/*.sh labs/*/*.sh \
 		ai/rules/install.sh ai/rules/bin/agentsync ai/rules/lib/*.sh \
-		ai/rules/git-hooks/* stow/git/.config/git/templates/hooks/*
+		ai/rules/git-hooks/* stow/git/.config/git/templates/hooks/* \
+		tests/*.bats
 
 lint-docs: ## Run markdownlint on all repository markdown docs
 	@bash scripts/lint-docs.sh
@@ -49,15 +50,24 @@ fmt: ## shfmt shell scripts changed vs FMT_BASE (origin/main); style in .editorc
 fmt-check: ## Fail if shell scripts changed vs FMT_BASE (origin/main) are unformatted
 	@bash scripts/fmt.sh --check $(FMT_BASE)
 
-test: ## Run all dotfiles unit tests
+test: ## Run all dotfiles unit tests (tests/*.test.sh, then tests/*.bats)
 	@failed=(); \
 	for t in tests/*.test.sh; do \
 		bash "$$t" || failed+=("$$t"); \
 	done; \
+	if ! command -v bats >/dev/null 2>&1; then \
+		echo "FAIL: bats is not installed (pacman -S bats); tests/*.bats did not run" >&2; \
+		failed+=("tests/*.bats"); \
+	elif ! bats tests/; then \
+		failed+=("tests/*.bats"); \
+	fi; \
 	if (( $${#failed[@]} )); then \
 		printf 'FAILED (%d): %s\n' "$${#failed[@]}" "$${failed[*]}" >&2; \
 		exit 1; \
 	fi
+
+test-fmt-stable: ## Run tests on a fully shfmt-formatted copy, sandboxed (catches layout-dependent tests)
+	@bash scripts/test-fmt-stable.sh
 
 test-stage-a: ## Run Stage A (stage-a/) tests and ShellCheck
 	@cd stage-a && \
@@ -65,7 +75,7 @@ test-stage-a: ## Run Stage A (stage-a/) tests and ShellCheck
 		bash tests/smoke.test.sh && \
 		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034 install.sh && \
 		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154 lib/*.sh lib/steps/*.sh lib/chroot/*.sh && \
-		shellcheck -S warning tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
+		shellcheck -S warning tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
 
 check: ## Run Stage B health check (scripts/check.sh --post)
 	@bash scripts/check.sh --post

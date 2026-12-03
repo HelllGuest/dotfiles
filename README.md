@@ -16,14 +16,14 @@ dotfiles/
 ├── install.sh           # Stage B orchestrator (TUI/GUI menu + selective sections)
 ├── stow-only.sh         # No-root $HOME stow entrypoint
 ├── uninstall.sh         # Selective uninstaller (default: user units/stow/ai; --all for /etc)
-├── Makefile             # Task runner (make ci, test, lint, check, drift, fix, themes, vm-*)
+├── Makefile             # Task runner (make ci, test, lint, fmt, check, drift, fix, themes, vm-*)
 ├── stow/                # Deployable $HOME GNU Stow packages only (shells, terminals, editors, …)
 ├── system/              # Root-owned /etc trees (etc/, gdm/etc/, zram/etc/), templates/, scripts/
 ├── ai/                  # Agent constitution (rules/), host skills (skills/), lib/, scripts/
 ├── desktop/             # GNOME dconf/extensions/keybindings (gnome/), lib/, scripts/
 ├── security/            # Browser policies/prefs (browsers/), lib/, scripts/ (firewall, VPN, DNS, privacy)
 ├── labs/                # Containerfiles (lab-triage/re/android/web/capture), lib/, scripts/
-├── provision/           # Stage B libs (lib/) and installers (scripts/)
+├── provision/           # Stage B libs (lib/), install.sh steps (steps/NN-*.sh), installers (scripts/)
 ├── builds/              # Optional local PKGBUILDs (st/)
 ├── packages/            # Manifests (pacman.txt, flatpak.txt, aur.txt, agent-skills*.txt, …)
 ├── profiles/            # Machine profiles (thinkpad-p15, thinkpad-t14s, laptop, p15)
@@ -31,7 +31,7 @@ dotfiles/
 ├── stage-a/             # Canonical Stage A Arch ISO installer (install.sh, lib/, tests/)
 ├── t14s-arch-install/   # Compatibility curl/local shim → stage-a/install.sh
 ├── docs/                # hardened-arch-gnome.md, fresh-install-coding-re.md, SECURITY-AUDIT.md
-└── tests/               # Smoke & unit tests (*.test.sh)
+└── tests/               # Unit tests (*.bats via bats-core; legacy *.test.sh)
 ```
 
 `stow/` holds only `$HOME` packages; root-owned `/etc` files live under `system/` and are installed by `system/scripts/system-setup.sh` (never symlinked into `$HOME`). Full script map: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -311,7 +311,7 @@ bash provision/scripts/vm-stageb-run.sh
 
 ## 🧹 Maintenance
 
-Run `make help` for all task targets (`make ci`, `make test`, `make lint`, `make check`, `make drift`, `make fix`, `make update-full`, `make themes-gui`, `make snapshot`, `make rollback`, `make backup`, `make restore`, `make secrets-init`, `make uninstall-dry`, `make vm-a`, `make vm-b`, `make vm-clean`).
+Run `make help` for all task targets (`make ci`, `make test`, `make test-fmt-stable`, `make lint`, `make fmt`, `make check`, `make drift`, `make fix`, `make update-full`, `make themes-gui`, `make snapshot`, `make rollback`, `make backup`, `make restore`, `make secrets-init`, `make uninstall-dry`, `make vm-a`, `make vm-b`, `make vm-clean`).
 
 | Task | Command |
 |------|---------|
@@ -339,5 +339,5 @@ firewall-cmd --get-active-zones                              # virbr0→libvirt;
 lab-re --check && podman images | grep localhost/lab-
 ss -tlnp | grep -E ':8787|:11434'                            # localhost only (11434 on P15 only)
 gsettings get org.gnome.desktop.notifications show-in-lock-screen   # false
-make ci                                                      # lint, unit tests, Stage A tests, docs lint
+make ci                                                      # lint, shfmt on changed files, unit tests, Stage A tests, docs lint
 ```

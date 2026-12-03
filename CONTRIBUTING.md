@@ -30,13 +30,15 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 * **`install.sh` rejects root (`EUID == 0`).** Never document `sudo ./install.sh`.
 * **Order:** `packages/pacman.txt` installs **before** `provision/scripts/apply-profile.sh` (NVIDIA/Optimus packages must exist before `thinkpad-p15.sh` runs); `system-setup.sh` runs **before** `install-aur.sh` (makepkg v3); `sync-agent-skills.sh` runs **before** `headroom-setup.sh` (agent dirs must exist).
 * **Profile selection:** `profiles/$(hostname).sh` if present, else `provision/scripts/detect-profile.sh` (`thinkpad-p15`, `thinkpad-t14s`, or `laptop`). Machine profiles own `/etc/kernel/cmdline` and rebuild UKIs via `mkinitcpio -P` (signed by sbctl's hook).
-* **No silent skips:** wrap steps in `run_step` and prerequisites in `need_cmd` (no `|| echo "…skipped"` / `|| true`). Keep the `INSTALL_FAILED=0`..`echo "Starting installation..."` block, column-0 `packages/pacman.txt` anchors, and `pkill -P` EXIT trap intact (asserted by tests).
+* **Steps:** `install.sh` parses options, runs the menu and sudo keepalive, then sources `provision/steps/NN-*.sh` in numeric order into the same shell (shared globals and cwd; repo root). Each step gates itself with `section_on`. Step helpers and run state (`INSTALL_FAILED`, `run_step`, `need_cmd`, `advance_progress`) live in `provision/lib/install-steps.sh`; bump `INSTALL_STEPS` there when adding `run_step`/`advance_progress` calls (asserted by `tests/progress.test.sh`). A step file that fails `bash -n` is recorded as a failure and skipped; a missing `provision/steps/` aborts.
+* **No silent skips:** wrap steps in `run_step` and prerequisites in `need_cmd` (no `|| echo "…skipped"` / `|| true`).
+* Text assertions about Stage B read `stageb_source` (`tests/lib/stageb.sh`: `install.sh` with the lib and steps inlined in run order), so they hold whichever file a line lives in. Behavior tests source `install-steps.sh` plus a single step.
 * **Stage A:** canonical code lives only in `stage-a/` (`scripts/arch-install*.sh` and `t14s-arch-install/install.sh` are thin handoffs/shims; do not duplicate installer logic).
 * **Packages & pins:** keep `pacman.txt`, `aur.txt`, `flatpak.txt`, and `browsers.txt` aligned with dependent configs. When bumping pinned tools/images (`install-photogimp.sh`, `install-foxcage.sh`, `install-ponytail.sh`, `fetch-gnome-extensions.sh`, `kali-disposable.sh`), update URL/tag + SHA-256 + matching tests together.
 
 ### GNOME & Security (`desktop/`, `security/`)
 
-* **Theme & dconf:** stock Adwaita via `desktop/scripts/theme-setup.sh`. Do not add `gtk-theme`/`icon-theme`/`cursor-theme`/`user-theme`/`blur-my-shell` keys to `desktop/gnome/dconf/user.conf` (`backup-gsettings.sh` strips them and re-asserts enforced privacy keys; `tests/theme.test.sh` checks this). Keep `gnome-session-setup.sh` free of `stow --adopt`.
+* **Theme & dconf:** stock Adwaita via `desktop/scripts/theme-setup.sh`. Do not add `gtk-theme`/`icon-theme`/`cursor-theme`/`user-theme`/`blur-my-shell` keys to `desktop/gnome/dconf/user.conf` (`backup-gsettings.sh` strips them and re-asserts enforced privacy keys; `tests/theme.bats` checks this). Keep `gnome-session-setup.sh` free of `stow --adopt`.
 * **Input:** keep stock GNOME touchpad/mouse/keyboard defaults (`reset-input-defaults.sh`).
 * **Location / VPN:** `vpn-location-sync.sh` runs as root via `pkexec`/NM dispatcher and reads only `/usr/local/share/vpn-location-sync/home.geolocation` (never user-writable repo paths). Re-run `security/scripts/location-setup.sh` after changes.
 * **Browser policies:** edit `security/browsers/policies/chromium-base.json` plus brand overlays (`chrome-extra.json`, `brave-extra.json`), validating key names against upstream policy schemas.
@@ -44,10 +46,14 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 ## Scripts, Helpers & Tests
 
 * Every `.sh` script must be executable (`chmod +x`), avoid hardcoded usernames, and pass `bash -n` + `ShellCheck -x -S warning -s bash` (`make lint`).
-* Run tests via `make test` (`tests/*.test.sh`), `make test-stage-a` (`stage-a/tests/`), and `bash scripts/lint-docs.sh` (all run in CI via `make ci`).
+* Shell style lives in `.editorconfig` (2-space, `shfmt -ci -bn`) and is enforced only on changed files: `make fmt` / `make fmt-check` compare against `FMT_BASE` (default `origin/main`), CI against the pushed or PR base commit, and the `pre-commit` hook checks the staged content (shfmt + ShellCheck, skipping ShellCheck for `stage-a/`). Only tracked files are formatted (`git add` a new script first). Older files convert as they are touched: expect a whole-file reformat the first time you edit one, and editors that honor `.editorconfig` will indent 2 spaces even inside a not-yet-converted 4-space file. The shfmt version is pinned in `.shfmt-version` (CI downloads exactly that release and verifies its SHA-256; a different local version warns). List formatting-only commits in `.git-blame-ignore-revs`.
+* Run tests via `make test` (`tests/*.test.sh`, then `bats tests/`; needs `bats`), `make test-stage-a` (`stage-a/tests/`), `make test-fmt-stable`, and `bash scripts/lint-docs.sh` (all run in CI via `make ci`).
+* Tests must not depend on source layout: `make test-fmt-stable` reruns them on a fully shfmt-formatted copy inside a bubblewrap sandbox (read-only host, no network). Slice source with `stage-a/tests/lib/extract.sh` (`extract_range`, `extract_if_block`), which prints nothing when the block's end is missing, so a test that executes a slice can never run on to the rest of an installer.
+* **New tests are bats files** (`tests/NAME.bats`, see `tests/bootvine.bats`): one `@test` per behavior, stubs built in `setup`, scratch files under `$BATS_TEST_TMPDIR` (removed by bats). Show captured output on failure with `run …; echo "$output"` before the assertions. Legacy `tests/*.test.sh` files move over one at a time, each replacing its old file in the same change.
+* Tests that set a fake `HOME` must also `unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME`; scripts resolve those first and would otherwise write into the real `~/.config`.
 * **Health checks:** `scripts/check.sh` sources `scripts/check.d/NN-area.sh` in numeric order. Add new checks as numbered files using `✓`, `check_fail`, and `○`.
 * **Shared libraries (source, do not copy):**
-  * `provision/lib/`: `dmi.sh`, `pkg-lists.sh`, `progress.sh`, `rust-toolchain.sh`, `skel.sh`, `stage-a-handoff.sh`, `ui-menu.sh`
+  * `provision/lib/`: `dmi.sh`, `install-steps.sh`, `pkg-lists.sh`, `progress.sh`, `rust-toolchain.sh`, `skel.sh`, `stage-a-handoff.sh`, `ui-menu.sh`
   * `system/templates/`: ThinkPad charge threshold templates
   * `ai/lib/`: `agent-skills.sh` (+ `ai/rules/lib/vscode-settings-merge.sh` for JSON telemetry merges)
   * `desktop/lib/`: `input.sh`
@@ -58,7 +64,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 
 | Subsystem | Path | Key entrypoints |
 |-----------|------|-----------------|
-| Orchestration | root & `provision/` | `install.sh`, `stow-only.sh`, `uninstall.sh`, `provision/scripts/{configure,apply-profile,detect-profile,install-flatpaks,install-aur,bootstrap-aur,install-fonts,install-photogimp,install-foxcage,install-re-extras,post-update,p15-dotfiles-preflight,arch-install-vmtest,vm-stageb-run,vm-stageb-guest}.sh` |
+| Orchestration | root & `provision/` | `install.sh` (+ `provision/steps/NN-*.sh`), `stow-only.sh`, `uninstall.sh`, `provision/scripts/{configure,apply-profile,detect-profile,install-flatpaks,install-aur,bootstrap-aur,install-fonts,install-photogimp,install-foxcage,install-re-extras,post-update,p15-dotfiles-preflight,arch-install-vmtest,vm-stageb-run,vm-stageb-guest}.sh` |
 | System | `system/` | `system/scripts/{system-setup,zram-setup,tmp-to-disk,fingerprint-setup,rebuild-v3,thinkpad-charge-thresholds,thinkpad-health,snapshot}.sh` |
 | AI tooling | `ai/` | `ai/scripts/{sync-agent-skills,headroom-setup,install-headroom,install-rtk,ai-stack-setup,ollama-setup,agent-run,install-coding-agents,install-caveman,install-ponytail,install-android-ui-skills,install-ecosystem-skills,install-re-skills,install-rea,install-ghidra-cli,install-obscura}.sh` + `ai/rules/` |
 | Desktop | `desktop/` | `desktop/scripts/{gnome-session-setup,gnome-console-setup,install-extensions,fetch-gnome-extensions,install-dash2dock,rice-setup,theme-setup,theme-packs,gdm-setup,backup-gsettings,restore-gsettings,reset-input-defaults,cleanup-input-overrides,git-setup,nvim-setup}.sh` |

@@ -2,7 +2,12 @@
 # progress.sh bars + Stage B wiring (install.sh / configure.sh).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+# shellcheck source=lib/stageb.sh
+source "$ROOT/tests/lib/stageb.sh"
 
 # shellcheck source=provision/lib/progress.sh
 source "$ROOT/provision/lib/progress.sh"
@@ -21,23 +26,23 @@ bar_c="$(LC_ALL=C ui_bar 40 10)"
 bar_c="$(LC_ALL=C ui_bar 100 10)"
 [[ $bar_c == '[##########]' ]] || fail "C 100%: got $bar_c"
 
-grep -q 'provision/lib/progress.sh' "$ROOT/install.sh" \
+grep -q 'provision/lib/progress.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must source progress.sh"
-grep -q 'progress_line' "$ROOT/install.sh" \
+grep -q 'progress_line' <(stageb_source "$ROOT") \
   || fail "install.sh must call progress_line"
-grep -q 'advance_progress' "$ROOT/install.sh" \
+grep -q 'advance_progress' <(stageb_source "$ROOT") \
   || fail "install.sh must define advance_progress"
 
-_rs=$(grep -c 'run_step "' "$ROOT/install.sh")
+_rs=$(grep -c 'run_step "' <(stageb_source "$ROOT"))
 _ap=0
 for _lab in "pacman packages" "machine profile" "stow dotfiles" "Node 22 (fnm install)" \
   "privacy hardener" "health check"; do
-  grep -q "advance_progress \"$_lab\"" "$ROOT/install.sh" \
+  grep -q "advance_progress \"$_lab\"" <(stageb_source "$ROOT") \
     || fail "missing advance_progress \"$_lab\""
   _ap=$((_ap + 1))
 done
 _expect=$((_rs + _ap))
-grep -q "INSTALL_STEPS=${_expect}" "$ROOT/install.sh" \
+grep -q "INSTALL_STEPS=${_expect}" <(stageb_source "$ROOT") \
   || fail "INSTALL_STEPS must equal run_step($_rs)+advance($_ap)=$_expect"
 unset -v _rs _ap _expect _lab
 
@@ -45,7 +50,7 @@ grep -q 'provision/lib/progress.sh' "$ROOT/provision/scripts/configure.sh" \
   || fail "configure.sh must source progress.sh"
 grep -q 'provision/lib/ui-menu.sh' "$ROOT/provision/scripts/configure.sh" \
   || fail "configure.sh must source ui-menu.sh"
-grep -q 'provision/lib/ui-menu.sh' "$ROOT/install.sh" \
+grep -q 'provision/lib/ui-menu.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must source ui-menu.sh"
 grep -q -- '--backtitle' "$ROOT/provision/lib/ui-menu.sh" \
   || fail "ui-menu.sh must set dialog/whiptail backtitle"
@@ -123,13 +128,13 @@ grep -q 'progress_line' "$ROOT/provision/scripts/configure.sh" \
 grep -q 'progress_banner' "$ROOT/provision/scripts/configure.sh" \
   || fail "configure.sh run_mod must call progress_banner"
 # Runnable count must exclude OLLAMA on non-P15 (is_p15 gate before +=).
-grep -q 'selected SETUP_OLLAMA && (( is_p15 ))' "$ROOT/provision/scripts/configure.sh" \
+grep -Eq 'selected SETUP_OLLAMA && \(\( ?is_p15 ?\)\)' "$ROOT/provision/scripts/configure.sh" \
   || fail "CONFIGURE_STEPS must not count OLLAMA when not P15"
 grep -q 'configure_once' "$ROOT/provision/scripts/configure.sh" \
   || fail "configure.sh must support CONFIGURE_ONCE / one-shot mode"
 grep -q 'Stage B main menu' "$ROOT/provision/scripts/configure.sh" \
   || fail "configure.sh must offer an interactive main menu loop"
-grep -q 'CONFIGURE_ONCE=1' "$ROOT/install.sh" \
+grep -q 'CONFIGURE_ONCE=1' <(stageb_source "$ROOT") \
   || fail "install.sh must set CONFIGURE_ONCE=1 so the menu does not block"
 
 # ── configure.sh behaviour (dummy modules in a temp copy) ──────────────
@@ -165,7 +170,8 @@ cfg_pty_ok() {
   [[ $cfg_pty == yes ]]
 }
 cfg_run() {
-  local input=$1; shift
+  local input=$1
+  shift
   : >"$CT/ran"
   if [[ $input == - ]]; then
     cfg_out="$(env "$@" timeout 20 bash "$CT/provision/scripts/configure.sh" </dev/null 2>&1)" && cfg_rc=0 || cfg_rc=$?
@@ -206,8 +212,8 @@ if cfg_run '' CONFIGURE_UI=plain; then
       || fail "OLLAMA skipped off a P15 must report that no module ran (rc=$cfg_rc)"
   fi
   cfg_run '\n' CONFIGURE_UI=plain CONFIGURE_ONCE=1
-  [[ $cfg_rc == 0 && $cfg_ran == firewalld-lab-zones && $cfg_out != *'Stage B main menu'* \
-     && $cfg_out != *'Selected modules finished.'* ]] \
+  [[ $cfg_rc == 0 && $cfg_ran == firewalld-lab-zones && $cfg_out != *'Stage B main menu'* &&
+    $cfg_out != *'Selected modules finished.'* ]] \
     || fail "CONFIGURE_ONCE=1: one checklist, no menu, no extra prompt (rc=$cfg_rc)"
   printf '#!/bin/sh\nexit 3\n' >"$CT/security/scripts/firewalld-lab-zones.sh"
   cfg_run '1\n\n3\n' CONFIGURE_UI=plain
@@ -373,7 +379,8 @@ unset -v _dims _got
 IR="$CT/inst"
 mkdir -p "$IR/scripts" "$IR/provision/scripts" "$IR/provision/lib" "$IR/desktop/scripts" "$IR/security/scripts" "$IR/bin" "$IR/bin-ok"
 cp "$ROOT/install.sh" "$IR/"
-cp "$ROOT/provision/lib/progress.sh" "$ROOT/provision/lib/ui-menu.sh" "$IR/provision/lib/"
+cp "$ROOT/provision/lib/progress.sh" "$ROOT/provision/lib/ui-menu.sh" "$ROOT/provision/lib/install-steps.sh" "$IR/provision/lib/"
+cp -r "$ROOT/provision/steps" "$IR/provision/"
 for _s in check validate-configs; do
   printf '#!/bin/sh\necho %s >>"%s/ran"\n' "$_s" "$IR" >"$IR/scripts/$_s.sh"
 done
@@ -405,8 +412,28 @@ PATH="$IR/bin:$PATH" bash "$IR/install.sh" --only check </dev/null >/dev/null 2>
   || fail "install.sh --only check failed"
 [[ "$(tr '\n' ' ' <"$IR/ran")" == "check validate-configs " ]] \
   || fail "install.sh --only check ran wrong scripts: $(cat "$IR/ran")"
+# A step that does not parse is reported and skipped; the other steps still run.
+printf 'if then\n' >"$IR/provision/steps/45-broken.sh"
+: >"$IR/ran"
+_bs_out="$(PATH="$IR/bin:$PATH" bash "$IR/install.sh" --only check </dev/null 2>&1)" \
+  && fail "install.sh must exit non-zero when a step has a syntax error"
+[[ $_bs_out == *'45-broken.sh has a syntax error'* && $_bs_out != *'Installation complete!'* ]] \
+  || fail "install.sh must report the unparsable step: $_bs_out"
+[[ "$(tr '\n' ' ' <"$IR/ran")" == "check validate-configs " ]] \
+  || fail "a broken step must not stop the others: $(cat "$IR/ran")"
+rm "$IR/provision/steps/45-broken.sh"
+# No step files (incomplete checkout) must fail, never report success.
+mv "$IR/provision/steps" "$IR/provision/steps.off"
+: >"$IR/ran"
+_bs_out="$(PATH="$IR/bin:$PATH" bash "$IR/install.sh" --only check </dev/null 2>&1)" \
+  && fail "install.sh must exit non-zero without provision/steps"
+[[ $_bs_out == *'no Stage B steps'* && ! -s $IR/ran ]] \
+  || fail "install.sh without steps must fail before running anything: $_bs_out"
+mv "$IR/provision/steps.off" "$IR/provision/steps"
+unset -v _bs_out
 # --only dev,check runs git + nvim + check AND authenticates sudo (git/nvim setup need sudo).
-: >"$IR/ran"; : >"$IR/sudo.log"
+: >"$IR/ran"
+: >"$IR/sudo.log"
 PATH="$IR/bin-ok:$PATH" bash "$IR/install.sh" --only dev,check </dev/null >/dev/null 2>&1 \
   || fail "install.sh --only dev,check failed"
 [[ "$(tr '\n' ' ' <"$IR/ran")" == "git-setup nvim-setup check validate-configs " ]] \

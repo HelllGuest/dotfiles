@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
 # Slice 2: labs / AI / rice scaffolding smoke.
 set -euo pipefail
+# Scripts resolve XDG_*_HOME before $HOME: drop the session's values so a
+# fake HOME is honored (otherwise they write into the real ~/.config).
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-fail() { echo "FAIL: $*" >&2; exit 1; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+# shellcheck source=lib/stageb.sh
+source "$ROOT/tests/lib/stageb.sh"
 
 for f in \
   "$ROOT/labs/scripts/labs-setup.sh" \
@@ -18,8 +26,7 @@ for f in \
   "$ROOT/stow/ghostty/.config/ghostty/theme.conf" \
   "$ROOT/stow/gnome-text-editor/.local/share/gtksourceview-5/styles/gruvbox-dark.xml" \
   "$ROOT/stow/btop/.config/btop/themes/gruvbox_dark.theme" \
-  "$ROOT/stow/applications/.local/share/applications/kali-disposable.desktop"
-do
+  "$ROOT/stow/applications/.local/share/applications/kali-disposable.desktop"; do
   [[ -f $f ]] || fail "missing $f"
 done
 
@@ -86,7 +93,8 @@ unset -v _fns _re
 # against home, its ancestors, hidden config dirs, the dotfiles repo, samples,
 # and sensitive host/socket paths (/run/user, /var/lib, /opt, whole /tmp, /tmp
 # session socket dirs, any dir holding a socket).
-_wd="$(mktemp -d)"; _wd="$(cd "$_wd" && pwd -P)"
+_wd="$(mktemp -d)"
+_wd="$(cd "$_wd" && pwd -P)"
 # Samples live outside the fake home so each refusal rule is tested on its own.
 mkdir -p "$_wd/home/u/.config/x" "$_wd/home/u/dotfiles/stow" "$_wd/home/u/proj/a" \
   "$_wd/srv/lab/samples/case1" "$_wd/home/u/labs/out"
@@ -96,10 +104,11 @@ python3 -c 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' 
 for _sh in bash zsh; do
   command -v "$_sh" >/dev/null || continue
   for _case in "home/u:refuse" "home:refuse" ".:refuse" "home/u/.config:refuse" "home/u/.config/x:refuse" \
-      "home/u/dotfiles:refuse" "home/u/dotfiles/stow:refuse" "srv/lab:refuse" "srv/lab/samples:refuse" \
-      "srv/lab/samples/case1:refuse" "srv:refuse" "home/u/sockproj:refuse" "home/u/sockproj/run:refuse" \
-      "home/u/proj:allow" "home/u/proj/a:allow"; do
-    _dir="$_wd/${_case%%:*}"; _want=${_case##*:}
+    "home/u/dotfiles:refuse" "home/u/dotfiles/stow:refuse" "srv/lab:refuse" "srv/lab/samples:refuse" \
+    "srv/lab/samples/case1:refuse" "srv:refuse" "home/u/sockproj:refuse" "home/u/sockproj/run:refuse" \
+    "home/u/proj:allow" "home/u/proj/a:allow"; do
+    _dir="$_wd/${_case%%:*}"
+    _want=${_case##*:}
     _got="$(cd "$_dir" && HOME="$_wd/home/u" LAB_OUT="$_wd/home/u/labs/out" LAB_SAMPLES="$_wd/srv/lab/samples" \
       "$_sh" -c 'source "$1"; _lab_work_dir' _ "$ROOT/labs/lib/lab-workdir.sh" 2>/dev/null)"
     if [[ $_want == refuse ]]; then
@@ -109,13 +118,14 @@ for _sh in bash zsh; do
     fi
   done
   for _sysp in /run /run/user/1000 /var/lib /opt /tmp /srv/lab \
-      /tmp/.X11-unix /tmp/.ICE-unix /tmp/tmux-1000 /tmp/tmux-1000/x /tmp/ssh-abc123 /tmp/systemd-private-x; do
+    /tmp/.X11-unix /tmp/.ICE-unix /tmp/tmux-1000 /tmp/tmux-1000/x /tmp/ssh-abc123 /tmp/systemd-private-x; do
     _r="$(HOME="$_wd/home/u" LAB_SAMPLES="$_wd/srv/lab/samples" \
       "$_sh" -c 'source "$1"; _lab_path_refusal_reason "$2"' _ "$ROOT/labs/lib/lab-workdir.sh" "$_sysp")"
     [[ -n $_r ]] || fail "$_sh: _lab_path_refusal_reason must refuse $_sysp"
   done
 done
-rm -rf "$_wd"; unset -v _wd _sh _case _dir _want _got _sysp _r
+rm -rf "$_wd"
+unset -v _wd _sh _case _dir _want _got _sysp _r
 # One implementation: lab-* wrappers and lab-mcp.sh both use the shared lib, and
 # the wrappers fail closed when it is missing.
 grep -q 'lib/lab-workdir.sh' "$ROOT/labs/scripts/lab-mcp.sh" \
@@ -123,11 +133,14 @@ grep -q 'lib/lab-workdir.sh' "$ROOT/labs/scripts/lab-mcp.sh" \
 ! grep -qE 'refusing|readlink -f -- "\$\{HOME' "$ROOT/labs/scripts/lab-mcp.sh" || fail "lab-mcp.sh must not keep its own work-dir logic"
 # Behaviour: lab-mcp's work_dir refuses $HOME under set -u even when LAB_SAMPLES is unset.
 _wfn="$(grep -E '^work_dir\(\)' "$ROOT/labs/scripts/lab-mcp.sh")"
-_h="$(mktemp -d)"; _h="$(cd "$_h" && pwd -P)"; mkdir -p "$_h/out"
+_h="$(mktemp -d)"
+_h="$(cd "$_h" && pwd -P)"
+mkdir -p "$_h/out"
 _got="$(cd "$_h" && env -u LAB_SAMPLES HOME="$_h" LAB_OUT="$_h/out" bash -euo pipefail -c \
   'source "$1"; '"$_wfn"'; work_dir' _ "$ROOT/labs/lib/lab-workdir.sh" 2>/dev/null)"
 [[ $_got == "$_h/out" ]] || fail "lab-mcp work_dir must refuse \$HOME without LAB_SAMPLES set (got $_got)"
-rm -rf -- "$_h"; unset -v _wfn _h _got
+rm -rf -- "$_h"
+unset -v _wfn _h _got
 grep -q 'labs/lib/lab-workdir.sh"' "$ROOT/stow/zsh/.shell-functions" || fail ".shell-functions must source the shared work-dir lib"
 [[ $(grep -cF 'work=$(_lab_work_dir) || return 1' "$ROOT/stow/zsh/.shell-functions") -eq 3 ]] \
   || fail "every lab must stop when _lab_work_dir refuses"
@@ -149,15 +162,15 @@ grep -q 'install-ponytail.sh' "$ROOT/ai/scripts/ai-stack-setup.sh" \
   || fail "ai-stack must still install ponytail"
 grep -E 'bash[[:space:]].*install-rea\.sh' "$ROOT/ai/scripts/ai-stack-setup.sh" \
   && fail "ai-stack must not install REA on host (use lab-re)" || true
-grep -E 'bash[[:space:]].*install-rea\.sh' "$ROOT/install.sh" \
+grep -E 'bash[[:space:]].*install-rea\.sh' <(stageb_source "$ROOT") \
   && fail "install.sh must not auto-run host install-rea (use lab-re)" || true
-grep -q 'AI_STACK_EXTRAS_ONLY=1' "$ROOT/install.sh" \
+grep -q 'AI_STACK_EXTRAS_ONLY=1' <(stageb_source "$ROOT") \
   || fail "install.sh must run ai-stack extras (OpenCode / hr-proxy)"
 grep -q 'AI_STACK_EXTRAS_ONLY' "$ROOT/ai/scripts/ai-stack-setup.sh" \
   || fail "ai-stack-setup.sh must honor AI_STACK_EXTRAS_ONLY"
-grep -q 'ollama-setup.sh' "$ROOT/install.sh" \
+grep -q 'ollama-setup.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must run ollama-setup.sh (P15 no-op elsewhere)"
-grep -q 'SKIP_OLLAMA' "$ROOT/install.sh" \
+grep -q 'SKIP_OLLAMA' <(stageb_source "$ROOT") \
   || fail "install.sh must allow SKIP_OLLAMA=1"
 
 grep -q 'jdk21-openjdk' "$ROOT/labs/lab-re/Containerfile" \
@@ -175,9 +188,9 @@ grep -q 'SETUP_LABS' "$ROOT/provision/scripts/configure.sh" || fail "configure m
 grep -q 'labs-setup.sh' "$ROOT/provision/scripts/configure.sh" || fail "configure must call labs-setup"
 grep -q 'ai-stack-setup.sh' "$ROOT/provision/scripts/configure.sh" || fail "configure must call ai-stack"
 grep -q 'rice-setup.sh' "$ROOT/provision/scripts/configure.sh" || fail "configure must call rice-setup"
-grep -q 'desktop/scripts/rice-setup.sh' "$ROOT/install.sh" \
+grep -q 'desktop/scripts/rice-setup.sh' <(stageb_source "$ROOT") \
   || fail "install.sh desktop must run rice-setup.sh (current Contour/htop/fastfetch rice)"
-grep -q 'SKIP_RICE' "$ROOT/install.sh" \
+grep -q 'SKIP_RICE' <(stageb_source "$ROOT") \
   || fail "install.sh must document SKIP_RICE=1 opt-out"
 grep -q 'LABS_SLICE2' "$ROOT/provision/scripts/configure.sh" \
   && fail "Slice 2 placeholders must be gone" || true
@@ -210,7 +223,7 @@ grep -qE 'zone=["'\'']lab-malware["'\'']' "$ROOT/security/scripts/firewalld-lab-
   || fail "virbr-malware bridge XML must set zone=lab-malware (stop libvirt reclaim)"
 _fw_zone_ln="$(grep -n -m1 '^ensure_lab_malware_zone$' "$ROOT/security/scripts/firewalld-lab-zones.sh" | cut -d: -f1)"
 _fw_start_ln="$(grep -n -m1 'virsh net-start virbr-malware' "$ROOT/security/scripts/firewalld-lab-zones.sh" | cut -d: -f1)"
-[[ -n $_fw_zone_ln && -n $_fw_start_ln ]] && (( _fw_zone_ln < _fw_start_ln )) \
+[[ -n $_fw_zone_ln && -n $_fw_start_ln ]] && ((_fw_zone_ln < _fw_start_ln)) \
   || fail "firewalld-lab-zones must create lab-malware zone before virsh net-start virbr-malware"
 unset -v _fw_zone_ln _fw_start_ln
 grep -q 'sudo firewall-cmd --permanent --get-zones' "$ROOT/security/scripts/firewalld-lab-zones.sh" \
@@ -310,8 +323,7 @@ grep -qE '^[^#]*dconf write.*/media-keys/' "$ROOT/desktop/scripts/gnome-console-
   PATH="$_p15_t/bin:$PATH" HOME="$_p15_t/home" XDG_CONFIG_HOME="$_p15_t/home/.config" \
     DMI_SYSFS_ROOT="$_p15_t/dmi" AI_STACK_EXTRAS_ONLY=1 \
     bash "$ROOT/ai/scripts/ai-stack-setup.sh" >/dev/null
-  python3 - "$_p15_t/home/.config/opencode/opencode.json" <<'PY' \
-    || fail "ai-stack-setup.sh failed to merge ollama into existing opencode.json"
+  python3 - "$_p15_t/home/.config/opencode/opencode.json" <<'PY' || fail "ai-stack-setup.sh failed to merge ollama into existing opencode.json"
 import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["mcp"]["obscura"]["enabled"] is True, d
@@ -325,8 +337,7 @@ PY
   PATH="$_p15_t/bin:$PATH" HOME="$_p15_t/home" XDG_CONFIG_HOME="$_p15_t/home/.config" \
     DMI_SYSFS_ROOT="$_p15_t/dmi" AI_STACK_EXTRAS_ONLY=1 \
     bash "$ROOT/ai/scripts/ai-stack-setup.sh" >/dev/null
-  python3 - "$_p15_t/home/.config/opencode/opencode.json" <<'PY' \
-    || fail "ai-stack-setup.sh overwrote existing model or provider.ollama or skipped telemetry opt-outs"
+  python3 - "$_p15_t/home/.config/opencode/opencode.json" <<'PY' || fail "ai-stack-setup.sh overwrote existing model or provider.ollama or skipped telemetry opt-outs"
 import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["model"] == "custom/model", d
@@ -349,8 +360,11 @@ PY
   _udev_block="$(sed -n '/^# adb udev (host)/,/^unset _legacy_udev$/p' "$ROOT/labs/scripts/labs-setup.sh")"
   [[ -n "$_udev_block" ]] || fail "labs-setup.sh missing udev block"
   # 1. Fresh install writes 0660 + TAG+="uaccess", no 0666/plugdev, and mode 0644 even under umask 077
-  (umask 077; PATH="$_ut/bin:$PATH" ANDROID_UDEV_USR="$_ut/usr/51-android.rules" \
-    ANDROID_UDEV_ETC="$_ut/etc/51-android.rules" bash -euo pipefail -c "$_udev_block" >/dev/null)
+  (
+    umask 077
+    PATH="$_ut/bin:$PATH" ANDROID_UDEV_USR="$_ut/usr/51-android.rules" \
+      ANDROID_UDEV_ETC="$_ut/etc/51-android.rules" bash -euo pipefail -c "$_udev_block" >/dev/null
+  )
   grep -q 'TAG+="uaccess"' "$_ut/etc/51-android.rules" || fail "labs-setup udev fresh install missing uaccess"
   grep -qE '0666|plugdev' "$_ut/etc/51-android.rules" && fail "labs-setup udev fresh install wrote 0666/plugdev" || true
   [[ "$(stat -c '%a' "$_ut/etc/51-android.rules")" == 644 ]] || fail "labs-setup udev rule must be mode 0644"
@@ -415,7 +429,8 @@ PY
 grep -q 'lib/lab-workdir.sh' "$ROOT/ai/scripts/agent-run.sh" \
   || fail "agent-run.sh must source shared labs/lib/lab-workdir.sh"
 (
-  _ar="$(mktemp -d)"; _ar="$(cd "$_ar" && pwd -P)"
+  _ar="$(mktemp -d)"
+  _ar="$(cd "$_ar" && pwd -P)"
   trap 'rm -rf "$_ar"' EXIT
   mkdir -p "$_ar/bin" "$_ar/home/u/.ssh" "$_ar/home/u/dotfiles/sub" "$_ar/home/u/proj/a" "$_ar/srv/lab/samples/case1"
   mkdir -p "$_ar/home/u/sockproj"
@@ -423,11 +438,11 @@ grep -q 'lib/lab-workdir.sh' "$ROOT/ai/scripts/agent-run.sh" \
   printf '#!/bin/sh\necho PODMAN_OK\n' >"$_ar/bin/podman"
   chmod +x "$_ar/bin/podman"
   for _bad in "$_ar/home/u" "$_ar/home" "$_ar/home/u/.ssh" "$_ar/home/u/dotfiles" "$_ar/home/u/dotfiles/sub" \
-      "$_ar/srv/lab/samples" "$_ar/srv/lab/samples/case1" "$_ar/home/u/sockproj" \
-      /run /var/lib /opt /tmp /tmp/.X11-unix "/tmp/tmux-$(id -u)"; do
+    "$_ar/srv/lab/samples" "$_ar/srv/lab/samples/case1" "$_ar/home/u/sockproj" \
+    /run /var/lib /opt /tmp /tmp/.X11-unix "/tmp/tmux-$(id -u)"; do
     [[ -d "$_bad" ]] || continue
     if PATH="$_ar/bin:$PATH" HOME="$_ar/home/u" LAB_SAMPLES="$_ar/srv/lab/samples" \
-        bash "$ROOT/ai/scripts/agent-run.sh" "$_bad" alpine:3.20 >/dev/null 2>&1; then
+      bash "$ROOT/ai/scripts/agent-run.sh" "$_bad" alpine:3.20 >/dev/null 2>&1; then
       fail "agent-run.sh must refuse $_bad"
     fi
   done
@@ -506,7 +521,8 @@ done
   || fail "missing nvim rice_* colorschemes"
 # Active defaults must match one of their shipped templates (no silent drift).
 _match_any() {
-  local def=$1 f; shift
+  local def=$1 f
+  shift
   for f in "$@"; do cmp -s "$def" "$f" && return 0; done
   return 1
 }
@@ -551,9 +567,9 @@ grep -q 'logos/gruvbox.png' "$ROOT/stow/fastfetch/.config/fastfetch/gruvbox.json
   || fail "fastfetch gruvbox must point at logos/gruvbox.png"
 grep -q 'logos/secops.png' "$ROOT/stow/fastfetch/.config/fastfetch/secops.jsonc" \
   || fail "fastfetch secops must point at logos/secops.png"
-[[ -f $ROOT/stow/fastfetch/.config/fastfetch/logos/goku.png \
-  && -f $ROOT/stow/fastfetch/.config/fastfetch/logos/gruvbox.png \
-  && -f $ROOT/stow/fastfetch/.config/fastfetch/logos/secops.png ]] \
+[[ -f $ROOT/stow/fastfetch/.config/fastfetch/logos/goku.png &&
+  -f $ROOT/stow/fastfetch/.config/fastfetch/logos/gruvbox.png &&
+  -f $ROOT/stow/fastfetch/.config/fastfetch/logos/secops.png ]] \
   || fail "missing fastfetch logo PNGs"
 grep -qE '^[[:space:]]*colors: gruvbox-dark$' "$ROOT/stow/contour/.config/contour/contour.yml" \
   || fail "contour.yml default colors must be gruvbox-dark"
@@ -602,15 +618,21 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
     "$_rt/cfg/contour" "$_rt/cfg/htop" "$_rt/state" "$_rt/empty" "$_rt/bin"
   # Stubs log their arguments: the wrappers must pick the override config.
   for _c in fastfetch btop btm; do
-    printf '#!/bin/sh\necho "%s $*" >>"$RICE_LOG"\n' "$_c" >"$_rt/bin/$_c"; chmod +x "$_rt/bin/$_c"
+    printf '#!/bin/sh\necho "%s $*" >>"$RICE_LOG"\n' "$_c" >"$_rt/bin/$_c"
+    chmod +x "$_rt/bin/$_c"
   done
-  printf '#!/bin/sh\n[ "$1" = generate ] && printf "di=01;33:%%s=1" "$2"\n' >"$_rt/bin/vivid"; chmod +x "$_rt/bin/vivid"
-  printf '#!/bin/sh\necho "htop HTOPRC=${HTOPRC:-} $*" >>"$RICE_LOG"\n' >"$_rt/bin/htop"; chmod +x "$_rt/bin/htop"
+  printf '#!/bin/sh\n[ "$1" = generate ] && printf "di=01;33:%%s=1" "$2"\n' >"$_rt/bin/vivid"
+  chmod +x "$_rt/bin/vivid"
+  printf '#!/bin/sh\necho "htop HTOPRC=${HTOPRC:-} $*" >>"$RICE_LOG"\n' >"$_rt/bin/htop"
+  chmod +x "$_rt/bin/htop"
   # Contour: real binary stub + stowed rice wrapper (CONTOUR_BIN).
-  printf '#!/bin/sh\necho "contour $*" >>"$RICE_LOG"\n' >"$_rt/bin/contour-real"; chmod +x "$_rt/bin/contour-real"
-  cp "$ROOT/stow/contour/.local/bin/contour" "$_rt/bin/contour"; chmod +x "$_rt/bin/contour"
+  printf '#!/bin/sh\necho "contour $*" >>"$RICE_LOG"\n' >"$_rt/bin/contour-real"
+  chmod +x "$_rt/bin/contour-real"
+  cp "$ROOT/stow/contour/.local/bin/contour" "$_rt/bin/contour"
+  chmod +x "$_rt/bin/contour"
   # Never touch the real session bus from rice-theme GNOME hooks.
-  printf '#!/bin/sh\necho "gsettings $*" >>"$RICE_LOG"\n' >"$_rt/bin/gsettings"; chmod +x "$_rt/bin/gsettings"
+  printf '#!/bin/sh\necho "gsettings $*" >>"$RICE_LOG"\n' >"$_rt/bin/gsettings"
+  chmod +x "$_rt/bin/gsettings"
   cp "$ROOT"/stow/fastfetch/.config/fastfetch/*.jsonc "$_rt/cfg/fastfetch/"
   cp "$ROOT"/stow/fastfetch/.config/fastfetch/logos/*.png "$_rt/cfg/fastfetch/logos/" 2>/dev/null || true
   cp "$ROOT/stow/btop/.config/btop/btop.conf" "$_rt/cfg/btop/"
@@ -654,14 +676,18 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
       || fail "$_sh: ff-preset list missing presets: $_fl"
     _rs 'ff-preset use minimal >/dev/null'
     [[ "$(cat "$_st/fastfetch")" == minimal ]] || fail "$_sh: ff-preset use must save the preset name"
-    : >"$RICE_LOG"; _rs 'ff'
+    : >"$RICE_LOG"
+    _rs 'ff'
     grep -qx "fastfetch --config $_rt/cfg/fastfetch/minimal.jsonc" "$RICE_LOG" || fail "$_sh: ff must use the saved preset: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'ff --pipe false'
+    : >"$RICE_LOG"
+    _rs 'ff --pipe false'
     grep -qx "fastfetch --config $_rt/cfg/fastfetch/minimal.jsonc --pipe false" "$RICE_LOG" || fail "$_sh: ff with non-config flags must keep saved preset: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'ff -c gruvbox'
+    : >"$RICE_LOG"
+    _rs 'ff -c gruvbox'
     grep -qx 'fastfetch -c gruvbox' "$RICE_LOG" || fail "$_sh: ff -c must pass through without override"
     _rs 'ff-preset reset >/dev/null'
-    : >"$RICE_LOG"; _rs 'ff'
+    : >"$RICE_LOG"
+    _rs 'ff'
     grep -qx 'fastfetch ' "$RICE_LOG" || fail "$_sh: ff after reset must run the repo config.jsonc"
     ! _rs 'ff-preset ../bad >/dev/null 2>&1' || fail "$_sh: ff-preset must reject traversal"
     # rice-theme --dry alone must error; --dry gruvbox must not write
@@ -689,27 +715,35 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
       || fail "$_sh: rice-theme gruvbox must set GNOME accent yellow: $(cat "$RICE_LOG")"
     grep -q 'gsettings set org.gnome.TextEditor style-scheme gruvbox-dark' "$RICE_LOG" \
       || fail "$_sh: rice-theme gruvbox must set TextEditor gruvbox-dark"
-    : >"$RICE_LOG"; _rs 'btm'
+    : >"$RICE_LOG"
+    _rs 'btm'
     grep -qx 'btm --theme gruvbox' "$RICE_LOG" || fail "$_sh: btm gruvbox must inject --theme gruvbox: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'btm -c'
+    : >"$RICE_LOG"
+    _rs 'btm -c'
     grep -qx 'btm --theme gruvbox -c' "$RICE_LOG" || fail "$_sh: btm -c (--celsius) must keep --theme gruvbox: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'btm -C /tmp/btm.toml'
+    : >"$RICE_LOG"
+    _rs 'btm -C /tmp/btm.toml'
     grep -qx 'btm -C /tmp/btm.toml' "$RICE_LOG" || fail "$_sh: btm -C must pass through: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'btm --theme default'
+    : >"$RICE_LOG"
+    _rs 'btm --theme default'
     grep -qx 'btm --theme default' "$RICE_LOG" || fail "$_sh: btm explicit --theme must pass through: $(cat "$RICE_LOG")"
     # dircolors fallback when vivid is absent and LS_COLORS is empty
     _lsc_fb="$(env -u LS_COLORS PATH="/usr/bin:/bin" XDG_CONFIG_HOME="$_rt/cfg" XDG_STATE_HOME="$_rt/state" \
       "$_sh" -c 'source "$1"; printf %s "${LS_COLORS:-}"' _ "$ROOT/stow/zsh/.shell-functions")"
     [[ -n $_lsc_fb ]] || fail "$_sh: _rice_apply_cli must populate LS_COLORS via dircolors when vivid is absent"
-    : >"$RICE_LOG"; _rs 'htop'
+    : >"$RICE_LOG"
+    _rs 'htop'
     grep -q "htop HTOPRC=$_st/htoprc" "$RICE_LOG" \
       || fail "$_sh: htop must use state HTOPRC under gruvbox: $(cat "$RICE_LOG")"
     grep -qx 'color_scheme=5' "$_st/htoprc" || fail "$_sh: htop gruvbox must use Black Night (5)"
-    : >"$RICE_LOG"; _rs 'btop'
+    : >"$RICE_LOG"
+    _rs 'btop'
     grep -qx "btop -c $_st/btop.conf --themes-dir $_rt/cfg/btop/themes" "$RICE_LOG" || fail "$_sh: btop must use the override: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'btop -p 1'
+    : >"$RICE_LOG"
+    _rs 'btop -p 1'
     grep -qx "btop -c $_st/btop.conf --themes-dir $_rt/cfg/btop/themes -p 1" "$RICE_LOG" || fail "$_sh: btop with non-config flags must keep override: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'btop -c custom.conf'
+    : >"$RICE_LOG"
+    _rs 'btop -c custom.conf'
     grep -qx 'btop -c custom.conf' "$RICE_LOG" || fail "$_sh: btop -c must pass through without override"
     grep -qx 'color_theme = "gruvbox_dark"' "$_st/btop.conf" || fail "$_sh: btop override missed color_theme"
     _tracked_unchanged || fail "$_sh: rice-theme modified a tracked config"
@@ -732,10 +766,12 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
     _sc="$(_rs 'printf %s "${STARSHIP_CONFIG:-}"')"
     [[ -z $_sc ]] || fail "$_sh: stale starship state must be ignored (got $_sc)"
     [[ ! -e $_st/starship ]] || fail "$_sh: stale starship state file must be removed"
-    : >"$RICE_LOG"; _rs 'btop'
+    : >"$RICE_LOG"
+    _rs 'btop'
     grep -qx 'btop ' "$RICE_LOG" || fail "$_sh: stale btop state must fall back to repo config: $(cat "$RICE_LOG")"
     [[ ! -e $_st/btop ]] || fail "$_sh: stale btop state file must be removed"
-    : >"$RICE_LOG"; _rs 'ff'
+    : >"$RICE_LOG"
+    _rs 'ff'
     grep -qx 'fastfetch ' "$RICE_LOG" || fail "$_sh: stale fastfetch state must fall back: $(cat "$RICE_LOG")"
     [[ ! -e $_st/fastfetch ]] || fail "$_sh: stale fastfetch state file must be removed"
     # Broken theme.local.* links to missing themes must be removed at shell start.
@@ -766,17 +802,22 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
     [[ $_bat == Nord ]] || fail "$_sh: rice-theme secops must set BAT_THEME=Nord (got $_bat)"
     _lsc="$(_rs 'printf %s "${LS_COLORS:-}"')"
     [[ $_lsc == *"nord=1"* ]] || fail "$_sh: rice-theme secops must set LS_COLORS via vivid nord (got $_lsc)"
-    : >"$RICE_LOG"; _rs 'btm'
+    : >"$RICE_LOG"
+    _rs 'btm'
     grep -qx 'btm --theme nord' "$RICE_LOG" || fail "$_sh: btm secops must inject --theme nord: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'htop'
+    : >"$RICE_LOG"
+    _rs 'htop'
     grep -qx 'color_scheme=7' "$_st/htoprc" || fail "$_sh: htop secops must use Nord (7)"
-    : >"$RICE_LOG"; _rs 'contour'
+    : >"$RICE_LOG"
+    _rs 'contour'
     grep -qx "contour config $_st/contour.yml" "$RICE_LOG" \
       || fail "$_sh: contour wrapper must pass state config: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'contour version'
+    : >"$RICE_LOG"
+    _rs 'contour version'
     grep -qx 'contour version' "$RICE_LOG" \
       || fail "$_sh: contour version must pass through without config inject: $(cat "$RICE_LOG")"
-    : >"$RICE_LOG"; _rs 'contour config /tmp/x.yml'
+    : >"$RICE_LOG"
+    _rs 'contour config /tmp/x.yml'
     grep -qx 'contour config /tmp/x.yml' "$RICE_LOG" \
       || fail "$_sh: explicit contour config must pass through: $(cat "$RICE_LOG")"
     # reset: every override gone, repo defaults back, STARSHIP_CONFIG cleared; kitty stub restored
@@ -784,8 +825,8 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
     _sc="$(_rs 'rice-theme reset >/dev/null; printf %s "${STARSHIP_CONFIG:-}"')"
     [[ -z $_sc ]] || fail "$_sh: rice-theme reset must clear STARSHIP_CONFIG"
     [[ -z "$(ls -A "$_st")" ]] || fail "$_sh: rice-theme reset left state: $(ls -A "$_st")"
-    [[ ! -e $_rt/cfg/ghostty/theme.local.conf && ! -L $_rt/cfg/ghostty/theme.local.conf \
-      && ! -L $_rt/cfg/alacritty/theme.local.toml ]] \
+    [[ ! -e $_rt/cfg/ghostty/theme.local.conf && ! -L $_rt/cfg/ghostty/theme.local.conf &&
+      ! -L $_rt/cfg/alacritty/theme.local.toml ]] \
       || fail "$_sh: rice-theme reset must remove ghostty/alacritty theme.local links"
     [[ ! -L $_rt/cfg/kitty/theme.local.conf && -f $_rt/cfg/kitty/theme.local.conf ]] \
       || fail "$_sh: rice-theme reset must restore kitty theme.local.conf stub"

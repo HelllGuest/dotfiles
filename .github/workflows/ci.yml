@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # shell format check diffs against the push/PR base
 
       - name: Secret pattern scan
         shell: bash
@@ -64,7 +66,7 @@ jobs:
           shellcheck -x -S warning -s bash \
             install.sh stow-only.sh uninstall.sh t14s-arch-install/install.sh \
             scripts/*.sh scripts/check.d/*.sh \
-            provision/scripts/*.sh provision/lib/*.sh \
+            provision/scripts/*.sh provision/lib/*.sh provision/steps/*.sh \
             system/scripts/*.sh \
             ai/scripts/*.sh ai/lib/*.sh \
             desktop/scripts/*.sh desktop/lib/*.sh \
@@ -72,7 +74,36 @@ jobs:
             builds/scripts/*.sh \
             profiles/*.sh labs/*/*.sh \
             ai/rules/install.sh ai/rules/bin/agentsync ai/rules/lib/*.sh \
-            ai/rules/git-hooks/* stow/git/.config/git/templates/hooks/*
+            ai/rules/git-hooks/* stow/git/.config/git/templates/hooks/* \
+            tests/*.bats
+
+      - name: Shell format (changed files)
+        shell: bash
+        env:
+          FMT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          # Installed first: tests/fmt.bats needs it even when this check skips.
+          # Pinned (distro shfmt formats differently across versions). Bump
+          # .shfmt-version and SHFMT_SHA256 together; digest from the release's
+          # shfmt_<version>_linux_amd64 asset.
+          SHFMT_SHA256=76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
+          ver="$(<.shfmt-version)"
+          [[ $ver =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad .shfmt-version: $ver" >&2; exit 1; }
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          curl -fsSL --retry 3 -o "$bin/shfmt" \
+            "https://github.com/mvdan/sh/releases/download/${ver}/shfmt_${ver}_linux_amd64"
+          echo "$SHFMT_SHA256  $bin/shfmt" | sha256sum -c -
+          chmod +x "$bin/shfmt"
+          echo "$bin" >>"$GITHUB_PATH"
+          export PATH="$bin:$PATH"
+          # schedule/dispatch and new-branch pushes have no base: nothing to diff.
+          if [[ -z $FMT_BASE || $FMT_BASE =~ ^0+$ ]] || ! git cat-file -e "$FMT_BASE^{commit}" 2>/dev/null; then
+            echo "skip: no base revision for this event"
+            exit 0
+          fi
+          bash scripts/fmt.sh --check "$FMT_BASE"
 
       - name: Desktop launcher validation
         shell: bash
@@ -88,18 +119,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! command -v dialog >/dev/null 2>&1 || ! command -v whiptail >/dev/null 2>&1; then
+          if ! command -v dialog >/dev/null 2>&1 || ! command -v whiptail >/dev/null 2>&1 \
+            || ! command -v bats >/dev/null 2>&1; then
             sudo apt-get update -qq
-            sudo apt-get install -y -qq dialog whiptail
+            sudo apt-get install -y -qq dialog whiptail bats
           fi
-          failed=()
-          for t in tests/*.test.sh; do
-            bash "$t" || failed+=("$t")
-          done
-          if (( ${#failed[@]} )); then
-            printf 'FAILED (%d): %s\n' "${#failed[@]}" "${failed[*]}" >&2
-            exit 1
-          fi
+          make test
 
       - name: Stage A tests (stage-a)
         shell: bash
@@ -111,12 +136,22 @@ jobs:
             bash tests/smoke.test.sh
             shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034 install.sh
             shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154 lib/*.sh lib/steps/*.sh lib/chroot/*.sh
-            shellcheck -S warning tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
+            shellcheck -S warning tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
           )
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
+
+      - name: Format-stable tests (sandboxed)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Ubuntu 24.04 blocks unprivileged user namespaces via AppArmor; bwrap
+          # needs them. The runner VM is disposable.
+          sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo apt-get install -y -qq bubblewrap
+          bash scripts/test-fmt-stable.sh
 
       - name: Markdown lint
         env:
