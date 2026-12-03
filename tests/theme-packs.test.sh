@@ -299,7 +299,7 @@ FAKE_REPO="$T/repo"
 mkdir -p "$FAKE_REPO/desktop/scripts" "$FAKE_REPO/provision/lib"
 cp "$SCRIPT" "$FAKE_REPO/desktop/scripts/theme-packs.sh"
 cp "$ROOT/provision/lib/ui-menu.sh" "$FAKE_REPO/provision/lib/ui-menu.sh"
-printf '#!/bin/sh\necho "theme-setup-adwaita" >>"%s"\n' "$LOG" >"$FAKE_REPO/desktop/scripts/theme-setup.sh"
+printf '#!/bin/sh\necho "theme-setup-adwaita $*" >>"%s"\n' "$LOG" >"$FAKE_REPO/desktop/scripts/theme-setup.sh"
 chmod +x "$FAKE_REPO/desktop/scripts/theme-setup.sh"
 
 run_tp() {
@@ -527,7 +527,7 @@ grep -q 'gtk-tweaks MacTahoe-gtk-theme -g -r' "$LOG" \
   || fail "mactahoe had gdm=1 and must revert GDM"
 grep -q 'gse-install' "$LOG" && grep -q 'gse-uninstall' "$LOG" \
   || fail "GUI gdm submenu must install and uninstall gse-gdm"
-grep -q 'theme-setup-adwaita' "$LOG" || fail "GUI adwaita action must run theme-setup.sh"
+grep -qx 'theme-setup-adwaita --force' "$LOG" || fail "GUI adwaita action must run theme-setup.sh --force (packs stay installed)"
 
 # 10) Every upstream GitHub repo URL in theme-packs.sh must be 40-hex commit-pinned,
 # release archives must be 64-hex SHA-256 pinned, and commit pin mismatch must fail closed.

@@ -14,6 +14,8 @@ setup() {
   export XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" XDG_STATE_HOME="$H/.local/state"
   unset XDG_CACHE_HOME DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR
   export GIT_CONFIG_GLOBAL="$H/.gitconfig"
+  # shellcheck source=lib/isolation.sh
+  source "$ROOT/tests/lib/isolation.sh"
   mkdir -p "$T/bin" "$H" "$R" "$KIT/skills/verify" "$KIT/git-hooks"
   printf '# rules\n' >"$KIT/AGENTS.md"
   printf '#!/bin/sh\n' >"$KIT/bin_agentsync"
@@ -93,6 +95,7 @@ populate() {
 
 # uninstall ARGS…: run on the fake HOME / root. NO_STOW=1 skips the stow -D pass.
 uninstall() {
+  HOME="$H" require_isolated "$T" || return 1
   env HOME="$H" SYSTEM_ROOT="$R" AI_RULES_TARGET="$KIT" ${NO_STOW:+UNINSTALL_NO_STOW=1} \
     "$UNINSTALL" "$@" </dev/null 2>&1
 }
@@ -116,7 +119,17 @@ uninstall() {
   done
 }
 
+@test "the isolation guard refuses an XDG dir outside the test dir" {
+  # Outside $T but harmless: a missing guard could not delete anything real.
+  XDG_STATE_HOME=/nonexistent/state run uninstall --yes
+  echo "$output"
+  [[ $status -ne 0 && $output == *'XDG_STATE_HOME='*'is outside'* ]]
+  # Nothing was removed.
+  [[ -L $H/.zshrc ]]
+}
+
 @test "a non-interactive run without --yes fails closed, even with a piped y" {
+  HOME="$H" require_isolated "$T"
   run bash -c 'printf "y\n" | env HOME="$1" SYSTEM_ROOT="$2" AI_RULES_TARGET="$3" UNINSTALL_NO_STOW=1 "$4" 2>&1' \
     _ "$H" "$R" "$KIT" "$UNINSTALL"
   echo "$output"
