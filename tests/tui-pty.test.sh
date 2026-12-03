@@ -143,6 +143,11 @@ def run_pty_tui(*args, **kwargs):
     return run_pty(*args, tui=True, **kwargs)
 
 
+# Down arrow as a terminal sends it in application-cursor mode, which dialog
+# (ncurses keypad mode) switches on: dialog reads the CSI form "\x1b[B" as a
+# lone ESC, i.e. Cancel. whiptail accepts both forms.
+DOWN = b"\x1bOB"
+
 def check(name, cond, detail=""):
     if cond:
         print(f"ok {name}")
@@ -230,20 +235,20 @@ if ui_menu 'Cancel' a 'Alpha' b 'Beta'; then echo 'UNEXPECTED_OK'; else echo 'CA
         _env = {"INSTALL_UI": backend, "PATH": f"{_tmp}/bin:{os.environ['PATH']}"}
         # custom (Enter) -> Cancel -> returns to menu -> quit (8 downs + Enter)
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\r"), (0.4, cancel_keys), (0.4, b"\x1b[B"*8 + b"\r")], env=_env)
+                          [(0.4, b"\r"), (0.4, cancel_keys), (0.4, DOWN*8 + b"\r")], env=_env)
         check(f"install.sh {backend} PTY custom-cancel+quit",
               rc == 0 and "Installation cancelled." in out and not os.path.exists(_ran), f"rc={rc}")
         # custom -> uncheck all 13 default items (zsh, item 8, and configure, item 13, are off)
         # -> "No sections selected." -> Enter -> quit
-        _uncheck_all = b"".join((b" " if i not in (7, 12) else b"") + (b"\x1b[B" if i < 14 else b"") for i in range(15)) + b"\r"
+        _uncheck_all = b"".join((b" " if i not in (7, 12) else b"") + (DOWN if i < 14 else b"") for i in range(15)) + b"\r"
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\r"), (0.4, _uncheck_all), (0.4, b"\r"), (0.4, b"\x1b[B"*8 + b"\r")],
+                          [(0.4, b"\r"), (0.4, _uncheck_all), (0.4, b"\r"), (0.4, DOWN*8 + b"\r")],
                           rows=28, cols=110, env=_env)
         check(f"install.sh {backend} PTY custom-empty+quit",
               rc == 0 and "No sections selected." in out and "Installation cancelled." in out and not os.path.exists(_ran),
               f"rc={rc}")
         # custom -> uncheck the first 12 defaults, leave ONLY check (item 15) -> runs check+validate, no sudo
-        _only_check = b"".join((b" " if i not in (7, 12) else b"") + b"\x1b[B" for i in range(14)) + b"\r"
+        _only_check = b"".join((b" " if i not in (7, 12) else b"") + DOWN for i in range(14)) + b"\r"
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
                           [(0.4, b"\r"), (0.4, _only_check)], rows=28, cols=110, env=_env)
         _got = open(_ran).read().splitlines() if os.path.exists(_ran) else []
@@ -252,7 +257,7 @@ if ui_menu 'Cancel' a 'Alpha' b 'Beta'; then echo 'UNEXPECTED_OK'; else echo 'CA
         if os.path.exists(_ran): os.unlink(_ran)
         # check (7 downs + Enter) -> runs check+validate, never calls sudo
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\x1b[B"*7 + b"\r")], env=_env)
+                          [(0.4, DOWN*7 + b"\r")], env=_env)
         _got = open(_ran).read().splitlines() if os.path.exists(_ran) else []
         check(f"install.sh {backend} PTY check (no sudo)",
               rc == 0 and _got == ["check", "validate"], f"rc={rc} ran={_got}")
@@ -260,14 +265,14 @@ if ui_menu 'Cancel' a 'Alpha' b 'Beta'; then echo 'UNEXPECTED_OK'; else echo 'CA
         # zsh preset (3 downs + Enter) -> selects only the zsh section, which needs sudo
         # (the stub sudo fails, so nothing runs)
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\x1b[B"*3 + b"\r")], env=_env)
+                          [(0.4, DOWN*3 + b"\r")], env=_env)
         _got = open(_ran).read().splitlines() if os.path.exists(_ran) else []
         check(f"install.sh {backend} PTY zsh preset",
               rc == 1 and "Selected sections: zsh" in out and _got == ["SUDO"], f"rc={rc} ran={_got}")
         if os.path.exists(_ran): os.unlink(_ran)
         # configure (6 downs + Enter) -> opens configure.sh -> Back returns to install.sh menu -> Quit
         rc, out = run_pty_tui(["bash", os.path.join(_tmp, "install.sh")],
-                          [(0.4, b"\x1b[B"*6 + b"\r"), (0.5, cancel_keys), (0.5, cancel_keys)], env=_env)
+                          [(0.4, DOWN*6 + b"\r"), (0.5, cancel_keys), (0.5, cancel_keys)], env=_env)
         check(f"install.sh {backend} PTY configure back+quit",
               rc == 0 and "configure.sh finished" in out and "Installation cancelled." in out,
               f"rc={rc} tail={out[-200:]!r}")
@@ -315,7 +320,7 @@ printf 'SA=<%d|%d|%s|%s|%s>\\n' "$yes_rc" "$no_rc" "$inp" "$m" "$(printf '%s' "$
             (0.35, b"\r"),          # ui_yesno yes -> 0
             (0.35, b"\r"),          # ui_yesno no (defaultno) -> 1
             (0.35, b"\r"),          # ui_input default
-            (0.35, b"\x1b[B\r"),    # ui_menu Down -> b
+            (0.35, DOWN + b"\r"),    # ui_menu Down -> b
             (0.35, b"\r"),          # ui_checklist default x
         ],
         rows=24, cols=80,
@@ -350,7 +355,7 @@ printf 'SA_BACK=<%d|%d>\\n' "$m_rc" "$i_rc"
 """],
         [
             (0.60, scroll_keys),        # 13-line ui_info (scrolltext on whiptail)
-            (0.35, b"\x1b[B\r"),        # ui_menu Down -> back row -> rc=10
+            (0.35, DOWN + b"\r"),        # ui_menu Down -> back row -> rc=10
             (0.35, input_back),         # ui_input Back button -> rc=10
         ],
         rows=24, cols=80,
