@@ -131,6 +131,7 @@ Nothing fails silently: every failed step or missing prerequisite is recorded an
 
 * **GPU filtering:** `pacman.txt` skips Intel GPU packages on T14s AMD and installs NVIDIA packages only when `has_nvidia_gpu` detects a PCI `10de` display device (Optimus config lives in `profiles/thinkpad-p15.sh`).
 * **Config only (no root):** `./stow-only.sh` (stows `$HOME` packages and enables `tmp-semgrep-cleanup.timer`; skips `/etc`, `zram`, `gdm`).
+* **Shell only:** `./install.sh --zsh` (also the "Minimal shell" menu preset) installs zsh, git, fzf, eza, bat, zoxide, starship, atuin, fastfetch, btop and vivid, stows only `zsh`, `starship`, `atuin`, `fastfetch` and `btop`, sets the login shell to zsh and imports history into atuin; nothing else (no GNOME, `/etc`, Node or other stow packages). An existing `~/.zshrc` or `~/.config/starship.toml` that is not the Stage A seed blocks stow: move it aside first (`~/.zshrc.local` is the place for local additions). `rice-theme gruvbox|secops` works afterwards; terminal emulators and their themes come from `bash desktop/scripts/rice-setup.sh`. `./uninstall.sh --only stow` removes the links.
 * **Uninstall:** `./uninstall.sh [--dry-run|--all|--only …|--skip …|--yes|--list]` (default scope: user `units`, `stow`, `ai`; privileged `/etc` layers `browsers`, `location`, `system` are opt-in; never deletes packages, GNOME dconf, or personal data).
 
 #### Verification (`check.sh`)
