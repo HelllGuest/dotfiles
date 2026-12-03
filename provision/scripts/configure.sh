@@ -18,10 +18,10 @@ source "$REPO_ROOT/provision/lib/ui-menu.sh"
 
 while (($#)); do
   case $1 in
-    --gui|--zenity) CONFIGURE_UI=gui ;;
+    --gui | --zenity) CONFIGURE_UI=gui ;;
     --tui) CONFIGURE_UI=tui ;;
     --plain) CONFIGURE_UI=plain ;;
-    -h|--help)
+    -h | --help)
       echo "usage: configure.sh [--tui|--gui|--plain]"
       echo "  env: CONFIGURE_UI=plain|tui|dialog|whiptail|gui|zenity  CONFIGURE_ONCE=1"
       exit 0
@@ -67,28 +67,29 @@ run_mod() {
 # Checklist → run selected modules (fail-fast). Returns 1 if checklist aborted.
 run_modules_batch() {
   local OPTS
-  OPTS="$(UI_CANCEL_LABEL=Back ui_checklist "Stage B modules" \
-    SETUP_FIREWALLD "firewalld drop + libvirt + lab-malware zones" on \
-    APPLY_PROFILE "Re-run machine profile (detect / hostname)" off \
-    SETUP_OLLAMA "P15: ollama-cuda + qwen models (localhost)" "$OLLAMA_STATE" \
-    SETUP_LABS "Labs lab-triage/re/android/web (+ capture)" off \
-    SETUP_DETONATE "Detonation VMs + INetSim/PolarProxy" off \
-    SETUP_AI "AI MCP / Headroom / OpenCode / Ponytail" off \
-    SETUP_RICE "Re-run terminal/CLI rice (also runs on install desktop)" off \
-    SETUP_THEMES "GNOME theme packs manager (install/uninstall)" off
+  OPTS="$(
+    UI_CANCEL_LABEL=Back ui_checklist "Stage B modules" \
+      SETUP_FIREWALLD "firewalld drop + libvirt + lab-malware zones" on \
+      APPLY_PROFILE "Re-run machine profile (detect / hostname)" off \
+      SETUP_OLLAMA "P15: ollama-cuda + qwen models (localhost)" "$OLLAMA_STATE" \
+      SETUP_LABS "Labs lab-triage/re/android/web (+ capture)" off \
+      SETUP_DETONATE "Detonation VMs + INetSim/PolarProxy" off \
+      SETUP_AI "AI MCP / Headroom / OpenCode / Ponytail" off \
+      SETUP_RICE "Re-run terminal/CLI rice (also runs on install desktop)" off \
+      SETUP_THEMES "GNOME theme packs manager (install/uninstall)" off
   )" || return 1
 
   CONFIGURE_STEP=0
   CONFIGURE_STEPS=0
   selected SETUP_FIREWALLD && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
   selected APPLY_PROFILE && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
-  selected SETUP_OLLAMA && (( is_p15 )) && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
+  selected SETUP_OLLAMA && ((is_p15)) && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
   selected SETUP_LABS && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
   selected SETUP_DETONATE && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
   selected SETUP_AI && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
   selected SETUP_RICE && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
   selected SETUP_THEMES && CONFIGURE_STEPS=$((CONFIGURE_STEPS + 1))
-  (( CONFIGURE_STEPS < 1 )) && CONFIGURE_STEPS=1
+  ((CONFIGURE_STEPS < 1)) && CONFIGURE_STEPS=1
 
   if selected SETUP_FIREWALLD; then
     run_mod firewalld bash "$REPO_ROOT/security/scripts/firewalld-lab-zones.sh"
@@ -130,7 +131,7 @@ run_profile_only() {
 
 configure_once() {
   case ${CONFIGURE_ONCE:-0} in
-    1|Y|y|yes|on) return 0 ;;
+    1 | Y | y | yes | on) return 0 ;;
   esac
   # Headless plain (CI / serial with no TTY): one checklist then exit.
   [[ $UI == plain && ! -t 0 ]] && return 0
@@ -138,7 +139,10 @@ configure_once() {
 }
 
 if configure_once; then
-  run_modules_batch || { echo "configure: aborted"; exit 1; }
+  run_modules_batch || {
+    echo "configure: aborted"
+    exit 1
+  }
   echo "✓ configure.sh finished"
   exit 0
 fi
@@ -164,7 +168,7 @@ while true; do
       # Checklist Back/Cancel → back to menu. Module failure → exit 1 (run_mod).
       # CONFIGURE_STEP is how many modules ran.
       if run_modules_batch; then
-        if (( CONFIGURE_STEP > 0 )); then
+        if ((CONFIGURE_STEP > 0)); then
           ui_msg "Selected modules finished."
         else
           ui_msg "No modules ran."
@@ -174,7 +178,7 @@ while true; do
     profile)
       run_profile_only
       ;;
-    back|quit|*)
+    back | quit | *)
       echo "✓ configure.sh finished"
       exit 0
       ;;

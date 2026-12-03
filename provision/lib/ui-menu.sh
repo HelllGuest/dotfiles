@@ -26,7 +26,7 @@ ui_init() {
   fi
 
   case $req in
-    gui|zenity)
+    gui | zenity)
       if ! command -v zenity >/dev/null 2>&1; then
         echo "${0##*/}: ${env_name}=${req} requested, but 'zenity' is not installed" >&2
         return 1
@@ -47,7 +47,7 @@ ui_init() {
         return 1
       fi
       ;;
-    dialog|whiptail)
+    dialog | whiptail)
       if ! command -v "$req" >/dev/null 2>&1; then
         echo "${0##*/}: ${env_name}=${req} requested, but '${req}' is not installed" >&2
         return 1
@@ -84,19 +84,23 @@ ui_dims() {
   fi
   [[ $rows =~ ^[1-9][0-9]*$ ]] || rows=24
   [[ $cols =~ ^[1-9][0-9]*$ ]] || cols=80
-  UI_H=$want_h; (( rows - 2 < UI_H )) && UI_H=$(( rows - 2 )); (( UI_H < 12 )) && UI_H=12
-  UI_W=$want_w; (( cols - 4 < UI_W )) && UI_W=$(( cols - 4 )); (( UI_W < 40 )) && UI_W=40
+  UI_H=$want_h
+  ((rows - 2 < UI_H)) && UI_H=$((rows - 2))
+  ((UI_H < 12)) && UI_H=12
+  UI_W=$want_w
+  ((cols - 4 < UI_W)) && UI_W=$((cols - 4))
+  ((UI_W < 40)) && UI_W=40
   # Never exceed the actual terminal on tiny consoles.
-  (( UI_H > rows - 2 )) && UI_H=$(( rows - 2 ))
-  (( UI_W > cols - 2 )) && UI_W=$(( cols - 2 ))
-  (( UI_H < 1 )) && UI_H=1
-  (( UI_W < 1 )) && UI_W=1
-  if (( want_lh > 0 )); then
+  ((UI_H > rows - 2)) && UI_H=$((rows - 2))
+  ((UI_W > cols - 2)) && UI_W=$((cols - 2))
+  ((UI_H < 1)) && UI_H=1
+  ((UI_W < 1)) && UI_W=1
+  if ((want_lh > 0)); then
     UI_LH=$want_lh
-    (( UI_H - 8 < UI_LH )) && UI_LH=$(( UI_H - 8 ))
-    (( UI_LH < 4 )) && UI_LH=4
-    (( UI_LH > UI_H - 6 )) && UI_LH=$(( UI_H - 6 ))
-    (( UI_LH < 1 )) && UI_LH=1
+    ((UI_H - 8 < UI_LH)) && UI_LH=$((UI_H - 8))
+    ((UI_LH < 4)) && UI_LH=4
+    ((UI_LH > UI_H - 6)) && UI_LH=$((UI_H - 6))
+    ((UI_LH < 1)) && UI_LH=1
   fi
   return 0
 }
@@ -190,12 +194,16 @@ ui_theme_cleanup() {
 # ui_checklist TITLE TAG DESC STATE [TAG DESC STATE ...] -> selected tags (one per line)
 # Set UI_CANCEL_LABEL=Back for sub-screens so TUI shows Back and plain accepts BACK.
 ui_checklist() {
-  local title=$1 cancel_lbl="${UI_CANCEL_LABEL:-Cancel}"; shift
+  local title=$1 cancel_lbl="${UI_CANCEL_LABEL:-Cancel}"
+  shift
   case $UI in
     zenity)
       local zargs=() tag item state flag
       while (($# >= 3)); do
-        tag=$1; item=$2; state=$3; shift 3
+        tag=$1
+        item=$2
+        state=$3
+        shift 3
         if [[ $state == on || $state == ON ]]; then flag=TRUE; else flag=FALSE; fi
         zargs+=("$flag" "$tag" "$item")
       done
@@ -217,8 +225,8 @@ ui_checklist() {
       # captures the tags, not the screen. --fullbuttons makes Ok/Back focus visible.
       ui_dims 26 104 16
       local lh=$UI_LH
-      (( UI_H - lh < 10 )) && lh=$(( UI_H - 10 ))
-      (( lh < 1 )) && lh=1
+      ((UI_H - lh < 10)) && lh=$((UI_H - 10))
+      ((lh < 1)) && lh=1
       whiptail --fullbuttons --backtitle "$UI_APP_TITLE" --separate-output \
         --cancel-button "$cancel_lbl" \
         --checklist "$title (Space: toggle · Enter: Ok · Tab: Ok/$cancel_lbl)" \
@@ -228,7 +236,10 @@ ui_checklist() {
       echo "$title" >&2
       local tag item state out=()
       while (($# >= 3)); do
-        tag=$1; item=$2; state=$3; shift 3
+        tag=$1
+        item=$2
+        state=$3
+        shift 3
         if [[ $state == on || $state == ON ]]; then
           printf '  [x] %s — %s\n' "$tag" "$item" >&2
           out+=("$tag")
@@ -260,7 +271,7 @@ ui_checklist() {
           [[ -n $_tok ]] && out+=("$_tok")
         done
       fi
-      if (( ${#out[@]} > 0 )); then
+      if ((${#out[@]} > 0)); then
         printf '%s\n' "${out[@]}"
       fi
       ;;
@@ -270,15 +281,19 @@ ui_checklist() {
 # ui_menu TITLE TAG DESC [TAG DESC ...] -> tag on stdout
 # Set UI_CANCEL_LABEL=Back for submenus so TUI shows Back, adds a Back row, and plain accepts b/back.
 ui_menu() {
-  local title=$1 cancel_lbl="${UI_CANCEL_LABEL:-Quit}"; shift
+  local title=$1 cancel_lbl="${UI_CANCEL_LABEL:-Quit}"
+  shift
   local auto_back=0 menu_items=("$@")
   if [[ $cancel_lbl == Back && $UI != plain ]]; then
     local _has_back=0 _idx=0
-    while (( _idx < ${#menu_items[@]} )); do
-      [[ ${menu_items[_idx]} == back ]] && { _has_back=1; break; }
+    while ((_idx < ${#menu_items[@]})); do
+      [[ ${menu_items[_idx]} == back ]] && {
+        _has_back=1
+        break
+      }
       _idx=$((_idx + 2))
     done
-    if (( ! _has_back )); then
+    if ((! _has_back)); then
       auto_back=1
       menu_items+=(back "Back")
     fi
@@ -288,18 +303,24 @@ ui_menu() {
     zenity)
       local zargs=() t d flag first=1 matched=0 idx=0
       if [[ -n ${DEFAULT_MENU_ITEM:-} ]]; then
-        while (( idx < ${#menu_items[@]} )); do
-          [[ ${menu_items[idx]} == "$DEFAULT_MENU_ITEM" ]] && { matched=1; break; }
+        while ((idx < ${#menu_items[@]})); do
+          [[ ${menu_items[idx]} == "$DEFAULT_MENU_ITEM" ]] && {
+            matched=1
+            break
+          }
           idx=$((idx + 2))
         done
       fi
       idx=0
-      while (( idx + 1 < ${#menu_items[@]} )); do
-        t=${menu_items[idx]}; d=${menu_items[idx + 1]}; idx=$((idx + 2))
-        if (( matched )); then
+      while ((idx + 1 < ${#menu_items[@]})); do
+        t=${menu_items[idx]}
+        d=${menu_items[idx + 1]}
+        idx=$((idx + 2))
+        if ((matched)); then
           if [[ $t == "$DEFAULT_MENU_ITEM" ]]; then flag=TRUE; else flag=FALSE; fi
-        elif (( first )); then
-          flag=TRUE; first=0
+        elif ((first)); then
+          flag=TRUE
+          first=0
         else
           flag=FALSE
         fi
@@ -321,8 +342,8 @@ ui_menu() {
     whiptail)
       ui_dims 20 96 10
       local lh=$UI_LH
-      (( UI_H - lh < 10 )) && lh=$(( UI_H - 10 ))
-      (( lh < 1 )) && lh=1
+      ((UI_H - lh < 10)) && lh=$((UI_H - 10))
+      ((lh < 1)) && lh=1
       pick="$(whiptail --fullbuttons --backtitle "$UI_APP_TITLE" \
         --default-item "${DEFAULT_MENU_ITEM:-}" \
         --cancel-button "$cancel_lbl" --ok-button Select \
@@ -331,9 +352,13 @@ ui_menu() {
     *)
       echo "$title" >&2
       local tags=() descs=() t d i=0 idx=0
-      while (( idx + 1 < ${#menu_items[@]} )); do
-        t=${menu_items[idx]}; d=${menu_items[idx + 1]}; idx=$((idx + 2))
-        tags+=("$t"); descs+=("$d"); i=$((i + 1))
+      while ((idx + 1 < ${#menu_items[@]})); do
+        t=${menu_items[idx]}
+        d=${menu_items[idx + 1]}
+        idx=$((idx + 2))
+        tags+=("$t")
+        descs+=("$d")
+        i=$((i + 1))
         printf '  %d) %s [%s]\n' "$i" "$d" "$t" >&2
       done
       # End of input (Ctrl-D) on an empty line quits/goes back; text typed before
@@ -345,10 +370,10 @@ ui_menu() {
       while true; do
         read -r -p "$prompt" pick || [[ -n $pick ]] || return 1
         [[ -z $pick ]] && pick=1
-        if [[ $cancel_lbl == Back && ( ${pick,,} == b || ${pick,,} == back ) ]]; then
+        if [[ $cancel_lbl == Back && (${pick,,} == b || ${pick,,} == back) ]]; then
           return 1
         fi
-        if [[ $pick =~ ^[0-9]+$ ]] && (( pick >= 1 && pick <= i )); then
+        if [[ $pick =~ ^[0-9]+$ ]] && ((pick >= 1 && pick <= i)); then
           pick="${tags[pick - 1]}"
           break
         fi
@@ -356,7 +381,7 @@ ui_menu() {
       done
       ;;
   esac
-  if (( auto_back )) && [[ $pick == back ]]; then
+  if ((auto_back)) && [[ $pick == back ]]; then
     return 1
   fi
   printf '%s' "$pick"
@@ -367,8 +392,14 @@ ui_menu() {
 ui_msg() {
   case $UI in
     zenity) zenity --info --title="$UI_APP_TITLE" --no-markup --text="$1" --width=520 || true ;;
-    dialog) ui_dims 14 72; dialog --colors --backtitle "$UI_APP_TITLE" --msgbox "$1" "$UI_H" "$UI_W" || true ;;
-    whiptail) ui_dims 14 72; whiptail --fullbuttons --backtitle "$UI_APP_TITLE" --msgbox "$1" "$UI_H" "$UI_W" || true ;;
+    dialog)
+      ui_dims 14 72
+      dialog --colors --backtitle "$UI_APP_TITLE" --msgbox "$1" "$UI_H" "$UI_W" || true
+      ;;
+    whiptail)
+      ui_dims 14 72
+      whiptail --fullbuttons --backtitle "$UI_APP_TITLE" --msgbox "$1" "$UI_H" "$UI_W" || true
+      ;;
     *) printf '%s\n' "$1" ;;
   esac
 }

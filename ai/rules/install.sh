@@ -19,7 +19,7 @@ sync_kit_cp() {
     rel="${f#"$dst"/}"
     # Match rsync: --exclude '.git/' --exclude '*.bak' (keep those on dst)
     case "$rel" in
-      .git|.git/*) continue ;;
+      .git | .git/*) continue ;;
     esac
     [[ "$rel" == *.bak ]] && continue
     if [[ ! -e "$src/$rel" && ! -L "$src/$rel" ]]; then
@@ -31,7 +31,7 @@ sync_kit_cp() {
     rel="${d#"$dst"/}"
     [[ -z "$rel" || "$rel" == "." ]] && continue
     case "$rel" in
-      .git|.git/*) continue ;;
+      .git | .git/*) continue ;;
     esac
     if [[ ! -e "$src/$rel" ]]; then
       rmdir "$d" 2>/dev/null || true
@@ -128,7 +128,10 @@ ln -sfn "$TARGET/AGENTS.md" "$HOME/.gemini/config/AGENTS.md"
 ln -sfn "$TARGET/AGENTS.md" "$HOME/.gemini/config/GEMINI.md"
 
 KIT_FAILED=()
-kit_fail() { echo "  ✗ $*" >&2; KIT_FAILED+=("$*"); }
+kit_fail() {
+  echo "  ✗ $*" >&2
+  KIT_FAILED+=("$*")
+}
 
 # Shared telemetry merge helpers (also sourced by security/lib/telemetry.sh).
 # shellcheck source=lib/vscode-settings-merge.sh
@@ -201,8 +204,7 @@ done < <(vscode_settings_targets)
 _dot_root="${DOTFILES_DIR:-$HOME/dotfiles}"
 for STOW_SETTINGS in \
   "$_dot_root/stow/vscode/.config/Code/User/settings.json" \
-  "$_dot_root/stow/vscode/.config/VSCodium/User/settings.json"
-do
+  "$_dot_root/stow/vscode/.config/VSCodium/User/settings.json"; do
   if [[ -f "$STOW_SETTINGS" ]]; then
     merge_vscode_settings "$STOW_SETTINGS" "dotfiles stow $(basename "$(dirname "$(dirname "$(dirname "$STOW_SETTINGS")")")") settings"
   fi

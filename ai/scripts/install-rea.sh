@@ -21,7 +21,6 @@
 #   bash ai/scripts/install-rea.sh
 #   INSTALL_HOPPER=1 bash ai/scripts/install-rea.sh
 
-
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -39,7 +38,10 @@ GHIDRA_INSTALL_DIR="${GHIDRA_INSTALL_DIR:-/opt/ghidra}"
 HOPPER_LAUNCHER_PATH="${HOPPER_LAUNCHER_PATH:-/opt/hopper/bin/Hopper}"
 ENV_D="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/rea.conf"
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
 
@@ -64,12 +66,12 @@ else
 fi
 
 mkdir -p "$(dirname "$ENV_D")"
-cat > "$ENV_D" <<EOF
+cat >"$ENV_D" <<EOF
 REA_JADX_MCP_JAR=${JADX_JAR}
 GHIDRA_INSTALL_DIR=${GHIDRA_INSTALL_DIR}
 EOF
 if [[ -x "$HOPPER_LAUNCHER_PATH" ]]; then
-  echo "HOPPER_LAUNCHER_PATH=${HOPPER_LAUNCHER_PATH}" >> "$ENV_D"
+  echo "HOPPER_LAUNCHER_PATH=${HOPPER_LAUNCHER_PATH}" >>"$ENV_D"
 fi
 say "wrote $ENV_D (no JAVA_HOME — MCP sets JDK 21+; Android shell may keep 17)"
 

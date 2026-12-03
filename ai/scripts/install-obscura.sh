@@ -27,7 +27,10 @@ OBSCURA_VARIANT="${OBSCURA_VARIANT:-stealth}"
 OBSCURA_VERSION="${OBSCURA_VERSION:-v0.2.7}"
 OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
 
@@ -38,14 +41,14 @@ command -v python3 >/dev/null 2>&1 || die "python3 required"
 
 arch="$(uname -m)"
 case "$arch" in
-  x86_64|amd64) arch_tag=x86_64-linux ;;
-  aarch64|arm64) arch_tag=aarch64-linux ;;
+  x86_64 | amd64) arch_tag=x86_64-linux ;;
+  aarch64 | arm64) arch_tag=aarch64-linux ;;
   *) die "unsupported arch: $arch" ;;
 esac
 
 suffix=""
 case "$OBSCURA_VARIANT" in
-  ""|render) suffix="" ;;
+  "" | render) suffix="" ;;
   stealth) suffix="-stealth" ;;
   no-render) suffix="-no-render" ;;
   no-render-stealth) suffix="-no-render-stealth" ;;

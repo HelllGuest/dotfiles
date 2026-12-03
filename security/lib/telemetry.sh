@@ -55,7 +55,7 @@ telemetry_ensure_flutter() {
   if [[ -f "$TELEMETRY_FLUTTER_CFG" ]] && grep -q '^reporting=0' "$TELEMETRY_FLUTTER_CFG"; then
     return 0
   fi
-  cat > "$TELEMETRY_FLUTTER_CFG" <<'EOF'
+  cat >"$TELEMETRY_FLUTTER_CFG" <<'EOF'
 # Flutter/Dart telemetry — reporting disabled (privacy).
 # Managed via security/scripts/privacy-hardener.sh / stow/flutter
 reporting=0
@@ -126,7 +126,7 @@ telemetry_ensure_opencode() {
     .share = "disabled"
     | .autoupdate = false
     | .experimental = ((.experimental // {}) + {openTelemetry: false})
-  ' "$settings" > "$tmp"; then
+  ' "$settings" >"$tmp"; then
     _settings_write_atomic "$tmp" "$settings" 600
   else
     rm -f "$tmp"

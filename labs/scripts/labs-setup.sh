@@ -27,8 +27,10 @@ bash "$REPO_ROOT/labs/scripts/lab-detonate.sh" setup || echo "WARN: lab-detonate
 # setup builds lab-capture; capture-up cannot run without it, so stop here
 # instead of letting a failed build pass as the warning above.
 sudo podman image exists localhost/lab-capture:latest \
-  || { echo "✗ lab-capture image missing (rootful podman): fix the build, then bash labs/scripts/lab-detonate.sh setup" >&2; exit 1; }
-
+  || {
+    echo "✗ lab-capture image missing (rootful podman): fix the build, then bash labs/scripts/lab-detonate.sh setup" >&2
+    exit 1
+  }
 
 # adb udev (host) — Android devices for lab-android
 ANDROID_UDEV_USR="${ANDROID_UDEV_USR:-/usr/lib/udev/rules.d/51-android.rules}"

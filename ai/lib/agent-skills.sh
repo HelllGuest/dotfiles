@@ -2,7 +2,10 @@
 # lib/agent-skills.sh — shared Agent Skills CLI helpers
 # Sourced by install-ecosystem-skills.sh / install-re-skills.sh (REPO_ROOT set by caller).
 
-agent_skills_die() { echo "error: $*" >&2; exit 1; }
+agent_skills_die() {
+  echo "error: $*" >&2
+  exit 1
+}
 agent_skills_say() { printf '>> %s\n' "$*"; }
 agent_skills_warn() { echo "warning: $*" >&2; }
 

@@ -100,8 +100,7 @@ for stow_settings in \
   "$REPO_ROOT/stow/cursor/.config/Cursor/User/settings.json" \
   "$REPO_ROOT/stow/antigravity/.config/Antigravity IDE/User/settings.json" \
   "$REPO_ROOT/stow/vscode/.config/Code/User/settings.json" \
-  "$REPO_ROOT/stow/vscode/.config/VSCodium/User/settings.json"
-do
+  "$REPO_ROOT/stow/vscode/.config/VSCodium/User/settings.json"; do
   if [[ -f "$stow_settings" ]]; then
     telemetry_merge_vscode_settings "$stow_settings" "$TELEMETRY_KIT_VS" 2>/dev/null \
       && echo "  stow aligned $stow_settings" \
