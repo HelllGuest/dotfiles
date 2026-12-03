@@ -6,15 +6,15 @@ ui_bar() {
   local pct=${1:-0} w=${2:-10} filled empty i n bar=
   [[ $pct =~ ^[0-9]+$ ]] || pct=0
   [[ $w =~ ^[1-9][0-9]*$ ]] || w=10
-  (( pct > 100 )) && pct=100
-  n=$(( pct * w / 100 ))
+  ((pct > 100)) && pct=100
+  n=$((pct * w / 100))
   if [[ ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} == *UTF-8* ]]; then
     filled='█' empty='░'
   else
     filled='#' empty='-'
   fi
-  for (( i = 0; i < w; i++ )); do
-    if (( i < n )); then bar+="$filled"; else bar+="$empty"; fi
+  for ((i = 0; i < w; i++)); do
+    if ((i < n)); then bar+="$filled"; else bar+="$empty"; fi
   done
   printf '[%s]' "$bar"
 }
@@ -24,14 +24,16 @@ progress_line() {
   local cur=${1:-0} tot=${2:-1} label=${3:-} pct=0 bar c_bar="" c_cnt="" c_lbl="" c0=""
   [[ $cur =~ ^[0-9]+$ ]] || cur=0
   [[ $tot =~ ^[1-9][0-9]*$ ]] || tot=1
-  (( cur > tot )) && cur=$tot
-  pct=$(( cur * 100 / tot ))
+  ((cur > tot)) && cur=$tot
+  pct=$((cur * 100 / tot))
   bar="$(ui_bar "$pct" 20)"
   if [[ -w /dev/tty ]] && {
     if [[ -z ${NO_COLOR:-} && ${TERM:-} != dumb ]]; then
       c_bar=$'\e[0m' c_cnt=$'\e[2m' c_lbl=$'\e[1m' c0=$'\e[0m'
     fi
-    printf '%s%s%s %s%d/%d%s · %s%s%s\n' "$c_bar" "$bar" "$c0" "$c_cnt" "$cur" "$tot" "$c0" "$c_lbl" "$label" "$c0" >/dev/tty 2>/dev/null
+    # Braces: without a controlling tty the >/dev/tty open itself fails (ENXIO,
+    # though -w passes), and its error must not reach stderr; fall back below.
+    { printf '%s%s%s %s%d/%d%s · %s%s%s\n' "$c_bar" "$bar" "$c0" "$c_cnt" "$cur" "$tot" "$c0" "$c_lbl" "$label" "$c0" >/dev/tty; } 2>/dev/null
   }; then
     return 0
   fi
