@@ -280,7 +280,12 @@ Rehearses `configure.sh` + `./install.sh` on a throwaway qcow2 overlay over `~/a
 ```bash
 bash provision/scripts/vm-stageb-run.sh
 # overrides: OVERLAY=0 DISK=… WORK=… SSH_PORT=… RAM=4096 HOST_PKGCACHE=none
+# STAGEB_INSTALL_ARGS="--no-ai"   flags for the guest's install.sh
+# STAGEB_WALLPAPER=1              also run `wallpaper` end to end (fetches gse-gdm-extension)
+# STAGEB_SCREENSHOT=1             plus GDM greeter PNGs in $WORK (implies STAGEB_WALLPAPER=1)
 ```
+
+The guest gets `$WORK/stageb-src`: the repo's tracked and unignored files only (no gitignored local tools or overrides). The guest password is typed with echo off, so it stays out of `$WORK/stageb-serial.log`.
 
 | `DOTFILES_STAGEB_RESULT` | Meaning | Exit |
 |--------------------------|---------|------|
