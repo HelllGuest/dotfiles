@@ -1,3 +1,11 @@
 # Formatting-only commits for `git blame` to skip (GitHub reads this file too).
 # Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
 # Add the full hash of each shfmt-only commit below, one per line.
+# style(sh): apply shfmt to touched scripts
+08d60d9e249b9eb06ddc6cdf115e7019881a0cee
+# style(theme): apply shfmt to theme-packs.sh
+0c92eba71e175c29556ddcf851f9966985e5a3ea
+# style(check): apply shfmt to check.sh and 30-dotfile-links.sh
+6b5ec2452dc2959887d0fc612dfa67daa24b2228
+# style(vm): apply shfmt to vm-stageb-run.sh and vm-stageb-guest.sh
+6430ddac65956c20f2f86c1414c62e91d3a0afdd
