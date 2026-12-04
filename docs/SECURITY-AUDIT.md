@@ -132,6 +132,8 @@ ShellCheck showed no new warnings on the 27 changed shell files; docs lint 0
 issues; stow inventory unchanged. No host configuration was changed during the
 audit, no secrets were printed, and no destructive host commands ran.
 
+> **Paths:** findings use the audit-day layout. Scripts later moved out of `scripts/` into `provision/scripts/`, `security/scripts/`, `labs/scripts/`, `labs/lib/` and `ai/scripts/` (e.g. `scripts/dnscrypt-setup.sh` is now `security/scripts/dnscrypt-setup.sh`); `scripts/` keeps diagnostics and the Stage A handoffs. See the script map in [CONTRIBUTING.md](../CONTRIBUTING.md).
+
 > **Snapshot drift (post-audit):** 23 `tests/*.test.sh` as of 2026-11-22 (added
 > `tests/hardening-scripts.test.sh`). `gdm-shell-theme.sh` and its greeter hook
 > are gone; desktop look is stock Adwaita via `theme-setup.sh`. `virbr-malware`

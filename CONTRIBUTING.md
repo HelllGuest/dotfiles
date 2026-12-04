@@ -39,6 +39,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 ### GNOME & Security (`desktop/`, `security/`)
 
 * **Theme & dconf:** stock Adwaita via `desktop/scripts/theme-setup.sh`, which keeps the theme keys while a `theme-packs.sh` pack is installed (state in `~/.local/share/dotfiles/theme-packs/.installed/`; `--force` resets anyway). Do not add `gtk-theme`/`icon-theme`/`cursor-theme`/`user-theme`/`blur-my-shell` keys to `desktop/gnome/dconf/user.conf` (`backup-gsettings.sh` strips them and re-asserts enforced privacy keys; `tests/theme.bats` checks this). Keep `gnome-session-setup.sh` free of `stow --adopt`.
+* **GDM:** `/etc/dconf/profile/gdm` belongs to `gdm-setup.sh` (`system-db:gdm`). Login-screen tools add keyfiles to `/etc/dconf/db/gdm.d/` instead of replacing it: `wallpaper.sh` (`50-wallpaper` + locks, `40-gse-gdm`) installs gse-gdm-extension itself, patched, and theme-packs' `gse-gdm` goes through it (never upstream's `install.sh`). Pin bumps: `desktop/lib/gse-gdm.sh` plus `tests/wallpaper.bats`; the patch refuses an `extension.js` whose anchor line changed.
 * **Input:** keep stock GNOME touchpad/mouse/keyboard defaults (`reset-input-defaults.sh`).
 * **Location / VPN:** `vpn-location-sync.sh` runs as root via `pkexec`/NM dispatcher and reads only `/usr/local/share/vpn-location-sync/home.geolocation` (never user-writable repo paths). Re-run `security/scripts/location-setup.sh` after changes.
 * **Browser policies:** edit `security/browsers/policies/chromium-base.json` plus brand overlays (`chrome-extra.json`, `brave-extra.json`), validating key names against upstream policy schemas.
@@ -53,10 +54,10 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 * Tests that set a fake `HOME` must also `unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME`; scripts resolve those first and would otherwise write into the real `~/.config`.
 * **Health checks:** `scripts/check.sh` sources `scripts/check.d/NN-area.sh` in numeric order. Add new checks as numbered files using `✓`, `check_fail`, and `○`.
 * **Shared libraries (source, do not copy):**
-  * `provision/lib/`: `dmi.sh`, `install-steps.sh`, `no-ai.sh`, `pkg-lists.sh`, `progress.sh`, `rust-toolchain.sh`, `skel.sh`, `stage-a-handoff.sh`, `ui-menu.sh`
+  * `provision/lib/`: `dmi.sh`, `install-steps.sh`, `no-ai.sh`, `pkg-lists.sh`, `progress.sh`, `rust-toolchain.sh`, `skel.sh`, `stage-a-handoff.sh`, `ui-menu.sh`, `vm-common.sh`
   * `system/templates/`: ThinkPad charge threshold templates
-  * `ai/lib/`: `agent-skills.sh` (+ `ai/rules/lib/vscode-settings-merge.sh` for JSON telemetry merges)
-  * `desktop/lib/`: `input.sh`
+  * `ai/lib/`: `agent-skills.sh`, `jdk.sh` (+ `ai/rules/lib/vscode-settings-merge.sh` for JSON telemetry merges)
+  * `desktop/lib/`: `input.sh`, `pinned-git.sh` (commit-pinned shallow checkout), `gse-gdm.sh` (gse-gdm-extension URL/pin/UUID)
   * `security/lib/`: `browsers.sh`, `telemetry.sh`, `lab-malware-zone.sh`
   * `labs/lib/`: `lab-workdir.sh`
 
@@ -64,14 +65,14 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 
 | Subsystem | Path | Key entrypoints |
 |-----------|------|-----------------|
-| Orchestration | root & `provision/` | `install.sh` (+ `provision/steps/NN-*.sh`), `stow-only.sh`, `uninstall.sh`, `provision/scripts/{configure,apply-profile,detect-profile,install-flatpaks,install-aur,bootstrap-aur,install-fonts,install-photogimp,install-foxcage,install-re-extras,post-update,p15-dotfiles-preflight,arch-install-vmtest,vm-stageb-run,vm-stageb-guest}.sh` |
+| Orchestration | root & `provision/` | `install.sh` (+ `provision/steps/NN-*.sh`), `stow-only.sh`, `uninstall.sh`, `provision/scripts/{configure,apply-profile,detect-profile,install-flatpaks,install-aur,bootstrap-aur,install-fonts,install-photogimp,install-foxcage,install-re-extras,post-update,p15-dotfiles-preflight,arch-install-vmtest,vm-stageb-run,vm-stageb-guest,vm-stageb-wallpaper}.sh` |
 | System | `system/` | `system/scripts/{system-setup,zram-setup,tmp-to-disk,fingerprint-setup,rebuild-v3,thinkpad-charge-thresholds,thinkpad-health,snapshot}.sh` |
 | AI tooling | `ai/` | `ai/scripts/{sync-agent-skills,headroom-setup,install-headroom,install-rtk,ai-stack-setup,ollama-setup,agent-run,install-coding-agents,install-caveman,install-ponytail,install-android-ui-skills,install-ecosystem-skills,install-re-skills,install-rea,install-ghidra-cli,install-obscura}.sh` + `ai/rules/` |
-| Desktop | `desktop/` | `desktop/scripts/{gnome-session-setup,gnome-console-setup,install-extensions,fetch-gnome-extensions,install-dash2dock,rice-setup,theme-setup,theme-packs,gdm-setup,backup-gsettings,restore-gsettings,reset-input-defaults,cleanup-input-overrides,git-setup,nvim-setup}.sh` |
+| Desktop | `desktop/` | `desktop/scripts/{gnome-session-setup,gnome-console-setup,install-extensions,fetch-gnome-extensions,install-dash2dock,rice-setup,theme-setup,theme-packs,gdm-setup,backup-gsettings,restore-gsettings,reset-input-defaults,cleanup-input-overrides,git-setup,nvim-setup,wallpaper}.sh` |
 | Security | `security/` | `security/scripts/{privacy-hardener,browser-hardening,firewalld-lab-zones,firewalld-tailscale,location-setup,vpn-location-sync,proton-connectivity-check,proton-seed-serverlist,network-dns-setup,dnscrypt-setup,usbguard-setup,ops-hygiene,secrets-bootstrap,personal-backup}.sh` |
 | Labs & VMs | `labs/` | `labs/scripts/{labs-setup,lab-detonate,lab-mcp,kali-disposable,kali-lan-host-prep}.sh` |
 | Local builds | `builds/` | `builds/scripts/build-st.sh` |
-| Diagnostics & Stage A | `scripts/`, `stage-a/` | `scripts/{check,drift,validate-configs,lint-docs,list-stow-files,minimal-stow,arch-install*}.sh`, `scripts/check.d/*.sh`, `stage-a/` |
+| Diagnostics & Stage A | `scripts/`, `stage-a/` | `scripts/{check,drift,validate-configs,lint-docs,fmt,test-fmt-stable,list-stow-files,minimal-stow,arch-install*}.sh`, `scripts/check.d/*.sh`, `stage-a/` |
 
 ## Commit Messages & License
 
