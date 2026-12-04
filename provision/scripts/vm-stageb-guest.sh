@@ -104,7 +104,9 @@ firewall-cmd --get-default-zone || true
 firewall-cmd --get-active-zones || true
 systemctl is-active firewalld || true
 
-echo "=== install.sh (SKIP_CONFIGURE; soft GNOME) ==="
+# Host STAGEB_INSTALL_ARGS (flags only, checked by vm-stageb-run.sh).
+read -r -a install_args <<<"${STAGEB_INSTALL_ARGS:-}"
+echo "=== install.sh ${install_args[*]} (SKIP_CONFIGURE; soft GNOME) ==="
 # Minimal Stage A had DESKTOP=N — skip session-heavy fails where possible.
 export SKIP_CONFIGURE=1
 export SKIP_FOXCAGE=1
@@ -120,13 +122,42 @@ set +e
 # No GNOME login: give install.sh a private session bus so dconf/gsettings
 # writes (session setup, GNOME Console, privacy keys) land in the user db.
 if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]] && command -v dbus-run-session >/dev/null 2>&1; then
-  dbus-run-session -- bash ./install.sh 2>&1 | tee "$INSTALL_LOG"
+  dbus-run-session -- bash ./install.sh "${install_args[@]}" 2>&1 | tee "$INSTALL_LOG"
 else
-  bash ./install.sh 2>&1 | tee "$INSTALL_LOG"
+  bash ./install.sh "${install_args[@]}" 2>&1 | tee "$INSTALL_LOG"
 fi
 inst_rc=${PIPESTATUS[0]}
 set -e
 echo "install.sh exit=$inst_rc"
+
+# What the run left, for the host log (informational; RESULT is below).
+echo "=== post-install state ==="
+echo "login shell: $(getent passwd "$USER" | cut -d: -f7)"
+echo "no-ai marker: $([[ -e ${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/no-ai ]] && echo present || echo absent)"
+for p in .zshrc .config/starship.toml .config/atuin .config/btop .config/kitty .config/nvim \
+  .config/Cursor ".config/Antigravity IDE" .claude; do
+  if [[ -L $HOME/$p ]]; then s="link"; elif [[ -e $HOME/$p ]]; then s="present"; else s="absent"; fi
+  echo "HOME/$p: $s"
+done
+for c in zsh git starship fzf eza zoxide atuin btop claude opencode gemini agy headroom cursor; do
+  echo "cmd $c: $(command -v "$c" >/dev/null 2>&1 && echo yes || echo no)"
+done
+if command -v zsh >/dev/null 2>&1 && [[ -L $HOME/.zshrc ]]; then
+  echo "ANTHROPIC_BASE_URL (new shell): $(zsh -fc '. ~/.shell-exports; echo "${ANTHROPIC_BASE_URL:-unset}"' 2>/dev/null)"
+  # First interactive start: zinit clones itself and the plugins.
+  timeout 600 zsh -ic 'echo ZSH_INTERACTIVE_OK' </dev/null >/tmp/zsh-first.log 2>&1
+  echo "zsh first start: $(grep -c ZSH_INTERACTIVE_OK /tmp/zsh-first.log) ok; zinit plugins: $(find "${XDG_DATA_HOME:-$HOME/.local/share}/zinit/plugins" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l)"
+  timeout 120 zsh -ic 'type rice-theme >/dev/null && rice-theme gruvbox >/dev/null && echo RICE_OK' </dev/null 2>/dev/null | grep -q RICE_OK \
+    && echo "rice-theme gruvbox: ok" || echo "rice-theme gruvbox: failed"
+fi
+echo "=== end post-install state ==="
+
+# Opt-in (STAGEB_WALLPAPER=1): network fetch and a login screen change.
+if [[ ${STAGEB_WALLPAPER:-0} == 1 ]]; then
+  bash ./provision/scripts/vm-stageb-wallpaper.sh || echo "DOTFILES_STAGEB_WALLPAPER=FAILED"
+else
+  echo "=== wallpaper: skipped (STAGEB_WALLPAPER=1 runs it) ==="
+fi
 echo "DOTFILES_STAGEB_CONFIGURE=$cfg_rc"
 echo "DOTFILES_STAGEB_INSTALL=$inst_rc"
 
