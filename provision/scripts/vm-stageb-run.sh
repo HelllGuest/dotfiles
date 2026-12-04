@@ -20,8 +20,11 @@ LUKS_PASS=${LUKS_PASS:-vmtest-luks-pass-change-me}
 GUEST_PASS=${GUEST_PASS:-vmtest-user-pass-change-me}
 GUEST_USER=${GUEST_USER:-t14svm}
 
-say(){ printf '\e[1;34m>>\e[0m %s\n' "$*"; }
-die(){ printf '\e[1;31mERR\e[0m %s\n' "$*" >&2; exit 1; }
+say() { printf '\e[1;34m>>\e[0m %s\n' "$*"; }
+die() {
+  printf '\e[1;31mERR\e[0m %s\n' "$*" >&2
+  exit 1
+}
 
 [[ -f $DISK ]] || die "missing disk $DISK (run stage-a/tests/vm-run.sh first)"
 [[ -f $REPO/install.sh ]] || die "missing $REPO/install.sh"
@@ -41,7 +44,8 @@ fi
 # shellcheck source=../lib/vm-common.sh
 source "$REPO/provision/lib/vm-common.sh"
 vm_find_ovmf || die "need edk2-ovmf"
-ovmf_code="$OVMF_CODE"; ovmf_vars_src="$OVMF_VARS_SRC"
+ovmf_code="$OVMF_CODE"
+ovmf_vars_src="$OVMF_VARS_SRC"
 # Keep the vars Stage A (t14s tests/vm-run.sh, same $WORK) wrote: they hold
 # the Linux Boot Manager entry. A fresh copy only when there are none.
 [[ -f $WORK/OVMF_VARS.fd ]] || cp "$ovmf_vars_src" "$WORK/OVMF_VARS.fd"
@@ -144,14 +148,32 @@ say "logging in as $GUEST_USER"
 say "waiting for Stage B (up to 150 min)"
 deadline=$((SECONDS + 9000))
 result=""
-while (( SECONDS < deadline )); do
+while ((SECONDS < deadline)); do
   # PASS_HEADLESS before PASS (PASS is a prefix). Allow trailing CR from serial.
-  if grep -a -q 'DOTFILES_STAGEB_RESULT=PASS_HEADLESS' "$QEMU_LOG"; then result=PASS_HEADLESS; break; fi
-  if grep -a -qE 'DOTFILES_STAGEB_RESULT=PASS([^_]|$)' "$QEMU_LOG"; then result=PASS; break; fi
-  if grep -a -q 'DOTFILES_STAGEB_RESULT=FAIL' "$QEMU_LOG"; then result=FAIL; break; fi
-  if grep -a -q 'DOTFILES_STAGEB_DONE=0' "$QEMU_LOG"; then result=PASS; break; fi
-  if grep -a -qE 'DOTFILES_STAGEB_DONE=[1-9]' "$QEMU_LOG"; then result=FAIL; break; fi
-  kill -0 "$QEMU_PID" 2>/dev/null || { result=DEAD; break; }
+  if grep -a -q 'DOTFILES_STAGEB_RESULT=PASS_HEADLESS' "$QEMU_LOG"; then
+    result=PASS_HEADLESS
+    break
+  fi
+  if grep -a -qE 'DOTFILES_STAGEB_RESULT=PASS([^_]|$)' "$QEMU_LOG"; then
+    result=PASS
+    break
+  fi
+  if grep -a -q 'DOTFILES_STAGEB_RESULT=FAIL' "$QEMU_LOG"; then
+    result=FAIL
+    break
+  fi
+  if grep -a -q 'DOTFILES_STAGEB_DONE=0' "$QEMU_LOG"; then
+    result=PASS
+    break
+  fi
+  if grep -a -qE 'DOTFILES_STAGEB_DONE=[1-9]' "$QEMU_LOG"; then
+    result=FAIL
+    break
+  fi
+  kill -0 "$QEMU_PID" 2>/dev/null || {
+    result=DEAD
+    break
+  }
   sleep 15
 done
 
