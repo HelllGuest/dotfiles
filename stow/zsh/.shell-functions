@@ -369,7 +369,7 @@ _rice_state() { printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/them
 # Kitty has no optional include; a tiny stub avoids "missing include" on every start.
 _rice_kitty_local_stub() {
     local f="${XDG_CONFIG_HOME:-$HOME/.config}/kitty/theme.local.conf"
-    mkdir -p "${f%/*}" 2>/dev/null || return 0
+    command mkdir -p -- "${f%/*}" 2>/dev/null || return 0
     [[ -d ${f%/*} ]] || return 0
     printf '# rice-theme: default (no override). Do not edit; switched via rice-theme.\n' >"$f"
 }
@@ -380,39 +380,40 @@ _rice_get() {
     st=$(_rice_state)
     v=$(cat -- "$st/$key" 2>/dev/null) || return 1
     if [[ ! $v =~ ^[a-z0-9_-]+$ ]]; then
-        rm -f -- "$st/$key"
+        command rm -f -- "$st/$key"
         return 1
     fi
     cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
     case $key in
         starship)
             [[ -f $cfg/starship.toml ]] && grep -q "^\[palettes\.${v}\]" "$cfg/starship.toml" 2>/dev/null \
-                || { rm -f -- "$st/$key"; return 1; }
+                || { command rm -f -- "$st/$key"; return 1; }
             ;;
         btop)
-            [[ -f $cfg/btop/themes/${v}.theme ]] || { rm -f -- "$st/$key"; return 1; }
+            [[ -f $cfg/btop/themes/${v}.theme ]] || { command rm -f -- "$st/$key"; return 1; }
             ;;
         fastfetch)
-            [[ $v != config && -f $cfg/fastfetch/${v}.jsonc ]] || { rm -f -- "$st/$key"; return 1; }
+            [[ $v != config && -f $cfg/fastfetch/${v}.jsonc ]] || { command rm -f -- "$st/$key"; return 1; }
             ;;
         nvim)
             [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/nvim/colors/${v}.lua \
                 || -f ${XDG_CONFIG_HOME:-$HOME/.config}/nvim/colors/${v}.vim ]] \
-                || { rm -f -- "$st/$key"; return 1; }
+                || { command rm -f -- "$st/$key"; return 1; }
             ;;
         contour)
-            [[ $v == gruvbox-dark || $v == secops ]] || { rm -f -- "$st/$key"; return 1; }
+            [[ $v == gruvbox-dark || $v == secops ]] || { command rm -f -- "$st/$key"; return 1; }
             ;;
     esac
     printf '%s' "$v"
 }
 # Drop broken theme.local.* links (target file removed after a preset rename).
+# Shell start and prompt paths use `command`: the cp/mv/rm/mkdir aliases add -i/-v.
 _rice_drop_stale_theme_locals() {
     local cfg="${XDG_CONFIG_HOME:-$HOME/.config}" link
     for link in "$cfg/ghostty/theme.local.conf" "$cfg/alacritty/theme.local.toml" \
         "$cfg/kitty/theme.local.conf"; do
         if [[ -L $link && ! -e $link ]]; then
-            rm -f -- "$link"
+            command rm -f -- "$link"
             [[ $link == */kitty/theme.local.conf ]] && _rice_kitty_local_stub
         fi
     done
@@ -423,12 +424,13 @@ _rice_drop_stale_theme_locals() {
 _rice_starship() {
     local st pal src="${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
     st=$(_rice_state)
-    if pal=$(_rice_get starship) && [[ -f $src ]] && mkdir -p "$st" \
+    # `command`: the interactive cp/mv/rm/mkdir aliases add -i/-v (it runs at a prompt).
+    if pal=$(_rice_get starship) && [[ -f $src ]] && command mkdir -p -- "$st" \
         && sed "s/^palette = .*/palette = '${pal}'/" "$src" >|"$st/starship.toml.$$" \
-        && mv -f -- "$st/starship.toml.$$" "$st/starship.toml"; then
+        && command mv -f -- "$st/starship.toml.$$" "$st/starship.toml"; then
         export STARSHIP_CONFIG="$st/starship.toml"
     else
-        rm -f -- "$st/starship.toml.$$"
+        command rm -f -- "$st/starship.toml.$$"
         if [[ ${STARSHIP_CONFIG:-} == "$st/starship.toml" ]]; then
             unset STARSHIP_CONFIG
         fi
