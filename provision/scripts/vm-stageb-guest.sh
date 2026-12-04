@@ -21,7 +21,11 @@ if [[ ! -f $SRC/install.sh ]]; then
   fi
   SRC=/mnt/dotfiles
 fi
-[[ -f $SRC/install.sh ]] || { echo "FAIL: no install.sh at $SRC"; echo DOTFILES_STAGEB_RESULT=FAIL; exit 1; }
+[[ -f $SRC/install.sh ]] || {
+  echo "FAIL: no install.sh at $SRC"
+  echo DOTFILES_STAGEB_RESULT=FAIL
+  exit 1
+}
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
@@ -49,7 +53,11 @@ printf '%s\n' "$PASS" | sudo -S -p '' rm -f "$SUDOERS_DROP" 2>/dev/null || true
 printf '%s\n' "$PASS" | sudo -S -p '' bash -c \
   "printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\nDefaults:%s verifypw = any\n' '$GUEST_NAME' '$GUEST_NAME' >'$SUDOERS_DROP' && chmod 440 '$SUDOERS_DROP'"
 trap 'stageb_sudoers_rm' EXIT
-sudo -n true || { echo "FAIL: sudo -n still blocked"; echo DOTFILES_STAGEB_RESULT=FAIL; exit 1; }
+sudo -n true || {
+  echo "FAIL: sudo -n still blocked"
+  echo DOTFILES_STAGEB_RESULT=FAIL
+  exit 1
+}
 
 # Optional host pacman cache (9p ro from vm-stageb-run.sh): speeds up pacman -Syu.
 if [[ ${STAGEB_VM_PKGCACHE:-0} == 1 ]]; then
@@ -86,7 +94,10 @@ printf '\n' | CONFIGURE_UI=plain bash provision/scripts/configure.sh
 cfg_rc=$?
 set -e
 echo "configure.sh exit=$cfg_rc"
-(( cfg_rc == 0 )) || { echo DOTFILES_STAGEB_RESULT=FAIL; exit "$cfg_rc"; }
+((cfg_rc == 0)) || {
+  echo DOTFILES_STAGEB_RESULT=FAIL
+  exit "$cfg_rc"
+}
 
 echo "=== firewalld post-check ==="
 firewall-cmd --get-default-zone || true
@@ -129,12 +140,12 @@ trap - EXIT
 #                 adapter or PipeWire audio session, no Proton API from CI nets).
 #                 Any other failure is FAIL.
 HEADLESS_OK='GNOME extensions enabled|Zen user\.js missing|zinit not bootstrapped|Proton API|^✗ t14s-selftest:( FAIL (bluetooth|pipewire))+ *$'
-if (( cfg_rc == 0 && inst_rc == 0 )); then
+if ((cfg_rc == 0 && inst_rc == 0)); then
   echo DOTFILES_STAGEB_RESULT=PASS
   exit 0
 fi
-if (( cfg_rc == 0 )); then
-  sed -i 's/\x1b\[[0-9;]*m//g; s/\r$//' "$INSTALL_LOG"   # colours / CR break ^✗ matching
+if ((cfg_rc == 0)); then
+  sed -i 's/\x1b\[[0-9;]*m//g; s/\r$//' "$INSTALL_LOG" # colours / CR break ^✗ matching
   reasons="$(sed -n '/^Installation finished with failures:/,$p' "$INSTALL_LOG" | grep '^  - ' || true)"
   other_reasons="$(grep -v 'Health check reported failures' <<<"$reasons" || true)"
   unexpected="$(grep '^✗' "$INSTALL_LOG" | grep -vE "$HEADLESS_OK" || true)"
