@@ -51,12 +51,12 @@ EOF
 
 uninstall_list_sections() {
   cat <<'EOF'
-units     Disable dotfiles user systemd units (tmp-semgrep-cleanup, hr-proxy) [default]
+units     Disable dotfiles user systemd units (tmp-semgrep-cleanup, hr-proxy, wallpaper-rotate) [default]
 stow      Unstow $HOME symlinks from stow/ (safe fallback if stow missing) [default]
 ai        Remove AI kit/hub symlinks, unmodified rule copies, stock CLAUDE.md; unset kit core.hooksPath [default]
 browsers  Remove repo-deployed browser policies & tagged user.js/overrides [opt-in]
 location  Remove vpn-location-sync, /etc/geolocation{,.local}, GeoClue drop-in, NM dispatcher, polkit [opt-in]
-system    Remove managed /etc files (system/, zram/, gdm drop-ins, charge) [opt-in]
+system    Remove managed /etc files (system/, zram/, gdm drop-ins, wallpaper login screen, charge) [opt-in]
 EOF
 }
 
@@ -245,9 +245,16 @@ echo "Uninstalling dotfiles (${SECTIONS[*]})$([[ $DRY_RUN == 1 ]] && echo ' [dry
 if section_on units; then
   echo "--- Disabling user systemd units ---"
   if command -v systemctl >/dev/null 2>&1; then
-    for _u in tmp-semgrep-cleanup.timer hr-proxy.service; do
+    for _u in tmp-semgrep-cleanup.timer hr-proxy.service wallpaper-rotate.timer; do
       if systemctl --user is-enabled "$_u" >/dev/null 2>&1 || systemctl --user is-active "$_u" >/dev/null 2>&1; then
         act systemctl --user disable --now "$_u" || echo "○ could not disable $_u"
+      fi
+    done
+    # Written by `wallpaper rotate on` (not stowed, so step 2 would leave them).
+    for _u in wallpaper-rotate.timer wallpaper-rotate.service; do
+      _u="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$_u"
+      if [[ -f $_u ]] && grep -q 'desktop/scripts/wallpaper.sh' "$_u"; then
+        rm_user_path "$_u"
       fi
     done
     act systemctl --user daemon-reload 2>/dev/null || true
@@ -577,6 +584,9 @@ if section_on system; then
   # GDM drop-ins: remove our drop-ins; for custom.conf only restore backup (never leave missing)
   for _gf in \
     "$ROOT/etc/dconf/db/gdm.d/00-login-screen" \
+    "$ROOT/etc/dconf/db/gdm.d/40-gse-gdm" \
+    "$ROOT/etc/dconf/db/gdm.d/50-wallpaper" \
+    "$ROOT/etc/dconf/db/gdm.d/locks/50-wallpaper" \
     "$ROOT/etc/dconf/profile/gdm" \
     "$ROOT/etc/systemd/system/gdm.service.d/override.conf" \
     "$ROOT/etc/udev/rules.d/61-gdm-wayland.rules"; do
@@ -584,6 +594,16 @@ if section_on system; then
       rm_root_path "$_gf"
     fi
   done
+  # `wallpaper gdm` / `wallpaper gse-gdm on` (theme-packs.sh gse-gdm): the login
+  # image, and gse-gdm-extension when dotfiles installed it (else it stays).
+  _wp_bg="$ROOT/usr/local/share/backgrounds/dotfiles"
+  _wp_ext="$ROOT/usr/local/share/gnome-shell/extensions/gdm-extension@pratap.fastmail.fm"
+  if root_path_exists "$_wp_ext/.installed-by-dotfiles"; then
+    act "${SUDO[@]}" rm -rf -- "$_wp_ext"
+  fi
+  if root_path_exists "$_wp_bg"; then
+    act "${SUDO[@]}" rm -rf -- "$_wp_bg"
+  fi
   _gdm_cfg="$ROOT/etc/gdm/custom.conf"
   if root_path_exists "$_gdm_cfg"; then
     if ! _restore_latest_backup "$_gdm_cfg"; then
@@ -613,7 +633,7 @@ if section_on system; then
       sudo dconf update || true
     fi
   fi
-  unset _zram _gf _gdm_cfg _sf _svc
+  unset _zram _gf _gdm_cfg _sf _svc _wp_bg _wp_ext
   echo "✓ System files processed"
 fi
 

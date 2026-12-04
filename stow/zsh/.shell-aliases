@@ -116,6 +116,11 @@ if [[ -f "${DOTFILES_DIR:-$HOME/dotfiles}/labs/scripts/kali-disposable.sh" ]]; t
   alias kali-st='bash "${DOTFILES_DIR:-$HOME/dotfiles}/labs/scripts/kali-disposable.sh" status'
 fi
 
+# ── Wallpapers (desktop + GDM login screen) ─────────────────
+if [[ -f "${DOTFILES_DIR:-$HOME/dotfiles}/desktop/scripts/wallpaper.sh" ]]; then
+  alias wallpaper='bash "${DOTFILES_DIR:-$HOME/dotfiles}/desktop/scripts/wallpaper.sh"'
+fi
+
 # ── Misc ────────────────────────────────────────────────────
 alias cl='clear'
 alias q='exit'
