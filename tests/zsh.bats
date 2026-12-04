@@ -179,12 +179,16 @@ _zsh_cache_eval absent no-such-tool-xyz init; print ok") == ok ]]
   for sh in zsh bash; do
     out="$(XDG_CONFIG_HOME="$T/c" XDG_STATE_HOME="$T/s" HOME="$T" "$sh" -c '
       [[ -n ${ZSH_VERSION:-} ]] && autoload -Uz add-zsh-hook
+      [[ -n ${BASH_VERSION:-} ]] && shopt -s expand_aliases
+      # The interactive aliases (.shell-aliases) are loaded first in real shells.
+      alias mv="mv -iv" rm="rm -Iv" mkdir="mkdir -pv"
       source "$1" >/dev/null 2>&1
       touch -d "1 hour ago" "$STARSHIP_CONFIG"
       echo "# edited" >>"$XDG_CONFIG_HOME/starship.toml"
       false
-      _rice_starship_refresh
+      _rice_starship_refresh >"$HOME/refresh.out" 2>&1
       echo "rc=$?"
+      [[ -s $HOME/refresh.out ]] && { echo "noisy:"; cat "$HOME/refresh.out"; }
       tail -n 1 "$STARSHIP_CONFIG"
       grep "^palette" "$STARSHIP_CONFIG"
       ls "${STARSHIP_CONFIG%/*}" | grep -c "starship\.toml\." || true
@@ -198,7 +202,7 @@ _zsh_cache_eval absent no-such-tool-xyz init; print ok") == ok ]]
       fi | grep -c _rice_starship_refresh' _ "$ROOT/stow/zsh/.shell-functions")"
     # rc kept; edit copied; palette kept; no temp file left; hooked exactly once
     # (bash: re-sourced, also after the string moved into an array).
-    [[ $out == *"rc=1"*"# edited"*"palette = 'secops'"$'\n'"0"$'\n'"1" ]] || {
+    [[ $out != *noisy:* && $out == *"rc=1"*"# edited"*"palette = 'secops'"$'\n'"0"$'\n'"1" ]] || {
       echo "$sh: $out"
       return 1
     }
