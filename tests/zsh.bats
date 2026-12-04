@@ -168,3 +168,40 @@ _zsh_cache_eval absent no-such-tool-xyz init; print ok") == ok ]]
   echo "zsh interactive startup: ${best} ms"
   ((best < 250))
 }
+
+# rice-theme's palette copy follows starship.toml edits from the prompt hook, in
+# zsh and bash: registered once, keeps the previous command's status, no temp left.
+@test "an edited starship.toml reaches the rice palette copy on the next prompt" {
+  local sh out
+  mkdir -p "$T/c" "$T/s/dotfiles/theme"
+  cp "$ROOT/stow/starship/.config/starship.toml" "$T/c/"
+  echo secops >"$T/s/dotfiles/theme/starship"
+  for sh in zsh bash; do
+    out="$(XDG_CONFIG_HOME="$T/c" XDG_STATE_HOME="$T/s" HOME="$T" "$sh" -c '
+      [[ -n ${ZSH_VERSION:-} ]] && autoload -Uz add-zsh-hook
+      source "$1" >/dev/null 2>&1
+      touch -d "1 hour ago" "$STARSHIP_CONFIG"
+      echo "# edited" >>"$XDG_CONFIG_HOME/starship.toml"
+      false
+      _rice_starship_refresh
+      echo "rc=$?"
+      tail -n 1 "$STARSHIP_CONFIG"
+      grep "^palette" "$STARSHIP_CONFIG"
+      ls "${STARSHIP_CONFIG%/*}" | grep -c "starship\.toml\." || true
+      if [[ -n ${ZSH_VERSION:-} ]]; then
+        print -l -- $precmd_functions
+      else
+        source "$1" >/dev/null 2>&1
+        PROMPT_COMMAND=(x "$PROMPT_COMMAND")
+        source "$1" >/dev/null 2>&1
+        printf "%s\n" "${PROMPT_COMMAND[@]}"
+      fi | grep -c _rice_starship_refresh' _ "$ROOT/stow/zsh/.shell-functions")"
+    # rc kept; edit copied; palette kept; no temp file left; hooked exactly once
+    # (bash: re-sourced, also after the string moved into an array).
+    [[ $out == *"rc=1"*"# edited"*"palette = 'secops'"$'\n'"0"$'\n'"1" ]] || {
+      echo "$sh: $out"
+      return 1
+    }
+    sed -i '$d' "$T/c/starship.toml"
+  done
+}
