@@ -223,11 +223,6 @@ WC
         *Marble-shell-theme)
             printf '# stub\n' >"\$dest/install.py"
             ;;
-        *gse-gdm-extension)
-            printf '#!/bin/sh\necho "gse-install \$*" >>"%s"\n' "$LOG" >"\$dest/install.sh"
-            printf '#!/bin/sh\necho "gse-uninstall \$*" >>"%s"\n' "$LOG" >"\$dest/uninstall.sh"
-            chmod +x "\$dest/install.sh" "\$dest/uninstall.sh"
-            ;;
     esac
 fi
 exit 0
@@ -236,6 +231,8 @@ EOF
 cat >"$B/sudo" <<EOF
 #!/usr/bin/env bash
 echo "sudo \$*" >>"$LOG"
+# Logged only: the GDM profile restore writes to the host /etc.
+[[ \$1 == install ]] && exit 0
 exec "\$@"
 EOF
 
@@ -296,9 +293,11 @@ chmod +x "$B/"*
 
 # Fake repo copy so theme-setup.sh restore is recorded without touching host
 FAKE_REPO="$T/repo"
-mkdir -p "$FAKE_REPO/desktop/scripts" "$FAKE_REPO/provision/lib"
+mkdir -p "$FAKE_REPO/desktop/scripts" "$FAKE_REPO/desktop/lib" "$FAKE_REPO/provision/lib"
 cp "$SCRIPT" "$FAKE_REPO/desktop/scripts/theme-packs.sh"
 cp "$ROOT/provision/lib/ui-menu.sh" "$FAKE_REPO/provision/lib/ui-menu.sh"
+cp "$ROOT/desktop/lib/pinned-git.sh" "$FAKE_REPO/desktop/lib/"
+printf '#!/bin/sh\necho "wallpaper $*" >>"%s"\n' "$LOG" >"$FAKE_REPO/desktop/scripts/wallpaper.sh"
 printf '#!/bin/sh\necho "theme-setup-adwaita $*" >>"%s"\n' "$LOG" >"$FAKE_REPO/desktop/scripts/theme-setup.sh"
 chmod +x "$FAKE_REPO/desktop/scripts/theme-setup.sh"
 
@@ -503,9 +502,26 @@ done
 grep -q 'kayozxo-tahoe -u' "$LOG" || fail "kayozxo-tahoe uninstall must pass -u"
 [[ ! -d "$H/.local/share/icons/Gruvbox-Plus-Dark" ]] || fail "--uninstall all must remove Gruvbox-Plus-Dark"
 [[ ! -d "$H/.local/share/icons/WhiteSur-cursors" ]] || fail "--uninstall all must remove WhiteSur-cursors"
-grep -q 'gse-uninstall' "$LOG" || fail "--uninstall all must uninstall gse-gdm"
+grep -qx 'wallpaper gse-gdm off' "$LOG" || fail "--uninstall all must uninstall gse-gdm"
 grep -q 'flatpak uninstall -y io.github.realmazharhussain.GdmSettings' "$LOG" || fail "--uninstall all must remove gdm-settings"
 grep -q 'theme-setup-adwaita' "$LOG" || fail "--uninstall all must restore Adwaita"
+
+# 5b) gse-gdm goes through wallpaper.sh (patched, repo GDM profile kept); an older
+# install made with upstream's install.sh is undone first and the profile restored.
+: >"$LOG"
+_legacy="$CACHE/gse-gdm/gse-gdm-extension"
+mkdir -p "$_legacy"
+printf '#!/bin/sh\necho "gse-uninstall $*" >>"%s"\n' "$LOG" >"$_legacy/uninstall.sh"
+run_tp --install gse-gdm -y >/dev/null
+grep -q 'gse-uninstall' "$LOG" || fail "gse-gdm install must undo an upstream-script install"
+grep -q "sudo install -D -m 0644 -o root -g root $FAKE_REPO/system/gdm/etc/dconf/profile/gdm /etc/dconf/profile/gdm" "$LOG" \
+  || fail "gse-gdm legacy removal must restore the repo GDM profile"
+grep -qx 'wallpaper gse-gdm on' "$LOG" || fail "gse-gdm install must run wallpaper.sh gse-gdm on"
+[[ ! -e $_legacy ]] || fail "gse-gdm legacy removal must drop the upstream checkout"
+! grep -q 'sudo bash ./install.sh' "$LOG" || fail "gse-gdm must not run upstream install.sh"
+run_tp --uninstall gse-gdm -y >/dev/null
+grep -qx 'wallpaper gse-gdm off' "$LOG" || fail "gse-gdm uninstall must run wallpaper.sh gse-gdm off"
+unset _legacy
 
 # 6) Zenity GUI flow: no-display fail, OPT_GDM bleed guard, gdm submenu, adwaita reset, cancel
 rc=0
@@ -525,7 +541,7 @@ WAYLAND_DISPLAY=wayland-0 ZN_QUEUE="$T/zqueue" ZN_EXTRAS_FILE="$T/zextras" run_t
   || fail "GUI OPT_GDM bleed: whitesur had gdm=0 and must NOT revert GDM"
 grep -q 'gtk-tweaks MacTahoe-gtk-theme -g -r' "$LOG" \
   || fail "mactahoe had gdm=1 and must revert GDM"
-grep -q 'gse-install' "$LOG" && grep -q 'gse-uninstall' "$LOG" \
+grep -qx 'wallpaper gse-gdm on' "$LOG" && grep -qx 'wallpaper gse-gdm off' "$LOG" \
   || fail "GUI gdm submenu must install and uninstall gse-gdm"
 grep -qx 'theme-setup-adwaita --force' "$LOG" || fail "GUI adwaita action must run theme-setup.sh --force (packs stay installed)"
 
@@ -564,6 +580,7 @@ if command -v git >/dev/null 2>&1; then
       DRY_RUN=0
       need_cmd() { command -v \"\$1\" >/dev/null 2>&1; }
       declare -A REPO_PINS=([\"file://$_rsrc\"]=\"$_pin\")
+      source \"$ROOT/desktop/lib/pinned-git.sh\"
       $_clone_fn
       clone_or_update \"file://$_rsrc\" \"$_rdst\"
       [[ \$(git -C \"$_rdst\" rev-parse HEAD) == \"$_pin\" && -f \"$_rdst/marker\" ]]

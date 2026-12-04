@@ -20,6 +20,8 @@ fi
 
 # shellcheck source=../../provision/lib/ui-menu.sh
 source "$REPO_ROOT/provision/lib/ui-menu.sh"
+# shellcheck source=../lib/pinned-git.sh
+source "$REPO_ROOT/desktop/lib/pinned-git.sh"
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -44,7 +46,6 @@ declare -A REPO_PINS=(
   ["https://github.com/daniruiz/flat-remix.git"]="d9d882860c3284c255898eabf7ba6135960ad38a"
   ["$URL_MARBLE_SHELL"]="df788bc3d9d2147bcdeaedb907b90ced64f0ad48"
   ["https://github.com/kayozxo/GNOME-macOS-Tahoe.git"]="6eb17c244fdefb02e81e77128ac5f1be1bb162ee"
-  ["https://github.com/pratap-panabaka/gse-gdm-extension.git"]="02b5c9e1a7469fc8c7fa4f77e0457d5208dd18c8"
   ["$URL_MOREWAITA"]="fb37f62eceaa9b07d0ad6dfa719ebf38ed6d7921"
   ["https://github.com/vinceliuice/Colloid-gtk-theme.git"]="fe11342f37f124f1b29d44cf33e9a06053f4bba2"
   ["$URL_COLLOID_ICONS"]="ceac6608ecd0e40025cbc2ebbd32bf0e0f4ebc6a"
@@ -327,25 +328,7 @@ clone_or_update() {
     printf '[dry-run] git fetch --depth=1 %s %s && checkout --detach (%s)\n' "$url" "$pin" "$dest"
     return 0
   fi
-  mkdir -p "$dest"
-  if [[ ! -d $dest/.git ]]; then
-    git -C "$dest" init -q
-    git -C "$dest" remote add origin "$url"
-  else
-    git -C "$dest" remote set-url origin "$url"
-  fi
-  local cur=""
-  cur="$(git -C "$dest" rev-parse HEAD 2>/dev/null || true)"
-  if [[ $cur != "$pin" ]]; then
-    echo "→ Fetching $(basename "$dest") @ ${pin:0:12}..."
-    git -C "$dest" fetch --depth=1 origin "$pin"
-    git -C "$dest" checkout -q --detach FETCH_HEAD
-  fi
-  cur="$(git -C "$dest" rev-parse HEAD 2>/dev/null || true)"
-  if [[ $cur != "$pin" ]]; then
-    echo "error: commit pin mismatch for $url (got ${cur:-none}, want $pin)" >&2
-    return 1
-  fi
+  pinned_checkout "$url" "$pin" "$dest"
 }
 
 warn_gdm_gresource() {
@@ -357,6 +340,19 @@ warn_upstream_sudo() {
   local dir=$1
   echo "⚠ Running pinned upstream script under sudo from: $dir"
   echo "  Review the checkout before authenticating sudo."
+}
+
+# gse_gdm_legacy_remove: undo an older gse-gdm pack install made with upstream's
+# install.sh (it replaced /etc/dconf/profile/gdm), restoring the repo profile.
+gse_gdm_legacy_remove() {
+  local gdm_dir="$THEME_PACKS_DIR/gse-gdm/gse-gdm-extension"
+  [[ -f $gdm_dir/uninstall.sh ]] || return 0
+  echo "→ Removing the upstream-script gse-gdm-extension install and restoring the GDM dconf profile"
+  warn_upstream_sudo "$gdm_dir"
+  act_in "$gdm_dir" sudo bash ./uninstall.sh || return 1
+  act sudo install -D -m 0644 -o root -g root "$REPO_ROOT/system/gdm/etc/dconf/profile/gdm" /etc/dconf/profile/gdm || return 1
+  act sudo dconf update || return 1
+  act rm -rf -- "$THEME_PACKS_DIR/gse-gdm"
 }
 
 confirm_action() {
@@ -818,10 +814,9 @@ install_pack() {
       need_cmd git git || return 1
       need_cmd dconf dconf || return 1
       need_cmd gnome-shell gnome-shell || return 1
-      local gdm_dir="$THEME_PACKS_DIR/gse-gdm/gse-gdm-extension"
-      clone_or_update "https://github.com/pratap-panabaka/gse-gdm-extension.git" "$gdm_dir"
-      warn_upstream_sudo "$gdm_dir"
-      act_in "$gdm_dir" sudo bash ./install.sh
+      gse_gdm_legacy_remove || return 1
+      # wallpaper.sh installs it patched for GNOME 50+ and keeps the repo GDM profile.
+      act bash "$REPO_ROOT/desktop/scripts/wallpaper.sh" gse-gdm on || return 1
       eff_gdm=1
       ;;
 
@@ -1111,11 +1106,8 @@ uninstall_pack() {
       ;;
 
     gse-gdm)
-      local gdm_dir="$THEME_PACKS_DIR/gse-gdm/gse-gdm-extension"
-      if [[ -f $gdm_dir/uninstall.sh || $DRY_RUN -eq 1 ]]; then
-        act_in "$gdm_dir" sudo bash ./uninstall.sh
-      fi
-      act rm -rf -- "$THEME_PACKS_DIR/gse-gdm"
+      gse_gdm_legacy_remove || return 1
+      act bash "$REPO_ROOT/desktop/scripts/wallpaper.sh" gse-gdm off || return 1
       ;;
 
     gdm-settings)

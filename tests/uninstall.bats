@@ -179,6 +179,22 @@ uninstall() {
   grep -qF unit-present-at-disable "$T/systemctl.log"
 }
 
+@test "the wallpaper rotation timer is disabled and its generated units removed" {
+  local u="$H/.config/systemd/user"
+  printf '# Written by desktop/scripts/wallpaper.sh\n' >"$u/wallpaper-rotate.timer"
+  printf '# Written by desktop/scripts/wallpaper.sh\n' >"$u/wallpaper-rotate.service"
+  NO_STOW=1 uninstall --yes >/dev/null
+  [[ ! -e $u/wallpaper-rotate.timer && ! -e $u/wallpaper-rotate.service ]]
+  grep -qF 'systemctl --user disable --now wallpaper-rotate.timer' "$T/systemctl.log"
+}
+
+@test "a hand-written wallpaper-rotate unit is kept" {
+  local u="$H/.config/systemd/user"
+  printf '[Timer]\n' >"$u/wallpaper-rotate.timer"
+  NO_STOW=1 uninstall --yes >/dev/null
+  [[ -f $u/wallpaper-rotate.timer ]]
+}
+
 @test "--skip ai keeps the AI symlinks" {
   NO_STOW=1 uninstall --skip units,ai --yes >/dev/null
   [[ -L $H/.gemini/AGENTS.md ]]
@@ -223,6 +239,23 @@ uninstall() {
   uninstall --only location --yes >/dev/null
   [[ ! -L $H/.local/bin/vpn-location-sync && ! -e $R/usr/local/bin/vpn-location-sync ]]
   [[ ! -e $R/etc/geolocation && ! -e $R/etc/geolocation.local ]]
+}
+
+@test "the system section removes the wallpaper login screen and its own extension; a foreign one stays" {
+  local ext="$R/usr/local/share/gnome-shell/extensions/gdm-extension@pratap.fastmail.fm"
+  local bg="$R/usr/local/share/backgrounds/dotfiles"
+  mkdir -p "$R/etc/dconf/db/gdm.d/locks" "$ext" "$bg"
+  printf 'k\n' >"$R/etc/dconf/db/gdm.d/40-gse-gdm"
+  printf 'k\n' >"$R/etc/dconf/db/gdm.d/50-wallpaper"
+  printf 'k\n' >"$R/etc/dconf/db/gdm.d/locks/50-wallpaper"
+  printf 'img' >"$bg/login-0123456789ab.png"
+  uninstall --only system --yes >/dev/null
+  [[ ! -e $R/etc/dconf/db/gdm.d/40-gse-gdm && ! -e $R/etc/dconf/db/gdm.d/50-wallpaper ]]
+  [[ ! -e $R/etc/dconf/db/gdm.d/locks/50-wallpaper && ! -e $bg ]]
+  [[ -d $ext ]]
+  : >"$ext/.installed-by-dotfiles"
+  uninstall --only system --yes >/dev/null
+  [[ ! -e $ext ]]
 }
 
 @test "the system section removes managed files, restores zram, keeps custom.conf without backup" {
