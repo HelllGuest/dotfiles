@@ -33,6 +33,9 @@ add_newline = false
 palette = 'gruvbox_dark'
 
 # Nord (upstream arch-os default): https://www.nordtheme.com
+# Reference only, no rice-theme preset: set palette = 'arch_os' above after
+# `rice-theme reset` (an active rice-theme overrides the palette line). Only the
+# prompt changes: bat/fzf/htop/btm follow rice-theme and stay gruvbox.
 [palettes.arch_os]
 color_fg = '#d8dee9'
 color_bg = '#2e3440'
@@ -144,6 +147,9 @@ read_only = '󰌾 '
 read_only_style = 'fg:color_red bg:color_fg'
 style = 'bold fg:color_bg bg:color_fg'
 format = '[ 󰉋 ]($style)[$read_only]($read_only_style)[$path ]($style)'
+# Inside a repo: its name, not '../name' (the truncation mark is for long paths).
+repo_root_style = 'bold fg:color_bg bg:color_fg'
+repo_root_format = '[ 󰉋 ]($style)[$read_only]($read_only_style)[$repo_root]($repo_root_style)[$path ]($style)'
 
 [character]
 format = '$symbol'

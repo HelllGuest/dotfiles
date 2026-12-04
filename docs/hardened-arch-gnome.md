@@ -1214,7 +1214,7 @@ lab-re --check && lab-re
 bash ai/scripts/install-ghidra-cli.sh
 ```
 
-* Terminals: kitty (primary: Super+Return, `xdg-terminals.list`, `x-scheme-handler/terminal`) + ghostty + gnome-console + optional contour/alacritty; rice via `desktop/scripts/rice-setup.sh` (Gruvbox default; `rice-theme gruvbox|secops|--dry` covers Kitty/Neovim/Contour wrapper+desktop/btop/htop/btm/bat/delta/fzf/`LS_COLORS`/GNOME accent+TextEditor, `arch-os` diagonal Starship prompt with `gruvbox_dark`/`secops`/`arch_os` palettes, and Fastfetch `kitty-direct` PNG logos with `goku` two-card default via `ff-preset`). Ptyxis/rio/wezterm/foot pruned.
+* Terminals: kitty (primary: Super+Return, `xdg-terminals.list`, `x-scheme-handler/terminal`) + ghostty + gnome-console + optional contour/alacritty; rice via `desktop/scripts/rice-setup.sh` (Gruvbox default; `rice-theme gruvbox|secops|--dry` covers Kitty/Neovim/Contour wrapper+desktop/btop/htop/btm/bat/delta/fzf/`LS_COLORS`/GNOME accent+TextEditor, `arch-os` diagonal Starship prompt with `gruvbox_dark`/`secops` palettes (Nord `arch_os` kept for reference, not a `rice-theme` preset), and Fastfetch `kitty-direct` PNG logos with `goku` two-card default via `ff-preset`). Ptyxis/rio/wezterm/foot pruned.
 * ghidra-cli: cargo CLI + host skill under `ai/skills/ghidra-cli-host/`; GUI via `ghidra-gui` (cargo `ghidra` shadows `/usr/bin/ghidra`). An install failure is recorded by `./install.sh`, which exits 1 at the end
 * Host `install-rea.sh` is optional only (needs JDK≥21); Stage B AI stack skips it
 

@@ -417,18 +417,41 @@ _rice_drop_stale_theme_locals() {
         fi
     done
 }
-# Starship reads STARSHIP_CONFIG at every prompt; rebuilt at shell start.
+# Starship reads STARSHIP_CONFIG at every prompt; rebuilt at shell start and
+# after starship.toml edits. Written to a temp file and renamed: every open shell
+# may rebuild it at once, and starship must never read a half-written copy.
 _rice_starship() {
     local st pal src="${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
     st=$(_rice_state)
     if pal=$(_rice_get starship) && [[ -f $src ]] && mkdir -p "$st" \
-        && sed "s/^palette = .*/palette = '${pal}'/" "$src" >|"$st/starship.toml"; then
+        && sed "s/^palette = .*/palette = '${pal}'/" "$src" >|"$st/starship.toml.$$" \
+        && mv -f -- "$st/starship.toml.$$" "$st/starship.toml"; then
         export STARSHIP_CONFIG="$st/starship.toml"
-    elif [[ ${STARSHIP_CONFIG:-} == "$st/starship.toml" ]]; then
-        unset STARSHIP_CONFIG
+    else
+        rm -f -- "$st/starship.toml.$$"
+        if [[ ${STARSHIP_CONFIG:-} == "$st/starship.toml" ]]; then
+            unset STARSHIP_CONFIG
+        fi
     fi
     return 0
 }
+# Rebuild the palette copy when starship.toml changed since: an edit shows on the
+# next prompt in zsh, one prompt later in bash (starship draws first there), not
+# only in new shells. Keeps $? for later prompt hooks.
+_rice_starship_refresh() {
+    local ret=$?
+    if [[ ${STARSHIP_CONFIG:-} == */dotfiles/theme/starship.toml \
+        && ${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml -nt $STARSHIP_CONFIG ]]; then
+        _rice_starship
+    fi
+    return "$ret"
+}
+if [[ -n "${ZSH_VERSION:-}" ]]; then
+    add-zsh-hook precmd _rice_starship_refresh
+elif [[ " ${PROMPT_COMMAND[*]:-} " != *_rice_starship_refresh* ]]; then
+    # Any element: bash-preexec and .bashrc move the string into an array.
+    PROMPT_COMMAND="_rice_starship_refresh${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+fi
 _rice_drop_stale_theme_locals
 # Seed quiet kitty stub when the dir is stowed but no local override exists yet.
 if [[ -d ${XDG_CONFIG_HOME:-$HOME/.config}/kitty \
