@@ -15,7 +15,10 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 RE_EXTRA_FILE="${RE_EXTRA_FILE:-$REPO_ROOT/packages/re-extra.txt}"
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 
 [[ -f "$RE_EXTRA_FILE" ]] || die "missing manifest: $RE_EXTRA_FILE"

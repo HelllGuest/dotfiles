@@ -68,9 +68,12 @@ ensure_vm_dir() {
 # Pin the per-release dir, not current/: current/ drops this file at the next release.
 KALI_IMAGE_URL="${KALI_IMAGE_URL:-https://kali.download/cloud-images/kali-2026.3/kali-linux-2026.3-cloud-genericcloud-amd64.tar.xz}"
 KALI_IMAGE_SHA256="${KALI_IMAGE_SHA256:-087a9c43b6082b0a6aae666debe26c9edf6e3960a90952fc94720e755d628e58}"
-KALI_PASS_FILE="${KALI_PASS_FILE:-}"  # set in ensure path; default under VM_DIR
+KALI_PASS_FILE="${KALI_PASS_FILE:-}" # set in ensure path; default under VM_DIR
 
-die() { echo "ERROR: $*" >&2; exit 1; }
+die() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
 need() { command -v "$1" >/dev/null 2>&1 || die "missing $1 — run: $0 setup"; }
 
 kali_pass_path() {
@@ -82,7 +85,7 @@ kali_pass_path() {
 resolve_kali_password() {
   local pass=""
   case "$NET_MODE" in
-    nat|nat+lan)
+    nat | nat+lan)
       if [[ -n "${KALI_PASSWORD:-}" ]]; then
         pass="$KALI_PASSWORD"
       elif [[ "${KEEP_OVERLAY:-0}" == "1" && -f "$(kali_pass_path)" ]]; then
@@ -103,7 +106,7 @@ resolve_kali_password() {
 
 save_kali_password() {
   case "$NET_MODE" in
-    nat|nat+lan)
+    nat | nat+lan)
       ensure_vm_dir
       (
         umask 077
@@ -188,7 +191,7 @@ cmd_setup_host() {
 # Ensure default NAT is usable (firewalld libvirt zone + bridge up).
 ensure_nat_forward() {
   case "$NET_MODE" in
-    nat|nat+lan) ;;
+    nat | nat+lan) ;;
     *) return 0 ;;
   esac
   virsh_u net-start default 2>/dev/null || true
@@ -264,7 +267,7 @@ net_args() {
         (
           xml="$(mktemp)"
           trap 'rm -f -- "$xml"' EXIT
-          cat > "$xml" <<'EOF'
+          cat >"$xml" <<'EOF'
 <network>
   <name>kali-isolated</name>
   <bridge name='virbr-kali' stp='on' delay='0'/>
@@ -278,7 +281,7 @@ EOF
       echo "--network network=kali-isolated"
       ;;
     # Primary virtio NIC on libvirt NAT; physical LAN attached after define.
-    nat+lan|nat|*) echo "--network network=default" ;;
+    nat+lan | nat | *) echo "--network network=default" ;;
   esac
 }
 
@@ -303,7 +306,7 @@ resolve_lan_iface() {
   for path in /sys/class/net/*; do
     name="${path##*/}"
     case "$name" in
-      lo|virbr*|docker*|br-*|veth*|wlan*|wl*|wwan*|tailscale*|macvtap*|vnet*|tun*|tap*) continue ;;
+      lo | virbr* | docker* | br-* | veth* | wlan* | wl* | wwan* | tailscale* | macvtap* | vnet* | tun* | tap*) continue ;;
     esac
     [[ -d "$path/wireless" ]] && continue
     [[ -e "$path/type" && "$(cat "$path/type" 2>/dev/null || echo)" == "1" ]] || continue
@@ -393,7 +396,8 @@ ensure_guest_lan_dhcp() {
 
   # Offline overlay: inject with virt-customize when available.
   if [[ -f "$OVERLAY" ]] && command -v virt-customize >/dev/null 2>&1; then
-    tmp_unit="$(mktemp)"; tmp_dns="$(mktemp)"
+    tmp_unit="$(mktemp)"
+    tmp_dns="$(mktemp)"
     printf '%s\n' "$body" >"$tmp_unit"
     printf '%s\n' "$dns_body" >"$tmp_dns"
     if virt-customize -q -a "$OVERLAY" \
@@ -662,7 +666,7 @@ EOF
   echo "✓ $VM_NAME running (URI=$(uri))"
   echo "  GUI: virt-manager → $VM_NAME   or:  virsh -c $(uri) console $VM_NAME"
   case "$NET_MODE" in
-    nat|nat+lan)
+    nat | nat+lan)
       echo "  Cloud login: kali / ${KALI_PASS:-$(guest_ssh_password)}  (also: $(kali_pass_path))"
       ;;
     *)
@@ -691,8 +695,8 @@ cmd_stop() {
 
 cmd_status() {
   echo "VM_DIR=$VM_DIR"
-  echo "BASE=$( [[ -f $BASE_IMG ]] && echo present || echo missing ) $BASE_IMG"
-  echo "OVERLAY=$( [[ -f $OVERLAY ]] && echo present || echo missing ) $OVERLAY"
+  echo "BASE=$([[ -f $BASE_IMG ]] && echo present || echo missing) $BASE_IMG"
+  echo "OVERLAY=$([[ -f $OVERLAY ]] && echo present || echo missing) $OVERLAY"
   echo "NET=$NET_MODE RAM=${RAM_MB}M VCPUS=$VCPUS URI=$(uri 2>/dev/null || echo ?)"
   echo "LAN_IFACE=$LAN_IFACE $(ip -br link show "$LAN_IFACE" 2>/dev/null || echo missing)"
   if command -v virsh >/dev/null; then
@@ -742,7 +746,10 @@ cmd_lan_check() {
       guest_lan="$(echo "$out" | awk '/^eth1/{print $3}' | head -1)"
       echo "PASS: guest eth1 present (${guest_lan:-?})"
       echo "$out" | grep -q GW_OK && echo "PASS: guest default gw reachable (NAT)" \
-        || { echo "FAIL: guest default gw ping"; ok=0; }
+        || {
+          echo "FAIL: guest default gw ping"
+          ok=0
+        }
       local lan_probe="${KALI_LAN_PROBE:-192.168.8.1}"
       [[ "$lan_probe" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || die "invalid KALI_LAN_PROBE: $lan_probe"
       if "${run[@]}" "ping -c1 -W2 ${lan_probe} >/dev/null" 2>/dev/null; then
@@ -788,11 +795,26 @@ main() {
   shift || true
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --isolated) NET_MODE=isolated; shift ;;
-      --nat) NET_MODE=nat; shift ;;
-      --lan|--nat-lan) NET_MODE=nat+lan; shift ;;
-      --none) NET_MODE=none; shift ;;
-      --keep) KEEP_OVERLAY=1; shift ;;
+      --isolated)
+        NET_MODE=isolated
+        shift
+        ;;
+      --nat)
+        NET_MODE=nat
+        shift
+        ;;
+      --lan | --nat-lan)
+        NET_MODE=nat+lan
+        shift
+        ;;
+      --none)
+        NET_MODE=none
+        shift
+        ;;
+      --keep)
+        KEEP_OVERLAY=1
+        shift
+        ;;
       --lan-iface)
         [[ -n "${2:-}" ]] || die "--lan-iface needs a non-empty interface name"
         LAN_IFACE="$2"
@@ -809,10 +831,13 @@ main() {
     stop) cmd_stop "$@" ;;
     wipe) cmd_wipe "$@" ;;
     status) cmd_status "$@" ;;
-    attach-lan) NET_MODE=nat+lan; attach_lan_iface ;;
+    attach-lan)
+      NET_MODE=nat+lan
+      attach_lan_iface
+      ;;
     lan-check) cmd_lan_check "$@" ;;
     fetch) cmd_fetch_base "$@" ;;
-    ""|-h|--help|help) usage ;;
+    "" | -h | --help | help) usage ;;
     *) die "unknown command: $cmd (setup|start|stop|wipe|status|attach-lan|lan-check)" ;;
   esac
 }

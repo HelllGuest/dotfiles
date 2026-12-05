@@ -4,7 +4,7 @@
 set -euo pipefail
 
 if command -v paru >/dev/null 2>&1 || command -v yay >/dev/null 2>&1; then
-    exit 0
+  exit 0
 fi
 
 echo "No AUR helper (yay/paru) — bootstrapping paru..."
@@ -19,7 +19,10 @@ trap 'rm -rf "$tmp"' EXIT
 # shellcheck source=../lib/rust-toolchain.sh
 source "$(cd "$(dirname "$0")/.." && pwd)/lib/rust-toolchain.sh"
 if command -v rustup >/dev/null 2>&1; then
-    ensure_rust_toolchain || { echo "rustup has no working toolchain (rustup default stable)" >&2; exit 1; }
+  ensure_rust_toolchain || {
+    echo "rustup has no working toolchain (rustup default stable)" >&2
+    exit 1
+  }
 fi
 
 git clone --depth 1 https://aur.archlinux.org/paru.git "$tmp/paru"
@@ -27,5 +30,8 @@ git clone --depth 1 https://aur.archlinux.org/paru.git "$tmp/paru"
 cd "$tmp/paru"
 makepkg -si --noconfirm
 
-command -v paru >/dev/null 2>&1 || { echo "paru bootstrap failed" >&2; exit 1; }
+command -v paru >/dev/null 2>&1 || {
+  echo "paru bootstrap failed" >&2
+  exit 1
+}
 echo "✓ paru installed"

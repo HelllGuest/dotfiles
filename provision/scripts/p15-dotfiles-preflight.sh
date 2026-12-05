@@ -10,7 +10,10 @@ set -euo pipefail
 
 ok() { printf 'PASS: %s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
-fail() { printf 'FAIL: %s\n' "$*" >&2; FAILS=$((FAILS + 1)); }
+fail() {
+  printf 'FAIL: %s\n' "$*" >&2
+  FAILS=$((FAILS + 1))
+}
 FAILS=0
 
 echo "== P15 dotfiles preflight =="

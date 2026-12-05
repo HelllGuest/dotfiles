@@ -9,8 +9,8 @@ STOW_DIR="$REPO_ROOT/stow"
 echo "→ GNOME session setup..."
 
 PAC_PKGS=(gnome-shell-extensions gnome-tweaks inter-font)
-sudo pacman -S --needed --noconfirm "${PAC_PKGS[@]}" 2>/dev/null || \
-  pacman -S --needed --noconfirm "${PAC_PKGS[@]}" 2>/dev/null || true
+sudo pacman -S --needed --noconfirm "${PAC_PKGS[@]}" 2>/dev/null \
+  || pacman -S --needed --noconfirm "${PAC_PKGS[@]}" 2>/dev/null || true
 
 mkdir -p "$HOME/.config"
 cd "$STOW_DIR" || exit 1
@@ -22,7 +22,7 @@ fi
 
 if [[ -f "$REPO_ROOT/desktop/gnome/dconf/user.conf" ]]; then
   echo "→ Applying session dconf..."
-  dconf load / < "$REPO_ROOT/desktop/gnome/dconf/user.conf"
+  dconf load / <"$REPO_ROOT/desktop/gnome/dconf/user.conf"
 fi
 
 if [[ -f "$REPO_ROOT/desktop/scripts/reset-input-defaults.sh" ]]; then
@@ -42,7 +42,7 @@ fi
 
 if [[ -f "$REPO_ROOT/desktop/gnome/dconf/extensions.conf" ]]; then
   echo "→ Applying extension dconf..."
-  dconf load / < "$REPO_ROOT/desktop/gnome/dconf/extensions.conf" || true
+  dconf load / <"$REPO_ROOT/desktop/gnome/dconf/extensions.conf" || true
 fi
 
 systemctl --user daemon-reload 2>/dev/null || true

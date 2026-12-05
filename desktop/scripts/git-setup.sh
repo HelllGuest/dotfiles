@@ -28,8 +28,8 @@ if [[ "${GIT_SETUP_NONINTERACTIVE:-}" != "1" && ! -t 0 ]]; then
   echo "  (stdin not a TTY → GIT_SETUP_NONINTERACTIVE=1)"
 fi
 
-sudo pacman -S --needed --noconfirm git git-delta pinentry-gnome3 2>/dev/null || \
-  pacman -S --needed --noconfirm git git-delta pinentry-gnome3 2>/dev/null || true
+sudo pacman -S --needed --noconfirm git git-delta pinentry-gnome3 2>/dev/null \
+  || pacman -S --needed --noconfirm git git-delta pinentry-gnome3 2>/dev/null || true
 
 if [[ ! -f /usr/lib/git-core/git-credential-libsecret ]]; then
   if [[ -d /usr/share/git/credential/libsecret ]]; then
@@ -140,8 +140,8 @@ EOF
       git config --global commit.gpgsign true
       git config --global tag.gpgSign true
       mkdir -p ~/.gnupg
-      grep -q pinentry-gnome3 ~/.gnupg/gpg-agent.conf 2>/dev/null || \
-        echo "pinentry-program /usr/bin/pinentry-gnome3" >> ~/.gnupg/gpg-agent.conf
+      grep -q pinentry-gnome3 ~/.gnupg/gpg-agent.conf 2>/dev/null \
+        || echo "pinentry-program /usr/bin/pinentry-gnome3" >>~/.gnupg/gpg-agent.conf
       gpg-connect-agent reloadagent /bye &>/dev/null || true
       echo "  ✓ GPG signing: $GPG_KEY"
     fi
@@ -153,7 +153,7 @@ EOF
     if [[ -n "$SSH_KEY" ]]; then
       ALLOWED_SIGNERS="$GIT_CONFIG_DIR/allowed_signers"
       GIT_EMAIL=$(git config --global user.email || true)
-      echo "$GIT_EMAIL namespaces=\"git\" $(cat "$SSH_KEY")" >> "$ALLOWED_SIGNERS"
+      echo "$GIT_EMAIL namespaces=\"git\" $(cat "$SSH_KEY")" >>"$ALLOWED_SIGNERS"
       git config --global gpg.format ssh
       git config --global user.signingkey "$SSH_KEY"
       git config --global gpg.ssh.allowedSignersFile "$ALLOWED_SIGNERS"
@@ -174,9 +174,9 @@ else
 fi
 
 if [[ -d "$REPO_ROOT/.git" ]]; then
-  (cd "$REPO_ROOT" && git maintenance start 2>/dev/null) && \
-    echo "  ✓ git maintenance timer registered for dotfiles" || \
-    echo "  ⚠ git maintenance start skipped"
+  (cd "$REPO_ROOT" && git maintenance start 2>/dev/null) \
+    && echo "  ✓ git maintenance timer registered for dotfiles" \
+    || echo "  ⚠ git maintenance start skipped"
 fi
 
 echo ""

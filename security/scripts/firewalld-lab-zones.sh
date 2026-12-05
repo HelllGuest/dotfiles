@@ -67,10 +67,16 @@ fi
 echo "→ Binding virbr0 to firewalld zone libvirt (permanent)..."
 sudo firewall-cmd --permanent --zone=libvirt --add-interface=virbr0 \
   || sudo firewall-cmd --permanent --zone=libvirt --list-interfaces 2>/dev/null | grep -qw virbr0 \
-  || { echo "firewalld-lab-zones: failed to bind virbr0 → libvirt" >&2; exit 1; }
+  || {
+    echo "firewalld-lab-zones: failed to bind virbr0 → libvirt" >&2
+    exit 1
+  }
 if [[ -d /sys/class/net/virbr0 ]]; then
   sudo firewall-cmd --zone=libvirt --change-interface=virbr0 \
-    || { echo "firewalld-lab-zones: runtime virbr0 → libvirt failed" >&2; exit 1; }
+    || {
+      echo "firewalld-lab-zones: runtime virbr0 → libvirt failed" >&2
+      exit 1
+    }
 fi
 
 # Create/load the lab-malware firewalld zone BEFORE virsh net-start: the bridge
@@ -133,11 +139,17 @@ fi
 
 if [[ -d /sys/class/net/virbr0 ]]; then
   sudo firewall-cmd --zone=libvirt --change-interface=virbr0 \
-    || { echo "firewalld-lab-zones: re-assert virbr0 → libvirt failed" >&2; exit 1; }
+    || {
+      echo "firewalld-lab-zones: re-assert virbr0 → libvirt failed" >&2
+      exit 1
+    }
 fi
 if [[ -d /sys/class/net/virbr-malware ]]; then
   sudo firewall-cmd --zone=lab-malware --change-interface=virbr-malware \
-    || { echo "firewalld-lab-zones: re-assert virbr-malware → lab-malware failed" >&2; exit 1; }
+    || {
+      echo "firewalld-lab-zones: re-assert virbr-malware → lab-malware failed" >&2
+      exit 1
+    }
 fi
 
 echo "✓ firewalld active (default=$(sudo firewall-cmd --get-default-zone 2>/dev/null || echo ?))"

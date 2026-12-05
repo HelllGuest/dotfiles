@@ -9,27 +9,27 @@ EXT_FILE="$REPO_ROOT/desktop/gnome/extensions.txt"
 FETCH="${GNOME_EXT_FETCH:-0}"
 
 if ! command -v gnome-extensions >/dev/null 2>&1; then
-    echo "gnome-extensions not found — install gnome-shell-extensions and run from a GNOME session." >&2
-    exit 1
+  echo "gnome-extensions not found — install gnome-shell-extensions and run from a GNOME session." >&2
+  exit 1
 fi
 
 if [[ ! -f "$EXT_FILE" ]]; then
-    echo "Extension list not found: $EXT_FILE"
-    exit 1
+  echo "Extension list not found: $EXT_FILE"
+  exit 1
 fi
 
 if [[ "$FETCH" == "1" && -f "$REPO_ROOT/desktop/scripts/fetch-gnome-extensions.sh" ]]; then
-    bash "$REPO_ROOT/desktop/scripts/fetch-gnome-extensions.sh"
+  bash "$REPO_ROOT/desktop/scripts/fetch-gnome-extensions.sh"
 fi
 
 echo "Enabling GNOME extensions..."
 
 while read -r extension; do
-    [[ -z "$extension" || "$extension" =~ ^# ]] && continue
-    echo "  $extension"
-    gnome-extensions enable "$extension" 2>/dev/null || \
-        echo "    ⚠ not installed or incompatible"
-done < "$EXT_FILE"
+  [[ -z "$extension" || "$extension" =~ ^# ]] && continue
+  echo "  $extension"
+  gnome-extensions enable "$extension" 2>/dev/null \
+    || echo "    ⚠ not installed or incompatible"
+done <"$EXT_FILE"
 
 # Drop stale UUIDs that break enabled-extensions (guarded for headless/empty output).
 python3 - <<'PY'
