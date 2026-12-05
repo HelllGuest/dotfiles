@@ -86,8 +86,10 @@ unset _skill
 if command -v claude >/dev/null 2>&1; then
   say "claude plugin marketplace + ponytail@ponytail (best-effort)"
   mkdir -p "${HOME}/.claude/tmp"
-  TMPDIR="${HOME}/.claude/tmp" claude plugin marketplace add DietrichGebert/ponytail 2>/dev/null || true
-  TMPDIR="${HOME}/.claude/tmp" claude plugin install -y ponytail@ponytail 2>/dev/null || true
+  TMPDIR="${HOME}/.claude/tmp" claude plugin marketplace add DietrichGebert/ponytail 2>/dev/null \
+    || warn "claude plugin marketplace add ponytail failed"
+  TMPDIR="${HOME}/.claude/tmp" claude plugin install -y ponytail@ponytail 2>/dev/null \
+    || warn "claude plugin install ponytail failed"
   rmdir "${HOME}/.claude/tmp" 2>/dev/null || true
 fi
 

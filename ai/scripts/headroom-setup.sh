@@ -11,7 +11,11 @@ bash "$REPO_ROOT/ai/scripts/install-headroom.sh"
 
 echo ""
 echo "Registering Headroom MCP server and proxy env for detected agents..."
-headroom mcp install --force --proxy-url "http://127.0.0.1:${PORT}" || true
+headroom mcp install --force --proxy-url "http://127.0.0.1:${PORT}" \
+  || {
+    echo "error: headroom MCP registration failed" >&2
+    exit 1
+  }
 
 HEADROOM_BIN="$(command -v headroom || echo "${HOME}/.local/bin/headroom")"
 python3 - "$HEADROOM_BIN" "$PORT" <<'PY'

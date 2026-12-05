@@ -55,6 +55,8 @@ populate() {
   printf 'colors: secops\n' >"$H/.local/state/dotfiles/theme/contour.yml"
   # AI: kit symlinks, unmodified / edited rule copies, a real vendor skill, kit hooksPath.
   ln -s "$KIT/bin_agentsync" "$H/.local/bin/agentsync"
+  printf '#!/bin/sh\n' >"$H/.local/bin/cursor-agent"
+  ln -s "$H/.local/bin/cursor-agent" "$H/.local/bin/agent"
   ln -s "$KIT/AGENTS.md" "$H/.gemini/AGENTS.md"
   ln -s "$KIT/skills/verify" "$H/.claude/skills/verify"
   cp "$KIT/AGENTS.md" "$H/.config/opencode/AGENTS.md"
@@ -198,6 +200,15 @@ uninstall() {
 @test "--skip ai keeps the AI symlinks" {
   NO_STOW=1 uninstall --skip units,ai --yes >/dev/null
   [[ -L $H/.gemini/AGENTS.md ]]
+}
+
+@test "--yes removes the agent link only when it points at cursor-agent" {
+  NO_STOW=1 uninstall --yes >/dev/null
+  [[ ! -L $H/.local/bin/agent ]]
+  # A user's own link must survive (the second run sees a non-cursor-agent target).
+  ln -s "$H/.bashrc" "$H/.local/bin/agent"
+  NO_STOW=1 uninstall --yes >/dev/null
+  [[ -L $H/.local/bin/agent ]]
 }
 
 @test "the real stow -D path removes stowed links and keeps user files" {

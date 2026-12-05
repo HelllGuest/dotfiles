@@ -292,7 +292,7 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
       core "Core system (packages, profile, stow, shell, dev, check)" \
       zsh "Minimal shell (zsh, plugins, prompt & CLI rice configs)" \
       desktop "Dotfiles & desktop (stow, desktop, dev, check; packages assumed)" \
-      ai "AI & RE stack (ai, check; packages assumed)" \
+      ai "AI & RE stack (aur, ai, check; packages assumed)" \
       configure "Stage B modules (configure.sh: firewalld, labs, rice)" \
       check "Health check & config validation only" \
       quit "Quit")
@@ -367,7 +367,7 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
         break
         ;;
       ai)
-        INSTALL_SECTIONS="$(printf '%s\n' ai check)"
+        INSTALL_SECTIONS="$(printf '%s\n' aur ai check)"
         break
         ;;
       configure)

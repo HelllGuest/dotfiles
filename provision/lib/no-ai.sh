@@ -13,7 +13,7 @@
 NO_AI_STOW_PACKAGES=(cursor antigravity)
 # AUR packages that are AI editors (read by aur_targets in pkg-lists.sh).
 # shellcheck disable=SC2034
-NO_AI_AUR_PACKAGES=(cursor-bin antigravity-ide)
+NO_AI_AUR_PACKAGES=(cursor-bin cursor-cli antigravity-ide antigravity-cli claude-code)
 
 no_ai_marker() {
   printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/no-ai"

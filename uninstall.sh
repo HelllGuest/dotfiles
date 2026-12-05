@@ -386,6 +386,17 @@ if section_on ai; then
     fi
   fi
 
+  # ~/.local/bin/agent: linked from cursor-cli's cursor-agent by
+  # install-coding-agents.sh. Leave a user's own link alone.
+  _agent_link="$HOME/.local/bin/agent"
+  if [[ -L $_agent_link ]]; then
+    _agent_t="$(readlink -m "$_agent_link" 2>/dev/null || readlink "$_agent_link" 2>/dev/null || true)"
+    case "$_agent_t" in
+      */cursor-agent | */cursor-agent/*) rm_user_path "$_agent_link" ;;
+    esac
+  fi
+  unset _agent_link _agent_t
+
   # Global AGENTS.md / GEMINI.md symlinks
   for _r in \
     "$HOME/.agents/AGENTS.md" \

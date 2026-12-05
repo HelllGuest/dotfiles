@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# install-coding-agents.sh — OpenCode + opt-in Gemini CLI + shared MCP (X1 / P15 / fresh Arch)
+# install-coding-agents.sh — OpenCode + shared MCP + AI CLI verification
 #
-# Idempotent. Installs npm CLIs, writes OpenCode MCP/privacy config, then
-# refreshes Caveman's OpenCode plugin when the caveman installer is available.
+# Prerequisites from the `aur` section: claude-code, cursor-cli
+# (cursor-agent/agent) and antigravity-cli (agy), all in packages/aur.txt.
+# Idempotent. Installs the pinned npm OpenCode CLI, writes OpenCode MCP/privacy
+# config, links `agent` from cursor-cli, verifies all four CLIs, then refreshes
+# Caveman's OpenCode plugin when the caveman installer is available.
 #
 # Env:
 #   OPENCODE_NPM_SPEC         default opencode-ai@1.19.6
@@ -173,7 +176,31 @@ if [[ "${SKIP_CAVEMAN_OPENCODE:-0}" != "1" ]]; then
   install_caveman_opencode
 fi
 
+# cursor-cli ships `cursor-agent`; the repo and its skills use `agent`.
+if command -v cursor-agent >/dev/null 2>&1 && ! command -v agent >/dev/null 2>&1; then
+  mkdir -p "${HOME}/.local/bin"
+  ln -sfn "$(command -v cursor-agent)" "${HOME}/.local/bin/agent"
+  say "linked ~/.local/bin/agent → $(command -v cursor-agent)"
+fi
+
+# Claude Code, Cursor CLI and Antigravity CLI come from the `aur` section
+# (claude-code, cursor-cli, antigravity-cli in packages/aur.txt); OpenCode is
+# installed above. Fail if a full AI run did not get them.
+missing=()
+for _t in claude agent agy opencode; do
+  command -v "$_t" >/dev/null 2>&1 || missing+=("$_t")
+done
+if ((${#missing[@]})); then
+  die "missing AI CLIs: ${missing[*]} — run: NO_AI=0 ./install.sh --only aur,ai (or a full install)"
+fi
+unset _t missing
+
+case "$(command -v opencode)" in
+  "$HOME"/*) ;;
+  *) warn "opencode is $(command -v opencode) (not the npm/user install)" ;;
+esac
+
 say "install-coding-agents done"
-echo "  opencode: $(command -v opencode || echo missing) $(opencode --version 2>/dev/null || true)"
+echo "  opencode: $(command -v opencode) $(opencode --version 2>/dev/null || true)"
 echo "  MCP:      ${OPENCODE_DIR}/opencode.json"
 echo "  next:     open a new opencode session"

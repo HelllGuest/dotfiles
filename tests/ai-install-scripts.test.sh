@@ -93,8 +93,96 @@ grep -q 'opencode/AGENTS.md' "$ROOT/ai/scripts/sync-agent-skills.sh" \
 
 grep -q 'OPENCODE_NPM_SPEC:-opencode-ai@1.19.6' \
   "$ROOT/ai/scripts/install-coding-agents.sh" || fail "opencode npm pin missing"
+for _p in claude-code cursor-cli antigravity-cli; do
+  grep -qx "$_p" "$ROOT/packages/aur.txt" || fail "packages/aur.txt missing $_p"
+  grep -q "$_p" "$ROOT/provision/lib/no-ai.sh" || fail "NO_AI_AUR_PACKAGES missing $_p"
+done
+unset _p
 ! grep -q 'KIMI_NPM_SPEC\|CODEX_NPM_SPEC' "$ROOT/ai/scripts/install-coding-agents.sh" \
   || fail "install-coding-agents.sh must not install Kimi or Codex"
+grep -q 'claude plugin install caveman failed' "$ROOT/ai/scripts/install-caveman.sh" \
+  || fail "caveman plugin failure must be reported"
+grep -q 'claude plugin install ponytail failed' "$ROOT/ai/scripts/install-ponytail.sh" \
+  || fail "ponytail plugin failure must be reported"
+
+# Behavioral: install-coding-agents links agent from cursor-agent and fails if
+# one of claude/agent/agy/opencode is missing.
+_ica="$(mktemp -d)"
+_ica_bin="$_ica/home/.local/bin"
+mkdir -p "$_ica_bin"
+for _t in claude agy cursor-agent; do
+  printf '#!/bin/sh\nexit 0\n' >"$_ica_bin/$_t"
+done
+printf '#!/bin/sh\n[ "$1" = --version ] && echo 1.19.6\nexit 0\n' >"$_ica_bin/opencode"
+cat >"$_ica_bin/npm" <<'STUB'
+#!/bin/sh
+if [ "$1" = config ] && [ "$2" = get ] && [ "$3" = prefix ]; then
+  printf '%s\n' "$HOME/.npm-global"
+fi
+exit 0
+STUB
+chmod +x "$_ica_bin/"*
+_ica_run() {
+  # Minimal PATH: the host's own ~/.local/bin/agent must not hide the link logic.
+  env -i HOME="$_ica/home" PATH="$_ica_bin:/usr/bin:/bin" \
+    XDG_CONFIG_HOME="$_ica/home/.config" XDG_DATA_HOME="$_ica/home/.local/share" \
+    XDG_STATE_HOME="$_ica/home/.local/state" SKIP_CAVEMAN_OPENCODE=1 \
+    bash "$ROOT/ai/scripts/install-coding-agents.sh" 2>&1
+}
+if ! _ica_run >"$_ica/ok.out"; then
+  echo "--- ok run ---" >&2
+  cat "$_ica/ok.out" >&2
+  fail "install-coding-agents must pass with all four CLIs"
+fi
+[[ -L "$_ica_bin/agent" ]] || fail "install-coding-agents must link agent"
+[[ "$(readlink -f "$_ica_bin/agent")" == "$(readlink -f "$_ica_bin/cursor-agent")" ]] \
+  || fail "agent must point at cursor-agent"
+rm -f "$_ica_bin/agy"
+if _ica_run >"$_ica/bad.out" 2>&1; then
+  echo "--- bad run ---" >&2
+  cat "$_ica/bad.out" >&2
+  fail "install-coding-agents must fail when a CLI is missing"
+fi
+grep -q 'missing AI CLIs: agy' "$_ica/bad.out" \
+  || fail "install-coding-agents must name the missing CLI"
+rm -rf "$_ica"
+
+# Behavioral: ai-stack keeps going after a coding-agents failure so Ponytail runs.
+_as="$(mktemp -d)"
+mkdir -p "$_as/ai/scripts" "$_as/provision/lib" "$_as/home"
+cp "$ROOT/ai/scripts/ai-stack-setup.sh" "$_as/ai/scripts/"
+cp "$ROOT/provision/lib/dmi.sh" "$_as/provision/lib/"
+printf '#!/bin/sh\nexit 0\n' >"$_as/ai/scripts/sync-agent-skills.sh"
+printf '#!/bin/sh\nexit 0\n' >"$_as/ai/scripts/headroom-setup.sh"
+printf '#!/bin/sh\nexit 1\n' >"$_as/ai/scripts/install-coding-agents.sh"
+printf '#!/bin/sh\n: >"$HOME/ponytail-ran"\nexit 0\n' >"$_as/ai/scripts/install-ponytail.sh"
+chmod +x "$_as/ai/scripts/"*
+if env -i HOME="$_as/home" PATH="$PATH" DMI_SYSFS_ROOT="$_as/none" \
+  XDG_CONFIG_HOME="$_as/home/.config" XDG_DATA_HOME="$_as/home/.local/share" \
+  bash "$_as/ai/scripts/ai-stack-setup.sh" >"$_as/out" 2>&1; then
+  cat "$_as/out" >&2
+  fail "ai-stack-setup must fail when coding agents fail"
+fi
+[[ -e "$_as/home/ponytail-ran" ]] \
+  || fail "ai-stack-setup must still run Ponytail after coding-agents fails"
+rm -rf "$_as"
+
+# Behavioral: headroom-setup fails when MCP registration fails.
+_hr="$(mktemp -d)"
+mkdir -p "$_hr/ai/scripts" "$_hr/home/.local/bin"
+cp "$ROOT/ai/scripts/headroom-setup.sh" "$_hr/ai/scripts/"
+printf '#!/bin/sh\nexit 0\n' >"$_hr/ai/scripts/install-headroom.sh"
+printf '#!/bin/sh\n[ "$1" = mcp ] && exit 1\nexit 0\n' >"$_hr/home/.local/bin/headroom"
+chmod +x "$_hr/ai/scripts/install-headroom.sh" "$_hr/home/.local/bin/headroom"
+if env -i HOME="$_hr/home" PATH="$_hr/home/.local/bin:$PATH" \
+  XDG_CONFIG_HOME="$_hr/home/.config" XDG_DATA_HOME="$_hr/home/.local/share" \
+  bash "$_hr/ai/scripts/headroom-setup.sh" >"$_hr/out" 2>&1; then
+  cat "$_hr/out" >&2
+  fail "headroom-setup must fail when MCP registration fails"
+fi
+grep -q 'headroom MCP registration failed' "$_hr/out" \
+  || fail "headroom-setup must report the MCP failure"
+rm -rf "$_hr"
 grep -q 'ONLY_CAVEMAN_OPENCODE' "$ROOT/ai/scripts/install-coding-agents.sh" \
   || fail "coding-agents opencode-plugin mode missing"
 grep -q 'owner/repo:skill1,skill2' "$ROOT/ai/scripts/install-ecosystem-skills.sh" \

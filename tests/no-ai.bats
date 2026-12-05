@@ -82,7 +82,7 @@ inst() {
   [[ $status -eq 0 && $output == *'SECTIONS= NO_AI='* && ! -e $MARKER ]]
 }
 
-@test "AUR: --no-ai drops the AI editors only; the lists name real entries" {
+@test "AUR: --no-ai drops the AI CLIs/editors; the lists name real entries" {
   local all no p
   all="$(REPO_ROOT="$ROOT" bash -c 'source "$1"; aur_targets' _ "$ROOT/provision/lib/pkg-lists.sh")"
   no="$(NO_AI=1 REPO_ROOT="$ROOT" bash -c 'source "$1"; aur_targets' _ "$ROOT/provision/lib/pkg-lists.sh")"

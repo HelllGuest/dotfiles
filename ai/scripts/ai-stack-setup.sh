@@ -10,16 +10,23 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../../provision/lib/dmi.sh
 source "$REPO_ROOT/provision/lib/dmi.sh"
 
+AI_FAILED=0
 if [[ ${AI_STACK_EXTRAS_ONLY:-0} != 1 ]]; then
+  # The skill sync creates the agent dirs Headroom's MCP registrar looks for;
+  # the full install.sh path runs it earlier, but configure.sh may not have.
+  echo "→ Agent skill dirs..."
+  bash "$REPO_ROOT/ai/scripts/sync-agent-skills.sh" || AI_FAILED=1
+
   echo "→ Headroom install + MCP..."
-  bash "$REPO_ROOT/ai/scripts/headroom-setup.sh"
+  bash "$REPO_ROOT/ai/scripts/headroom-setup.sh" || AI_FAILED=1
 
   # Caveman (install.sh) and Ponytail are complementary: separate Claude plugins,
   # AGY plugin dirs, hub skills, and Cursor hooks (ponytail merge leaves caveman).
   # SETUP_AI runs Ponytail only; full ./install.sh also runs install-caveman.sh.
+  # Run both even when one fails; report at the end so Ponytail still configures.
   echo "→ Coding agents / Ponytail (Caveman stays on full install.sh path)..."
-  bash "$REPO_ROOT/ai/scripts/install-coding-agents.sh" || echo "WARN: coding-agents skipped"
-  bash "$REPO_ROOT/ai/scripts/install-ponytail.sh" || echo "WARN: ponytail skipped"
+  bash "$REPO_ROOT/ai/scripts/install-coding-agents.sh" || AI_FAILED=1
+  bash "$REPO_ROOT/ai/scripts/install-ponytail.sh" || AI_FAILED=1
   # REA + Ghidra/JADX/JDK live in lab-re (not bare metal). Rebuild: podman build -t localhost/lab-re labs/lab-re
   echo "○ REA backends: use lab-re (JDK21/Ghidra/jadx/rizin inside image) — host install-rea.sh skipped"
 else
@@ -92,5 +99,9 @@ EOF
 systemctl --user daemon-reload 2>/dev/null || true
 echo "○ enable with: systemctl --user enable --now hr-proxy.service"
 
+if ((AI_FAILED)); then
+  echo "✗ AI stack setup finished with failures (see above)" >&2
+  exit 1
+fi
 echo "✓ AI stack setup finished"
 echo "  wrappers: hr-claude hr-cursor hr-opencode hr-agy hr-proxy"

@@ -4,4 +4,7 @@ gnome-shell-extension-just-perfection-desktop
 vscodium-bin
 flutter-bin
 cursor-bin
+cursor-cli
 antigravity-ide
+antigravity-cli
+claude-code

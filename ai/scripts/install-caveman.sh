@@ -27,7 +27,10 @@ CAVEMAN_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/caveman"
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2
+  exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
 
@@ -55,7 +58,7 @@ fi
 OPENCODE_SKILLS="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
 if [[ -d "$OPENCODE_SKILLS" ]]; then
   for _s in caveman ultracave megacave caveman-commit caveman-review caveman-help \
-            caveman-stats caveman-compress cavecrew; do
+    caveman-stats caveman-compress cavecrew; do
     [[ -L "$OPENCODE_SKILLS/$_s" ]] && rm -f "$OPENCODE_SKILLS/$_s"
   done
   unset _s
@@ -66,12 +69,20 @@ fi
 if command -v git >/dev/null 2>&1; then
   mkdir -p "$(dirname "$CAVEMAN_DIR")"
   if [[ -d "$CAVEMAN_DIR/.git" ]]; then
-    git -C "$CAVEMAN_DIR" fetch --depth 1 origin "refs/tags/${CAVEMAN_TAG}:refs/tags/${CAVEMAN_TAG}" >/dev/null 2>&1 || true
-    git -C "$CAVEMAN_DIR" checkout -B main "${CAVEMAN_TAG}" >/dev/null 2>&1 || true
+    # Offline is fine when the tag is already checked out; otherwise fetch it.
+    git -C "$CAVEMAN_DIR" rev-parse --verify --quiet "refs/tags/${CAVEMAN_TAG}^{commit}" >/dev/null 2>&1 \
+      || git -C "$CAVEMAN_DIR" fetch --depth 1 origin "refs/tags/${CAVEMAN_TAG}:refs/tags/${CAVEMAN_TAG}" >/dev/null 2>&1 \
+      || true
+    git -C "$CAVEMAN_DIR" checkout -q -B main "${CAVEMAN_TAG}" >/dev/null 2>&1 \
+      || rm -rf "$CAVEMAN_DIR"
   else
     rm -rf "$CAVEMAN_DIR"
-    git clone --depth 1 --branch "${CAVEMAN_TAG}" https://github.com/JuliusBrussee/caveman.git "$CAVEMAN_DIR" >/dev/null 2>&1 || true
-    git -C "$CAVEMAN_DIR" checkout -B main "${CAVEMAN_TAG}" >/dev/null 2>&1 || true
+    if git clone --depth 1 --branch "${CAVEMAN_TAG}" https://github.com/JuliusBrussee/caveman.git "$CAVEMAN_DIR" >/dev/null 2>&1; then
+      git -C "$CAVEMAN_DIR" checkout -q -B main "${CAVEMAN_TAG}" >/dev/null 2>&1 \
+        || rm -rf "$CAVEMAN_DIR"
+    else
+      rm -rf "$CAVEMAN_DIR"
+    fi
   fi
 fi
 
@@ -87,8 +98,10 @@ fi
 if command -v claude >/dev/null 2>&1; then
   say "claude plugin marketplace + caveman@caveman (best-effort)"
   mkdir -p "${HOME}/.claude/tmp"
-  TMPDIR="${HOME}/.claude/tmp" claude plugin marketplace add JuliusBrussee/caveman 2>/dev/null || true
-  TMPDIR="${HOME}/.claude/tmp" claude plugin install -y caveman@caveman 2>/dev/null || true
+  TMPDIR="${HOME}/.claude/tmp" claude plugin marketplace add JuliusBrussee/caveman 2>/dev/null \
+    || warn "claude plugin marketplace add caveman failed"
+  TMPDIR="${HOME}/.claude/tmp" claude plugin install -y caveman@caveman 2>/dev/null \
+    || warn "claude plugin install caveman failed"
   rmdir "${HOME}/.claude/tmp" 2>/dev/null || true
 fi
 
@@ -97,7 +110,7 @@ if [[ -d "$CAVEMAN_DIR/skills" && -f "$CAVEMAN_DIR/src/rules/caveman-activate.md
   AGY_PLUGIN_DIR="${HOME}/.gemini/config/plugins/caveman"
   if ! command -v agy >/dev/null 2>&1 || [[ ! -f "$AGY_PLUGIN_DIR/plugin.json" ]]; then
     mkdir -p "$AGY_PLUGIN_DIR/rules" "$AGY_PLUGIN_DIR/skills"
-    cat > "$AGY_PLUGIN_DIR/plugin.json" <<'EOF'
+    cat >"$AGY_PLUGIN_DIR/plugin.json" <<'EOF'
 {
   "name": "caveman",
   "description": "Caveman: terse replies, every technical fact kept",
@@ -106,7 +119,7 @@ if [[ -d "$CAVEMAN_DIR/skills" && -f "$CAVEMAN_DIR/src/rules/caveman-activate.md
 EOF
     cp -a "$CAVEMAN_DIR/src/rules/caveman-activate.md" "$AGY_PLUGIN_DIR/rules/AGENTS.md"
     for _s in caveman ultracave megacave caveman-commit caveman-review caveman-help \
-              caveman-stats caveman-compress cavecrew; do
+      caveman-stats caveman-compress cavecrew; do
       if [[ -d "$CAVEMAN_DIR/skills/$_s" ]]; then
         rm -rf "$AGY_PLUGIN_DIR/skills/$_s"
         cp -a "$CAVEMAN_DIR/skills/$_s" "$AGY_PLUGIN_DIR/skills/$_s"

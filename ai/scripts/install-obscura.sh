@@ -187,7 +187,8 @@ if [[ -f "$skill_src/SKILL.md" ]]; then
   cp -a "$skill_src" "${HOME}/.agents/skills/obscura-host"
   say "hub skill obscura-host"
   if [[ -f "$REPO_ROOT/ai/scripts/sync-agent-skills.sh" ]]; then
-    bash "$REPO_ROOT/ai/scripts/sync-agent-skills.sh" >/dev/null || true
+    bash "$REPO_ROOT/ai/scripts/sync-agent-skills.sh" >/dev/null \
+      || warn "sync-agent-skills failed after obscura"
   fi
 fi
 

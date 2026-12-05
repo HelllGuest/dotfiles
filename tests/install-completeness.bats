@@ -51,6 +51,11 @@ check_block() { extract_range "$CHK" '^echo "--- Install completeness ---"$' '^u
   grep -q 'sudo -n -v' <(stageb_source "$ROOT")
 }
 
+@test "AI preset runs aur before ai" {
+  grep -q 'aur ai check' "$ROOT/install.sh"
+  grep -q 'AI & RE stack (aur, ai, check' "$ROOT/install.sh"
+}
+
 @test "git-setup installs the pinentry package, not pinentry-gnome3" {
   # pinentry-gnome3 is a file in the pinentry package; asking pacman for it
   # aborts the whole batch.
