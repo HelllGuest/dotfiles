@@ -71,7 +71,7 @@ grep -q 'BLA_VERSION:-3.7.0' "$ROOT/ai/scripts/install-bla.sh" \
   || fail "install-bla.sh must pin BLA_VERSION"
 grep -q 'f555a7030ed124f610e9d370d0a9499686cece15db75a6cc325a1f3b893c8d49' \
   "$ROOT/ai/scripts/install-bla.sh" || fail "install-bla.sh missing tarball SHA-256 pin"
-grep -q 'binpath, "mcp"' "$ROOT/ai/scripts/install-bla.sh" \
+grep -q -- '--name bla --command "$bla_bin"' "$ROOT/ai/scripts/install-bla.sh" \
   || fail "install-bla.sh must register the installed binary, not npx"
 grep -q -- '--before' "$ROOT/ai/scripts/install-bla.sh" \
   || fail "install-bla.sh must pin transitive npm deps with --before"
@@ -79,6 +79,11 @@ grep -q 'setup --all-detected' "$ROOT/ai/scripts/install-bla.sh" \
   && fail "install-bla.sh must not run bla setup (it registers npx and Codex)" || true
 grep -q 'ai/lib/npm.sh' "$ROOT/ai/scripts/install-bla.sh" "$ROOT/ai/scripts/install-coding-agents.sh" \
   || fail "AI installers must share ai/lib/npm.sh"
+for _f in install-obscura install-rea install-bla headroom-setup; do
+  grep -q 'ai/lib/mcp_merge.py' "$ROOT/ai/scripts/$_f.sh" \
+    || fail "$_f.sh must use the shared MCP merge helper"
+done
+unset _f
 grep -q 'install-bla.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must call install-bla.sh"
 grep -q '^install_ego_zip "blur-my-shell@aunetx"' "$ROOT/desktop/scripts/fetch-gnome-extensions.sh" \

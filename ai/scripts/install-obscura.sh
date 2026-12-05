@@ -103,72 +103,9 @@ say "installed $ok_ver → $OBSCURA_BIN_DIR/obscura"
 
 if [[ "${SKIP_MCP:-0}" != "1" ]]; then
   obscura_bin="$OBSCURA_BIN_DIR/obscura"
-  say "merge OpenCode MCP ($OPENCODE_DIR/opencode.json)"
-  python3 - "$OPENCODE_DIR" "$obscura_bin" <<'PY'
-import json, sys
-from pathlib import Path
-
-opendir, binpath = sys.argv[1:3]
-path = Path(opendir) / "opencode.json"
-data = {}
-if path.is_file():
-    try:
-        data = json.loads(path.read_text())
-    except json.JSONDecodeError as e:
-        raise SystemExit(f"bad json {path}: {e}") from e
-data.setdefault("$schema", "https://opencode.ai/config.json")
-mcp = data.setdefault("mcp", {})
-mcp["obscura"] = {
-    "type": "local",
-    "command": [binpath, "mcp"],
-    "enabled": True,
-}
-path.parent.mkdir(parents=True, exist_ok=True)
-path.write_text(json.dumps(data, indent=2) + "\n")
-print(f"wrote {path}")
-PY
-
-  say "merge Cursor / Gemini / Antigravity / Claude MCP"
-  python3 - "$obscura_bin" <<'PY'
-import json, sys
-from pathlib import Path
-
-binpath = sys.argv[1]
-home = Path.home()
-for path, marker_dir in [
-    (home / ".claude.json", home / ".claude"),
-    (home / ".cursor/mcp.json", home / ".cursor"),
-    (home / ".gemini/settings.json", home / ".gemini"),
-    (home / ".gemini/config/mcp_config.json", home / ".gemini/config"),
-]:
-    if not (path.is_file() or marker_dir.is_dir()):
-        continue
-    data = {"mcpServers": {}}
-    if path.is_file():
-        try:
-            loaded = json.loads(path.read_text())
-            if isinstance(loaded, dict):
-                data = loaded
-                data.setdefault("mcpServers", {})
-        except json.JSONDecodeError as e:
-            print(f"skip bad json {path}: {e}")
-            continue
-    servers = data.setdefault("mcpServers", {})
-    if isinstance(servers, dict):
-        entry = {"command": binpath, "args": ["mcp"]}
-        if path.name == ".claude.json":
-            entry["type"] = "stdio"
-            entry["env"] = {}
-            projects = data.get("projects")
-            if isinstance(projects, dict):
-                for pdata in projects.values():
-                    if isinstance(pdata, dict) and isinstance(pdata.get("mcpServers"), dict):
-                        pdata["mcpServers"].pop("obscura", None)
-        servers["obscura"] = entry
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2) + "\n")
-        print(f"wrote {path}")
-PY
+  say "merge OpenCode / Cursor / Gemini / Claude MCP"
+  python3 "$REPO_ROOT/ai/lib/mcp_merge.py" \
+    --name obscura --command "$obscura_bin" --arg mcp --opencode "$OPENCODE_DIR"
 
   if command -v claude >/dev/null 2>&1; then
     say "claude mcp add -s user obscura (best-effort)"

@@ -398,13 +398,14 @@ PY
   _ot="$(mktemp -d)"
   trap 'rm -rf "$_ot"' EXIT
   mkdir -p "$_ot/home/.gemini/config"
-  _py_block="$(sed -n '/^  python3 - "\$obscura_bin" <<'\''PY'\''$/,/^PY$/p' "$ROOT/ai/scripts/install-obscura.sh" | sed '1d;$d')"
-  [[ -n "$_py_block" ]] || fail "install-obscura.sh missing agent MCP merge block"
-  HOME="$_ot/home" python3 -c "$_py_block" "/usr/local/bin/obscura" >/dev/null
+  [[ -f "$ROOT/ai/lib/mcp_merge.py" ]] || fail "missing ai/lib/mcp_merge.py"
+  HOME="$_ot/home" python3 "$ROOT/ai/lib/mcp_merge.py" \
+    --name obscura --command /usr/local/bin/obscura --arg mcp >/dev/null
   [[ -f "$_ot/home/.gemini/config/mcp_config.json" ]] || fail "install-obscura skipped Antigravity MCP when ~/.cursor absent"
   [[ ! -e "$_ot/home/.claude.json" ]] || fail "install-obscura created ~/.claude.json without ~/.claude dir"
   mkdir -p "$_ot/home/.claude"
-  HOME="$_ot/home" python3 -c "$_py_block" "/usr/local/bin/obscura" >/dev/null
+  HOME="$_ot/home" python3 "$ROOT/ai/lib/mcp_merge.py" \
+    --name obscura --command /usr/local/bin/obscura --arg mcp >/dev/null
   [[ -f "$_ot/home/.claude.json" ]] || fail "install-obscura skipped ~/.claude.json when ~/.claude exists"
 )
 

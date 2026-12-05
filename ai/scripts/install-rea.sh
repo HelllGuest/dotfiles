@@ -91,109 +91,41 @@ say "rea setup --all-detected"
 # Ensure VSCodium gets REA (setup targets VS Code path only)
 VSCODIUM_MCP="${XDG_CONFIG_HOME:-$HOME/.config}/VSCodium/User/mcp.json"
 if [[ -f "$VSCODIUM_MCP" ]] || [[ -d "$(dirname "$VSCODIUM_MCP")" ]]; then
-  python3 - "$VSCODIUM_MCP" "$JAVA_HOME_JDK" "$GHIDRA_INSTALL_DIR" "$JADX_JAR" \
-    "$HOPPER_LAUNCHER_PATH" "$REA_AGENTS_VERSION" <<'PY'
-import json, sys
-from pathlib import Path
-path = Path(sys.argv[1])
-java, ghidra, jadx, hopper, rea_ver = sys.argv[2:7]
-env = {
-    "JAVA_HOME": java,
-    "GHIDRA_INSTALL_DIR": ghidra,
-    "REA_JADX_MCP_JAR": jadx,
-}
-if Path(hopper).is_file():
-    env["HOPPER_LAUNCHER_PATH"] = hopper
-path.parent.mkdir(parents=True, exist_ok=True)
-data = json.loads(path.read_text()) if path.is_file() else {"mcpServers": {}}
-servers = data.setdefault("mcpServers", {})
-rea = servers.setdefault("rea", {
-    "command": "npx",
-    "args": ["-y", f"rea-agents@{rea_ver}", "mcp"],
-})
-rea["args"] = ["-y", f"rea-agents@{rea_ver}", "mcp"]
-rea_env = rea.setdefault("env", {})
-rea_env.update(env)
-path.write_text(json.dumps(data, indent=2) + "\n")
-print(f"VSCodium MCP rea env updated: {path}")
-PY
+  rea_mcp_env=(
+    --env "JAVA_HOME=$JAVA_HOME_JDK"
+    --env "GHIDRA_INSTALL_DIR=$GHIDRA_INSTALL_DIR"
+    --env "REA_JADX_MCP_JAR=$JADX_JAR"
+  )
+  [[ -x "$HOPPER_LAUNCHER_PATH" ]] && rea_mcp_env+=(--env "HOPPER_LAUNCHER_PATH=$HOPPER_LAUNCHER_PATH")
+  python3 "$REPO_ROOT/ai/lib/mcp_merge.py" \
+    --name rea --command npx --arg=-y --arg "rea-agents@${REA_AGENTS_VERSION}" --arg mcp \
+    --path "$VSCODIUM_MCP" --create --strict "${rea_mcp_env[@]}"
+  unset rea_mcp_env
 fi
 
 # Patch common MCP configs so ANDROID JAVA_HOME=17 cannot break Ghidra
-python3 - "$JAVA_HOME_JDK" "$GHIDRA_INSTALL_DIR" "$JADX_JAR" "$HOPPER_LAUNCHER_PATH" <<'PY'
-import json
-from pathlib import Path
-import sys
-
-java, ghidra, jadx, hopper = sys.argv[1:5]
-ENV = {
-    "JAVA_HOME": java,
-    "GHIDRA_INSTALL_DIR": ghidra,
-    "REA_JADX_MCP_JAR": jadx,
-}
-if Path(hopper).is_file():
-    ENV["HOPPER_LAUNCHER_PATH"] = hopper
-
-home = Path.home()
-json_paths = [
-    home / ".cursor/mcp.json",
-    home / ".config/Code/User/mcp.json",
-    home / ".config/VSCodium/User/mcp.json",
-    home / ".gemini/config/mcp_config.json",
-    home / ".gemini/settings.json",
-    home / ".claude.json",
-    home / ".config/opencode/opencode.json",
-]
-
-def patch_entry(entry: dict) -> bool:
-    if not isinstance(entry, dict):
-        return False
-    args = entry.get("args") or []
-    cmd = entry.get("command")
-    # OpenCode: command is a list
-    if isinstance(cmd, list):
-        if not any("rea-agents" in str(a) for a in cmd):
-            return False
-        env = entry.setdefault("environment", entry.setdefault("env", {}))
-    else:
-        if cmd != "npx" and not (isinstance(cmd, str) and "npx" in cmd):
-            # still allow if args mention rea-agents
-            if not any("rea-agents" in str(a) for a in args):
-                return False
-        env = entry.setdefault("env", {})
-    changed = False
-    for k, v in ENV.items():
-        if env.get(k) != v:
-            env[k] = v
-            changed = True
-    return changed
-
-def walk(obj) -> bool:
-    ch = False
-    if isinstance(obj, dict):
-        if "rea" in obj and isinstance(obj["rea"], dict) and patch_entry(obj["rea"]):
-            ch = True
-        for v in obj.values():
-            if walk(v):
-                ch = True
-    elif isinstance(obj, list):
-        for v in obj:
-            if walk(v):
-                ch = True
-    return ch
-
-for path in json_paths:
-    if not path.is_file():
-        continue
-    try:
-        data = json.loads(path.read_text())
-    except json.JSONDecodeError:
-        print(f"skip bad json {path}")
-        continue
-    if walk(data):
-        path.write_text(json.dumps(data, indent=2) + "\n")
-        print(f"patched {path}")
-PY
+rea_mcp_paths=(
+  "$HOME/.cursor/mcp.json"
+  "$HOME/.config/Code/User/mcp.json"
+  "$HOME/.config/VSCodium/User/mcp.json"
+  "$HOME/.gemini/config/mcp_config.json"
+  "$HOME/.gemini/settings.json"
+  "$HOME/.claude.json"
+  "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
+)
+rea_mcp_env=(
+  --env "JAVA_HOME=$JAVA_HOME_JDK"
+  --env "GHIDRA_INSTALL_DIR=$GHIDRA_INSTALL_DIR"
+  --env "REA_JADX_MCP_JAR=$JADX_JAR"
+)
+[[ -x "$HOPPER_LAUNCHER_PATH" ]] && rea_mcp_env+=(--env "HOPPER_LAUNCHER_PATH=$HOPPER_LAUNCHER_PATH")
+rea_mcp_args=(
+  --name rea --update-existing --env-only --require-substr rea-agents
+  --command npx --arg=-y --arg "rea-agents@${REA_AGENTS_VERSION}" --arg mcp
+)
+for _p in "${rea_mcp_paths[@]}"; do rea_mcp_args+=(--path "$_p"); done
+python3 "$REPO_ROOT/ai/lib/mcp_merge.py" "${rea_mcp_args[@]}" "${rea_mcp_env[@]}"
+unset _p rea_mcp_args rea_mcp_env rea_mcp_paths
 
 say "rea doctor"
 if command -v rea >/dev/null 2>&1; then

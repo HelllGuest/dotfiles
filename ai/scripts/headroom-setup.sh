@@ -42,32 +42,10 @@ if claude_settings.parent.is_dir():
             claude_settings.write_text(json.dumps(data, indent=2) + "\n")
             print(f"updated {claude_settings} env (ANTHROPIC_BASE_URL)")
 
-# 2. Ensure Headroom MCP server in Cursor, Gemini CLI, and Antigravity
-for mcp_path in [
-    home / ".cursor/mcp.json",
-    home / ".gemini/settings.json",
-    home / ".gemini/config/mcp_config.json",
-]:
-    if not (mcp_path.is_file() or mcp_path.parent.is_dir()):
-        continue
-    data = {}
-    if mcp_path.is_file():
-        try:
-            data = json.loads(mcp_path.read_text())
-        except json.JSONDecodeError:
-            continue
-    if not isinstance(data, dict):
-        continue
-    servers = data.setdefault("mcpServers", {})
-    if isinstance(servers, dict):
-        servers["headroom"] = {
-            "command": headroom_bin,
-            "args": ["mcp", "serve"],
-        }
-        mcp_path.parent.mkdir(parents=True, exist_ok=True)
-        mcp_path.write_text(json.dumps(data, indent=2) + "\n")
-        print(f"merged headroom MCP into {mcp_path}")
 PY
+
+python3 "$REPO_ROOT/ai/lib/mcp_merge.py" \
+  --name headroom --command "$HEADROOM_BIN" --arg mcp --arg serve --no-claude
 
 cat <<EOF
 
