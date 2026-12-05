@@ -128,8 +128,8 @@ ui_mute_console() {
   read -ra f <<<"${stat##*) }"
   nr=${f[4]:-0}
   [[ $nr =~ ^[0-9]+$ ]] || return 0
-  (((nr >> 8 & 0xfff) == 4 && (nr & 0xff | nr >> 12 & 0xfff00) >= 1
-    && (nr & 0xff | nr >> 12 & 0xfff00) <= 63)) || return 0
+  (((nr >> 8 & 0xfff) == 4 && (nr & 0xff | nr >> 12 & 0xfff00) >= 1 && (\
+  nr & 0xff | nr >> 12 & 0xfff00) <= 63)) || return 0
   read -r lvl _ </proc/sys/kernel/printk || return 0
   [[ $lvl =~ ^[0-9]+$ ]] && ((lvl > 1)) || return 0
   printf '1\n' >/proc/sys/kernel/printk 2>/dev/null && UI_PRINTK_SAVED=$lvl

@@ -56,7 +56,8 @@ read_browser_flatpaks() {
 deploy_file_policy() {
   local src="$1" dest="$2"
   [[ -f "$src" ]] || {
-    echo "WARN: missing policy source: $src" >&2; return 1
+    echo "WARN: missing policy source: $src" >&2
+    return 1
   }
   if ! _browser_sudo mkdir -p "$(dirname "$dest")"; then
     echo "⚠ need sudo for $dest (re-run: bash security/scripts/browser-hardening.sh)" >&2
@@ -215,7 +216,8 @@ deploy_browser_policies() {
 
 verify_browser_flatpaks() {
   command -v flatpak >/dev/null 2>&1 || {
-    echo "⚠ flatpak not installed"; return 0
+    echo "⚠ flatpak not installed"
+    return 0
   }
   local app
   while IFS= read -r app; do

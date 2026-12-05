@@ -40,7 +40,8 @@ SKIP() {
 section() { printf '\n%s== %s ==%s\n' "$B" "$*" "$N"; }
 # check NAME CMD... -> PASS/FAIL on the command's exit status
 check() {
-  local n=$1; shift
+  local n=$1
+  shift
   if "$@" >/dev/null 2>&1; then PASS "$n"; else FAIL "$n"; fi
 }
 is_root() { [[ $EUID -eq 0 ]]; }
@@ -53,17 +54,20 @@ unit_on() { systemctl is-enabled --quiet "$1" 2>/dev/null && systemctl is-active
 sysctl_check() {
   local f=$1 k v live ok=0 bad=0 unread=0 note=""
   [[ -r $f ]] || {
-    FAIL "$f missing"; return
+    FAIL "$f missing"
+    return
   }
   while IFS='=' read -r k v; do
     k=${k//[[:space:]]/} v=${v//[[:space:]]/}
     [[ -z $k || $k == \#* || $k == \;* ]] && continue
     k=${k#-} # sysctl.d "-key" = ignore if the key does not exist on this kernel
     live=$(sysctl -n "$k" 2>/dev/null | tr -d '[:space:]') || {
-      unread=$((unread + 1)); continue
+      unread=$((unread + 1))
+      continue
     }
     [[ -z $live ]] && {
-      unread=$((unread + 1)); continue
+      unread=$((unread + 1))
+      continue
     }
     if [[ $live == "$v" ]]; then ok=$((ok + 1)); else
       bad=$((bad + 1))
@@ -110,7 +114,8 @@ sdboot_entry() {
   while IFS= read -r line; do
     [[ $line =~ ^Boot([0-9A-Fa-f]{4})\*?[[:space:]]+Linux\ Boot\ Manager[[:space:]] ]] || continue
     [[ ${line,,} == *",gpt,$uuid,"*'\efi\systemd\systemd-bootx64.efi'* ]] && {
-      echo "${BASH_REMATCH[1]}"; return 0
+      echo "${BASH_REMATCH[1]}"
+      return 0
     }
   done
   return 0

@@ -18,7 +18,8 @@ CONFIG_FILE="$CONFIG_DIR/config.yaml"
 AGENTS_SKILLS="${HOME}/.agents/skills"
 
 die() {
-  echo "error: $*" >&2; exit 1
+  echo "error: $*" >&2
+  exit 1
 }
 warn() { echo "warning: $*" >&2; }
 

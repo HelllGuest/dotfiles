@@ -18,7 +18,8 @@ CONF=/etc/dnscrypt-proxy/dnscrypt-proxy.toml
 say() { printf '→ %s\n' "$*"; }
 warn() { echo "warning: $*" >&2; }
 die() {
-  echo "error: $*" >&2; exit 1
+  echo "error: $*" >&2
+  exit 1
 }
 
 if ! command -v dnscrypt-proxy >/dev/null 2>&1; then

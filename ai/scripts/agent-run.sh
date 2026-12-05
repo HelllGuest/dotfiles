@@ -16,7 +16,8 @@
 set -euo pipefail
 
 die() {
-  printf 'ERR %s\n' "$*" >&2; exit 1
+  printf 'ERR %s\n' "$*" >&2
+  exit 1
 }
 
 command -v podman >/dev/null || die "podman not installed (pacman -S podman)"

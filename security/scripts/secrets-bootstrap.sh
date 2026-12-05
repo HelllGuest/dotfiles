@@ -38,7 +38,8 @@ check_perms() {
 
 do_lock() {
   [[ -f $PLAIN ]] || {
-    echo "✗ missing $PLAIN — run: bash security/scripts/secrets-bootstrap.sh init" >&2; exit 1
+    echo "✗ missing $PLAIN — run: bash security/scripts/secrets-bootstrap.sh init" >&2
+    exit 1
   }
   chmod 600 "$PLAIN"
   mkdir -p "$SECRETS_DIR"
@@ -98,17 +99,20 @@ do_unlock() {
   local backend=""
   if [[ -f $AGE_FILE && -z ${DOTFILES_FORCE_OPENSSL:-} ]]; then
     command -v age >/dev/null 2>&1 || {
-      echo "✗ $AGE_FILE requires age (sudo pacman -S age)" >&2; exit 1
+      echo "✗ $AGE_FILE requires age (sudo pacman -S age)" >&2
+      exit 1
     }
     backend=age
   elif [[ -f $ENC_FILE ]]; then
     command -v openssl >/dev/null 2>&1 || {
-      echo "✗ $ENC_FILE requires openssl" >&2; exit 1
+      echo "✗ $ENC_FILE requires openssl" >&2
+      exit 1
     }
     backend=openssl
   elif [[ -f $AGE_FILE ]]; then
     command -v age >/dev/null 2>&1 || {
-      echo "✗ $AGE_FILE requires age (sudo pacman -S age)" >&2; exit 1
+      echo "✗ $AGE_FILE requires age (sudo pacman -S age)" >&2
+      exit 1
     }
     backend=age
   else
@@ -163,9 +167,11 @@ case ${1:-} in
   unlock) do_unlock ;;
   status) do_status ;;
   -h | --help)
-    usage; exit 0
+    usage
+    exit 0
     ;;
   *)
-    usage >&2; exit 2
+    usage >&2
+    exit 2
     ;;
 esac

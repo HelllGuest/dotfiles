@@ -24,13 +24,15 @@ else
         LUKS_PASS="$(ui_password 'LUKS passphrase')" || _rc=$?
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          WIZARD_BACK=1; return 0
+          WIZARD_BACK=1
+          return 0
         fi
         if ((_rc != 0)); then die "aborted"; fi
         _rc=0
         LUKS_PASS2="$(WIZARD_CAN_BACK=1 ui_password 'Repeat LUKS passphrase')" || _rc=$?
         if ((_rc == ${T14S_RC_BACK:-10})); then
-          unset -v _rc; continue
+          unset -v _rc
+          continue
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
@@ -66,7 +68,8 @@ else
       if ((_rc == ${T14S_RC_BACK:-10})); then
         unset -v _rc
         if ((! SECRETS_FROM_FILE)); then continue; fi
-        WIZARD_BACK=1; return 0
+        WIZARD_BACK=1
+        return 0
       elif ((_rc != 0)); then
         die "aborted"
       fi

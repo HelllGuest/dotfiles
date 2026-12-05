@@ -24,7 +24,8 @@ done
 curl -fsS --max-time 10 "$BASE/install.sh" >/dev/null \
   || {
     echo "FAIL: cannot reach $BASE/install.sh"
-    echo FAIL >"$RESULT"; exit 1
+    echo FAIL >"$RESULT"
+    exit 1
   }
 
 # Answers + secrets (minimal preset; verify firewalld + ssh path)

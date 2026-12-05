@@ -23,7 +23,8 @@ yn_on() {
 # Optional package set: install or record pacman's own error (not just "failed").
 # Usage: pkg_try "label" pkg…   → 0 on success, 1 after a WARN with the reason.
 pkg_try() {
-  local label=$1 out rc=0; shift
+  local label=$1 out rc=0
+  shift
   out=$(mktemp)
   pacman -S --noconfirm --needed "$@" 2>&1 | tee "$out" || rc=${PIPESTATUS[0]}
   # New packager keys can postdate the pacstrap keyring: refresh once, retry.

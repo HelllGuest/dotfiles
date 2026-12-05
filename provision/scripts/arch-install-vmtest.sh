@@ -13,7 +13,8 @@
 set -euo pipefail
 say() { printf '\e[1;34m>>\e[0m %s\n' "$*"; }
 die() {
-  printf '\e[1;31mERR\e[0m %s\n' "$*" >&2; exit 1
+  printf '\e[1;31mERR\e[0m %s\n' "$*" >&2
+  exit 1
 }
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

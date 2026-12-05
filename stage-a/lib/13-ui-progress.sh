@@ -42,7 +42,8 @@ progress_banner() {
 # Run a long command with live TUI/console output AND append to $LOG.
 # Usage: run_progress "label" cmd [args…]
 run_progress() {
-  local desc=$1; shift
+  local desc=$1
+  shift
   local rc=0
   ui_geometry
   say "$desc"
@@ -103,7 +104,8 @@ progress_filter() {
       lo=${BASH_REMATCH[1]} hi=${BASH_REMATCH[2]} stage=${BASH_REMATCH[3]}
       detail="" total=0 dl=0 pct=$lo # stages are sequential: jump to band start
       if [[ $mode == text ]]; then
-        printf '>> [%s%%] %s\n' "$lo" "$stage"; continue
+        printf '>> [%s%%] %s\n' "$lo" "$stage"
+        continue
       fi
     elif [[ $clean =~ ^Packages?\ \(([0-9]+)\) ]]; then
       total=${BASH_REMATCH[1]} dl=0
@@ -131,7 +133,8 @@ progress_filter() {
       detail=${BASH_REMATCH[1]}
     fi
     if [[ $mode == text ]]; then
-      printf '%s\n' "$line"; continue
+      printf '%s\n' "$line"
+      continue
     fi
     if ((new > pct)); then pct=$new; fi
     if ((pct > 99)); then pct=99; fi
@@ -146,7 +149,8 @@ progress_filter() {
 # Usage: run_gauge "label" lo hi cmd [args…]   (lo/hi = initial % band)
 # Plain console: live raw output (stage markers shown as ">> [nn%] …").
 run_gauge() {
-  local desc=$1 lo=$2 hi=$3; shift 3
+  local desc=$1 lo=$2 hi=$3
+  shift 3
   local rc=0 hint="log: $LOG · other TTY: tail -f $LOG"
   ui_geometry
   say "$desc"

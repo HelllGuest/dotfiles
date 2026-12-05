@@ -9,7 +9,8 @@
 set -euo pipefail
 
 die() {
-  echo "ERR $*" >&2; exit 1
+  echo "ERR $*" >&2
+  exit 1
 }
 
 # Shared with the lab-* shell wrappers: never mount home, its ancestors,

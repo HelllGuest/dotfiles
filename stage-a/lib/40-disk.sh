@@ -19,7 +19,8 @@ _on_target() {
 
 # Wipe LUKS mapper before mkfs. count_bytes = exact size → dd exit 0 on success.
 _luks_wipe() {
-  local desc=$1; shift
+  local desc=$1
+  shift
   local rc=0 size
   size=$(blockdev --getsize64 /dev/mapper/cryptroot) || die "LUKS wipe: cannot read cryptroot size"
   set +e

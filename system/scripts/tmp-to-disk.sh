@@ -11,17 +11,20 @@
 set -euo pipefail
 
 [[ $EUID -eq 0 ]] || {
-  echo "run as root: sudo $0"; exit 1
+  echo "run as root: sudo $0"
+  exit 1
 }
 
 FSTYPE=$(findmnt -no FSTYPE /)
 [[ "$FSTYPE" == btrfs ]] || {
-  echo "root filesystem is '$FSTYPE', expected btrfs" >&2; exit 1
+  echo "root filesystem is '$FSTYPE', expected btrfs" >&2
+  exit 1
 }
 DEV=$(findmnt -no SOURCE / | sed 's/\[.*//')
 UUID=$(findmnt -no UUID /)
 [[ -n "$DEV" && -n "$UUID" ]] || {
-  echo "could not determine root btrfs device/UUID" >&2; exit 1
+  echo "could not determine root btrfs device/UUID" >&2
+  exit 1
 }
 TOP=/mnt/btrfs-top
 # nofail: a /tmp mount failure must not drop the boot to emergency — it falls back

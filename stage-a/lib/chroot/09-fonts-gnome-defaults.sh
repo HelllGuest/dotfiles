@@ -10,8 +10,7 @@ if yn_on "${INSTALL_NERD_FONTS}"; then
   say "installing JetBrainsMono Nerd + Inter/Noto fonts"
   if pkg_try "Nerd Fonts" \
     ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-common \
-    inter-font noto-fonts noto-fonts-emoji
-  then
+    inter-font noto-fonts noto-fonts-emoji; then
     fc-cache -f >/dev/null 2>&1 || true
   fi
 fi

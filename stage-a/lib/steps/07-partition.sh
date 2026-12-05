@@ -34,7 +34,8 @@ while :; do
       unset -v _mode_auto _mode_man
       if ((_rc == ${T14S_RC_BACK:-10})); then
         unset -v _rc _part_step
-        WIZARD_BACK=1; return 0
+        WIZARD_BACK=1
+        return 0
       elif ((_rc != 0)); then
         die "aborted"
       fi
@@ -72,7 +73,8 @@ while :; do
         unset -v _e2 _e1 _e4
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          _auto_back=1; break
+          _auto_back=1
+          break
         elif ((_rc != 0)); then
           die "aborted"
         fi
@@ -89,7 +91,8 @@ Pick a smaller ESP."
     done
     if ((_auto_back)); then
       unset -v _auto_back
-      _part_step=mode; continue
+      _part_step=mode
+      continue
     fi
     unset -v _auto_back
 
@@ -111,7 +114,8 @@ $(lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME "$DISK" 2>/dev/null)"
       CONF="$(WIZARD_CAN_BACK=1 ui_input "Type the disk path to confirm total wipe" "")" || _rc=$?
       if ((_rc == ${T14S_RC_BACK:-10})); then
         unset -v _rc
-        _part_step=body; continue
+        _part_step=body
+        continue
       elif ((_rc != 0)); then
         die "aborted"
       fi
@@ -166,7 +170,8 @@ $(lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME "$DISK" 2>/dev/null)"
         ROOT_PART="$(WIZARD_CAN_BACK=1 pick_part "Select ROOT — ERASED, becomes LUKS2 + Btrfs" "$DISK")" || _rc=$?
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          _man_back=1; break
+          _man_back=1
+          break
         elif ((_rc != 0)); then
           die "aborted"
         fi
@@ -188,7 +193,8 @@ $(lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME "$DISK" 2>/dev/null)"
           unset -v _ef_reuse _ef_fmt
           if ((_rc == ${T14S_RC_BACK:-10})); then
             unset -v _rc
-            _efi_back=1; break
+            _efi_back=1
+            break
           elif ((_rc != 0)); then
             die "aborted"
           fi
@@ -207,12 +213,14 @@ $(lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME "$DISK" 2>/dev/null)"
             EFI_PART="$(WIZARD_CAN_BACK=1 pick_part "Select the partition to FORMAT as ESP" "$DISK" any "$ROOT_PART")" || _rc=$?
           fi
           if ((_rc == ${T14S_RC_BACK:-10})); then
-            unset -v _rc; continue
+            unset -v _rc
+            continue
           fi
           if ((_rc != 0)); then die "aborted"; fi
           unset -v _rc
           [[ $EFI_PART != "$ROOT_PART" ]] || {
-            ui_error "EFI and ROOT cannot be the same partition."; continue
+            ui_error "EFI and ROOT cannot be the same partition."
+            continue
           }
 
           efifs="$(part_fs "$EFI_PART")"
@@ -231,14 +239,16 @@ Use it anyway?" no warn || continue
           break
         done
         if ((_efi_back)); then
-          unset -v _efi_back; continue
+          unset -v _efi_back
+          continue
         fi
         unset -v _efi_back
         break
       done
       if ((_man_back)); then
         unset -v _man_back
-        _part_step=mode; continue
+        _part_step=mode
+        continue
       fi
       unset -v _man_back
 

@@ -28,7 +28,8 @@ UA="ProtonVPN/5.2.4 (Linux; org.gnome.platform/50)"
 
 log() { printf '[proton-seed] %s\n' "$*"; }
 die() {
-  printf '[proton-seed] ERROR: %s\n' "$*" >&2; exit 1
+  printf '[proton-seed] ERROR: %s\n' "$*" >&2
+  exit 1
 }
 
 command -v curl >/dev/null || die "curl not found"

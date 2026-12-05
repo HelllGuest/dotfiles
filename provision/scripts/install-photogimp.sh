@@ -48,7 +48,8 @@ ZIP="$TMP/PhotoGIMP-linux.zip"
 echo "Downloading PhotoGIMP..."
 "$CURL_BIN" -fsSL -o "$ZIP" "$PHOTO_URL"
 [[ ${PHOTO_SHA256,,} =~ ^[0-9a-f]{64}$ ]] || {
-  echo "ERROR: PHOTO_SHA256 must be 64 hex chars" >&2; exit 1
+  echo "ERROR: PHOTO_SHA256 must be 64 hex chars" >&2
+  exit 1
 }
 GOT_SHA="$(sha256sum "$ZIP" | awk '{print $1}')"
 if [[ "$GOT_SHA" != "${PHOTO_SHA256,,}" ]]; then

@@ -30,7 +30,8 @@ LINUX_BASE="${DET_DIR}/linux-base.qcow2"
 LINUX_OVERLAY="${DET_DIR}/linux-overlay.qcow2"
 
 die() {
-  echo "ERR $*" >&2; exit 1
+  echo "ERR $*" >&2
+  exit 1
 }
 say() { printf '→ %s\n' "$*"; }
 need() { command -v "$1" >/dev/null || die "missing $1"; }

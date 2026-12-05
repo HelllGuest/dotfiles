@@ -2,8 +2,8 @@
 # Fast checks before push — skip with git push --no-verify
 
 # Nothing to check in this repo: stay silent.
-[[ -f package.json || -f pnpm-workspace.yaml || -f Cargo.toml || -f go.mod
-  || -f pyproject.toml || -f setup.py ]] || exit 0
+[[ -f package.json || -f pnpm-workspace.yaml || -f Cargo.toml || -f go.mod ||
+  -f pyproject.toml || -f setup.py ]] || exit 0
 
 # This hook is global (core.hooksPath) and the checks below run repo-defined
 # code: npm/pnpm scripts, cargo build.rs/proc-macros. Only do that in repos

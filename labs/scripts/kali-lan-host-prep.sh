@@ -16,7 +16,8 @@ set -euo pipefail
 IFACE="${1:-${KALI_LAN_IFACE:-enp0s31f6}}"
 
 die() {
-  echo "ERROR: $*" >&2; exit 1
+  echo "ERROR: $*" >&2
+  exit 1
 }
 
 # Runs as root without a password (pkexec + 50-kali-lan-host-prep.rules), so
@@ -27,20 +28,25 @@ die() {
 valid_lan_iface() {
   local name=$1 sys=$2 type
   [[ $name =~ ^[A-Za-z0-9_.:-]{1,15}$ && $name != . && $name != .. ]] || {
-    echo "invalid interface name"; return 1
+    echo "invalid interface name"
+    return 1
   }
   [[ -d $sys/$name ]] || {
-    echo "missing iface $name"; return 1
+    echo "missing iface $name"
+    return 1
   }
   [[ -e $sys/$name/device ]] || {
-    echo "$name is not a physical NIC"; return 1
+    echo "$name is not a physical NIC"
+    return 1
   }
   type=$(cat "$sys/$name/type" 2>/dev/null || true)
   [[ $type == 1 ]] || {
-    echo "$name is not Ethernet (type ${type:-?})"; return 1
+    echo "$name is not Ethernet (type ${type:-?})"
+    return 1
   }
   [[ ! -e $sys/$name/wireless && ! -e $sys/$name/phy80211 ]] || {
-    echo "$name is wireless"; return 1
+    echo "$name is wireless"
+    return 1
   }
   return 0
 }

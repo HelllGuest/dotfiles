@@ -61,9 +61,9 @@ aur_check() {
   source "$ROOT/stage-a/tests/lib/extract.sh"
   block="$(extract_range "$ROOT/scripts/check.d/85-aur-bootvine.sh" \
     '^echo "--- AUR list ---"$' '^echo "--- Boot screen')" || {
-      echo "AUR list section not found in scripts/check.d/85-aur-bootvine.sh"
-      return 1
-    }
+    echo "AUR list section not found in scripts/check.d/85-aur-bootvine.sh"
+    return 1
+  }
   mkdir -p "$T/bin" "$T/packages"
   printf '#!/bin/sh\n[ "$1" = -Si ] && [ "$2" = curlie ]\n' >"$T/bin/pacman"
   chmod +x "$T/bin/pacman"

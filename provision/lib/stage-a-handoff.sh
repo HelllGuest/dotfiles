@@ -98,8 +98,7 @@ stage_a_handoff() {
     "${HOME:+$HOME/stage-a}" \
     "${HOME:+$HOME/t14s-arch-install}" \
     "${STAGE_A_DOTFILES_ROOT:+$STAGE_A_DOTFILES_ROOT/../stage-a}" \
-    "${STAGE_A_DOTFILES_ROOT:+$STAGE_A_DOTFILES_ROOT/../t14s-arch-install}"
-  do
+    "${STAGE_A_DOTFILES_ROOT:+$STAGE_A_DOTFILES_ROOT/../t14s-arch-install}"; do
     [[ -n $cand && -f $cand/install.sh && -d $cand/lib ]] || continue
     cand="$(cd "$cand" && pwd)"
     libdir="$cand/lib"

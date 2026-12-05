@@ -19,7 +19,8 @@ TARGET=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --all-wifi)
-      MODE="all-wifi"; shift
+      MODE="all-wifi"
+      shift
       ;;
     -h | --help)
       echo "Usage: $(basename "$0") [--all-wifi] [connection-name]"

@@ -33,7 +33,8 @@ fi
 
 if [[ "${CHARGE_NOSUDO:-}" == 1 ]]; then
   _sudo() {
-    echo "error: sudo disabled (CHARGE_NOSUDO=1)" >&2; return 1
+    echo "error: sudo disabled (CHARGE_NOSUDO=1)" >&2
+    return 1
   }
 elif [[ -n "${SUDO_ASKPASS:-}" ]]; then
   _sudo() { sudo -A "$@"; }

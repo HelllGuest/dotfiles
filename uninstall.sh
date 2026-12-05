@@ -371,9 +371,9 @@ fi
 # ── 3. ai: remove kit/hub symlinks and unset kit core.hooksPath ──────────────
 _is_ai_managed_target() {
   local t="$1"
-  [[ "$t" == "$AI_RULES_TARGET" || "$t" == "$AI_RULES_TARGET/"*
-    || "$t" == "$REPO_ROOT/ai/rules" || "$t" == "$REPO_ROOT/ai/rules/"*
-    || "$t" == "$HOME/.agents/skills" || "$t" == "$HOME/.agents/skills/"* ]]
+  [[ "$t" == "$AI_RULES_TARGET" || "$t" == "$AI_RULES_TARGET/"* ||
+    "$t" == "$REPO_ROOT/ai/rules" || "$t" == "$REPO_ROOT/ai/rules/"* ||
+    "$t" == "$HOME/.agents/skills" || "$t" == "$HOME/.agents/skills/"* ]]
 }
 
 if section_on ai; then

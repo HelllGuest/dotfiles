@@ -22,7 +22,8 @@ fi
 PACKAGE="$(realpath "$PACKAGE")"
 TARGET="$(realpath -s "$TARGET")"
 [[ "$PACKAGE" != "/" ]] || {
-  echo "Error: refusing to stow /" >&2; exit 1
+  echo "Error: refusing to stow /" >&2
+  exit 1
 }
 echo "Linking $PACKAGE to $TARGET..."
 

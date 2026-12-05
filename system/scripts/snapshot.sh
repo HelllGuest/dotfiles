@@ -103,16 +103,19 @@ cmd_rollback() {
     case $1 in
       --apply) apply=1 ;;
       -h | --help)
-        usage; exit 0
+        usage
+        exit 0
         ;;
       -*)
-        echo "error: unknown rollback option '$1'" >&2; exit 2
+        echo "error: unknown rollback option '$1'" >&2
+        exit 2
         ;;
       *)
         if [[ -z $id ]]; then
           id=$1
         else
-          echo "error: unexpected argument '$1'" >&2; exit 2
+          echo "error: unexpected argument '$1'" >&2
+          exit 2
         fi
         ;;
     esac
@@ -156,9 +159,11 @@ case ${1:-} in
     cmd_rollback "$@"
     ;;
   -h | --help)
-    usage; exit 0
+    usage
+    exit 0
     ;;
   *)
-    usage >&2; exit 2
+    usage >&2
+    exit 2
     ;;
 esac

@@ -114,8 +114,7 @@ if ! run_gauge "chroot config (UKIs, users, optional GNOME)" 0 100 \
   FW_SYNCTHING="$FW_SYNCTHING" FW_KDECONNECT="$FW_KDECONNECT" \
   YAY_BIN_COMMIT="${YAY_BIN_COMMIT:-}" \
   SNAP_PAC_SKIP=y \
-  bash /root/chroot-setup.sh
-then
+  bash /root/chroot-setup.sh; then
   cleanup_chroot_secrets
   die "chroot setup failed"
 fi
@@ -200,8 +199,7 @@ This downloads and executes remote code. Continue only if you trust the URL." no
              [[ $got == "$want" ]] \
                || { echo "post-hook SHA-256 mismatch (got $got want $want)" >&2; exit 1; }
            fi
-           arch-chroot /mnt bash -s <"$tmp"'
-    then
+           arch-chroot /mnt bash -s <"$tmp"'; then
       ok "post-install hook finished"
     else
       warn "post-install hook failed — re-run manually after boot"

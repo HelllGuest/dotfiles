@@ -37,7 +37,8 @@ else
   unset -v _pg _pd _pm _pv
   if ((_rc == ${T14S_RC_BACK:-10})); then
     unset -v _rc _prev_preset
-    WIZARD_BACK=1; return 0
+    WIZARD_BACK=1
+    return 0
   elif ((_rc != 0)); then
     die "aborted"
   fi

@@ -47,15 +47,18 @@ echo "CFLAGS=${CFLAGS}"
 echo "packages: ${PACKAGES[*]}"
 
 command -v git >/dev/null || {
-  echo "git required" >&2; exit 1
+  echo "git required" >&2
+  exit 1
 }
 command -v makepkg >/dev/null || {
-  echo "base-devel/makepkg required" >&2; exit 1
+  echo "base-devel/makepkg required" >&2
+  exit 1
 }
 if ! pacman -Qq base-devel >/dev/null 2>&1; then
   sudo -n pacman -S --needed --noconfirm base-devel \
     || {
-      echo "base-devel required: sudo pacman -S base-devel" >&2; exit 1
+      echo "base-devel required: sudo pacman -S base-devel" >&2
+      exit 1
     }
 fi
 
@@ -101,7 +104,8 @@ for pkg in "${PACKAGES[@]}"; do
   rm -f "${pkgdest}/${pkg}"-*.pkg.tar.*
   echo "==> makepkg ${pkg}"
   if [[ -f .SRCINFO || -f PKGBUILD ]]; then
-    mapfile -t pgpkeys < <(python3 - <<'PY'
+    mapfile -t pgpkeys < <(
+      python3 - <<'PY'
 import pathlib, re
 
 keys = []

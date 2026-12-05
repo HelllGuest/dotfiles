@@ -16,7 +16,8 @@ RTK_INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/rtk"
 RTK_BIN_LINK="${HOME}/.local/bin/rtk"
 
 die() {
-  echo "error: $*" >&2; exit 1
+  echo "error: $*" >&2
+  exit 1
 }
 say() { printf '>> %s\n' "$*"; }
 

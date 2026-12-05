@@ -23,7 +23,8 @@ QEMU_IMG=${QEMU_IMG:-/usr/bin/qemu-img}
 
 say() { printf '\e[1;34m>>\e[0m %s\n' "$*"; }
 die() {
-  printf '\e[1;31mERR\e[0m %s\n' "$*" >&2; exit 1
+  printf '\e[1;31mERR\e[0m %s\n' "$*" >&2
+  exit 1
 }
 
 command -v qemu-system-x86_64 >/dev/null || die "need qemu-system-x86_64"
@@ -45,7 +46,8 @@ else
     /usr/share/OVMF/OVMF_CODE.4m.fd; do
     [[ -f $c ]] && {
       ovmf_code="$c"
-      ovmf_vars_src="${c/CODE/VARS}"; break
+      ovmf_vars_src="${c/CODE/VARS}"
+      break
     }
   done
 fi
@@ -183,19 +185,24 @@ deadline=$((SECONDS + 5400))
 result=""
 while ((SECONDS < deadline)); do
   if grep -a -q 'T14S_VM_RESULT=PASS' "$QEMU_LOG"; then
-    result=PASS; break
+    result=PASS
+    break
   fi
   if grep -a -q 'T14S_VM_RESULT=FAIL' "$QEMU_LOG"; then
-    result=FAIL; break
+    result=FAIL
+    break
   fi
   if grep -a -q 'T14S_VM_DONE=0' "$QEMU_LOG"; then
-    result=PASS; break
+    result=PASS
+    break
   fi
   if grep -a -qE 'T14S_VM_DONE=[1-9]' "$QEMU_LOG"; then
-    result=FAIL; break
+    result=FAIL
+    break
   fi
   kill -0 "$QEMU_PID" 2>/dev/null || {
-    result=DEAD; break
+    result=DEAD
+    break
   }
   sleep 15
 done

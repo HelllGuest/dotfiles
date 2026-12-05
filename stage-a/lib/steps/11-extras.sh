@@ -13,7 +13,8 @@ _extra_onoff() {
   local want=$1 p
   for p in "${EXTRA_PKGS[@]}"; do
     [[ $p == "$want" ]] && {
-      printf on; return 0
+      printf on
+      return 0
     }
   done
   printf off
@@ -61,7 +62,8 @@ else
           || _rc=$?
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc _ex_step
-          WIZARD_BACK=1; return 0
+          WIZARD_BACK=1
+          return 0
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
@@ -92,7 +94,8 @@ else
           smartmontools "smartmontools (smartctl)" "$(_extra_onoff smartmontools)")" || _rc=$?
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          _ex_step=0; continue
+          _ex_step=0
+          continue
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
@@ -110,7 +113,8 @@ else
           || _rc=$?
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          _ex_step=1; continue
+          _ex_step=1
+          continue
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
@@ -235,7 +239,8 @@ else
             "${REFLECTOR_COUNTRY:-}")" || _rc=$?
           if ((_rc == ${T14S_RC_BACK:-10})); then
             unset -v _rc
-            _ref_back=1; break
+            _ref_back=1
+            break
           fi
           if ((_rc != 0)); then die "aborted"; fi
           unset -v _rc
@@ -244,7 +249,8 @@ else
         done
         if ((_ref_back)); then
           unset -v _ref_back
-          _ex_step=2; continue
+          _ex_step=2
+          continue
         fi
         unset -v _ref_back
         _ex_step=4
@@ -288,7 +294,8 @@ else
             POST_HOOK_URL="$(WIZARD_CAN_BACK=1 ui_input "Post-install hook URL (HTTPS; empty=skip)" \
               "${POST_HOOK_URL:-}")" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
-              unset -v _rc HOOK_PRESET; continue
+              unset -v _rc HOOK_PRESET
+              continue
             fi
             if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
@@ -304,7 +311,8 @@ else
           "$_extra_in")" || _rc=$?
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          _ex_step=4; continue
+          _ex_step=4
+          continue
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
@@ -388,8 +396,7 @@ for _flag in DESKTOP ENCRYPT_ROOT INSTALL_FLATPAK_APPS INSTALL_BLUETOOTH INSTALL
   INSTALL_SNAPPER_HOME INSTALL_LINUX_HARDENED INSTALL_LINUX_STABLE INSTALL_LINUX_ZEN INSTALL_PLYMOUTH INSTALL_SELFTEST \
   CLEAN_ESP_ARCH INSTALL_MULTILIB INSTALL_YAY INSTALL_TUNED INSTALL_DEVTOOLS INSTALL_BTRFS_ASSISTANT \
   INSTALL_OLLAMA FW_SYNCTHING FW_KDECONNECT \
-  SKIP_THINKPAD_HW
-do
+  SKIP_THINKPAD_HW; do
   [[ -v $_flag ]] || printf -v "$_flag" '%s' N
   yn_canon "$_flag"
 done

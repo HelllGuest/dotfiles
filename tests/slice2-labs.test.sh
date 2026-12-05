@@ -567,9 +567,9 @@ grep -q 'logos/gruvbox.png' "$ROOT/stow/fastfetch/.config/fastfetch/gruvbox.json
   || fail "fastfetch gruvbox must point at logos/gruvbox.png"
 grep -q 'logos/secops.png' "$ROOT/stow/fastfetch/.config/fastfetch/secops.jsonc" \
   || fail "fastfetch secops must point at logos/secops.png"
-[[ -f $ROOT/stow/fastfetch/.config/fastfetch/logos/goku.png
-  && -f $ROOT/stow/fastfetch/.config/fastfetch/logos/gruvbox.png
-  && -f $ROOT/stow/fastfetch/.config/fastfetch/logos/secops.png ]] \
+[[ -f $ROOT/stow/fastfetch/.config/fastfetch/logos/goku.png &&
+  -f $ROOT/stow/fastfetch/.config/fastfetch/logos/gruvbox.png &&
+  -f $ROOT/stow/fastfetch/.config/fastfetch/logos/secops.png ]] \
   || fail "missing fastfetch logo PNGs"
 grep -qE '^[[:space:]]*colors: gruvbox-dark$' "$ROOT/stow/contour/.config/contour/contour.yml" \
   || fail "contour.yml default colors must be gruvbox-dark"
@@ -825,8 +825,8 @@ grep -qx 'save_config_on_exit = false' "$ROOT/stow/btop/.config/btop/btop.conf" 
     _sc="$(_rs 'rice-theme reset >/dev/null; printf %s "${STARSHIP_CONFIG:-}"')"
     [[ -z $_sc ]] || fail "$_sh: rice-theme reset must clear STARSHIP_CONFIG"
     [[ -z "$(ls -A "$_st")" ]] || fail "$_sh: rice-theme reset left state: $(ls -A "$_st")"
-    [[ ! -e $_rt/cfg/ghostty/theme.local.conf && ! -L $_rt/cfg/ghostty/theme.local.conf
-      && ! -L $_rt/cfg/alacritty/theme.local.toml ]] \
+    [[ ! -e $_rt/cfg/ghostty/theme.local.conf && ! -L $_rt/cfg/ghostty/theme.local.conf &&
+      ! -L $_rt/cfg/alacritty/theme.local.toml ]] \
       || fail "$_sh: rice-theme reset must remove ghostty/alacritty theme.local links"
     [[ ! -L $_rt/cfg/kitty/theme.local.conf && -f $_rt/cfg/kitty/theme.local.conf ]] \
       || fail "$_sh: rice-theme reset must restore kitty theme.local.conf stub"

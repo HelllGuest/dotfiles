@@ -70,7 +70,8 @@ decrypt_file() {
   local archive=$1 dst=$2
   if is_age_archive "$archive"; then
     command -v age >/dev/null 2>&1 || {
-      echo "error: age required to decrypt $archive" >&2; return 1
+      echo "error: age required to decrypt $archive" >&2
+      return 1
     }
     if [[ -n ${DOTFILES_AGE_IDENTITY:-} ]]; then
       age -d -i "$DOTFILES_AGE_IDENTITY" -o "$dst" "$archive"
@@ -79,7 +80,8 @@ decrypt_file() {
     fi
   else
     command -v openssl >/dev/null 2>&1 || {
-      echo "error: openssl required to decrypt $archive" >&2; return 1
+      echo "error: openssl required to decrypt $archive" >&2
+      return 1
     }
     local pass_args=()
     [[ -n ${DOTFILES_SECRETS_PASS:-} ]] && pass_args=(-pass env:DOTFILES_SECRETS_PASS)
@@ -147,7 +149,8 @@ cmd_backup() {
   fi
   for item in "${items[@]}"; do
     [[ $item == /* || $item =~ (^|/)\.\.(/|$) ]] && {
-      echo "error: backup item must be relative to \$HOME: $item" >&2; exit 2
+      echo "error: backup item must be relative to \$HOME: $item" >&2
+      exit 2
     }
     [[ -e "$HOME/$item" ]] && present+=("$item")
   done
@@ -171,7 +174,8 @@ cmd_backup() {
 cmd_verify() {
   local archive="${1:-}"
   [[ -n $archive && -f $archive ]] || {
-    echo "error: missing archive '$archive'" >&2; exit 2
+    echo "error: missing archive '$archive'" >&2
+    exit 2
   }
   TMP_DIR="$(mktemp -d)"
   chmod 700 "$TMP_DIR"
@@ -188,19 +192,23 @@ cmd_restore() {
       -n | --dry-run) dry_run=1 ;;
       -f | --force) force=1 ;;
       -h | --help)
-        usage; exit 0
+        usage
+        exit 0
         ;;
       -*)
-        echo "error: unknown restore option '$1'" >&2; exit 2
+        echo "error: unknown restore option '$1'" >&2
+        exit 2
         ;;
       *) [[ -z $archive ]] && archive=$1 || {
-        echo "error: unexpected arg '$1'" >&2; exit 2
+        echo "error: unexpected arg '$1'" >&2
+        exit 2
       } ;;
     esac
     shift
   done
   [[ -n $archive && -f $archive ]] || {
-    echo "error: missing archive '$archive'" >&2; exit 2
+    echo "error: missing archive '$archive'" >&2
+    exit 2
   }
 
   TMP_DIR="$(mktemp -d)"
@@ -250,9 +258,11 @@ case ${1:-} in
     cmd_verify "$@"
     ;;
   -h | --help)
-    usage; exit 0
+    usage
+    exit 0
     ;;
   *)
-    usage >&2; exit 2
+    usage >&2
+    exit 2
     ;;
 esac

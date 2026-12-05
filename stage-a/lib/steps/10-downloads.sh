@@ -44,7 +44,8 @@ else
         unset -v _p5 _p10 _p15
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc _dl_step
-          WIZARD_BACK=1; return 0
+          WIZARD_BACK=1
+          return 0
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
@@ -73,7 +74,8 @@ else
         unset -v _fb _fe _fx
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          _dl_step=0; continue
+          _dl_step=0
+          continue
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
@@ -108,7 +110,8 @@ else
         unset -v _bc3 _bc1 _bc15 _bc0
         if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
-          _dl_step=1; continue
+          _dl_step=1
+          continue
         fi
         if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc

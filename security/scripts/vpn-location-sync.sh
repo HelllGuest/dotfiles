@@ -53,8 +53,8 @@ resolve_repo_root() {
 # location-setup.sh installs; the repo lookup is for unprivileged runs.
 HOME_GEO=""
 if ((EUID == 0)); then
-  if [[ -f "$INSTALLED_HOME_GEO" && ! -L "$INSTALLED_HOME_GEO"
-    && "$(stat -c %u "$INSTALLED_HOME_GEO")" == 0 ]]; then
+  if [[ -f "$INSTALLED_HOME_GEO" && ! -L "$INSTALLED_HOME_GEO" &&
+    "$(stat -c %u "$INSTALLED_HOME_GEO")" == 0 ]]; then
     HOME_GEO="$INSTALLED_HOME_GEO"
   fi
 else

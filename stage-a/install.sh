@@ -92,7 +92,8 @@ _lib_path() {
     mkdir -p "$(dirname "$T14S_LIB_FETCH_DIR/$f")"
     curl -fsSL "$T14S_BASE_URL/lib/$f" -o "$T14S_LIB_FETCH_DIR/$f" \
       || {
-        printf 'ERR: failed to fetch lib/%s from %s\n' "$f" "$T14S_BASE_URL" >&2; exit 1
+        printf 'ERR: failed to fetch lib/%s from %s\n' "$f" "$T14S_BASE_URL" >&2
+        exit 1
       }
   fi
   _LIB_PATH=$T14S_LIB_FETCH_DIR/$f
@@ -118,7 +119,8 @@ case ${_dr,,} in
   0 | n | no | off | false) DRYRUN=0 ;;
   1 | y | yes | on | true) DRYRUN=1 ;;
   *)
-    printf 'T14S_DRYRUN=%q not recognized (use 1 or 0)\n' "$_dr" >&2; exit 2
+    printf 'T14S_DRYRUN=%q not recognized (use 1 or 0)\n' "$_dr" >&2
+    exit 2
     ;;
 esac
 unset -v _dr

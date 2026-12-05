@@ -143,7 +143,8 @@ part_fs() { lsblk -no FSTYPE "$1" 2>/dev/null | head -1; }
 # -P keeps spaces in values (-r prints "EFI\x20System"), and a non-whitespace
 # separator keeps empty fields (an empty FSTYPE no longer shifts later columns).
 lsblk_rows() {
-  local dev=$1 line col out re cols; shift
+  local dev=$1 line col out re cols
+  shift
   cols=$(
     IFS=,
     printf '%s' "$*"
@@ -192,16 +193,20 @@ pick_part() {
     fi
     if [[ -z $ans ]]; then continue; fi
     if [[ ! -b $ans ]]; then
-      ui_error "Not a block device: $ans"; continue
+      ui_error "Not a block device: $ans"
+      continue
     fi
     if [[ $(disk_type "$ans") != part ]]; then
-      ui_error "$ans is a whole disk, not a partition."; continue
+      ui_error "$ans is a whole disk, not a partition."
+      continue
     fi
     # Manual entry can name any disk; match the noninteractive part_on_disk check.
     if ! part_on_disk "$ans" "$disk"; then
-      ui_error "$ans is not a partition on $disk."; continue
+      ui_error "$ans is not a partition on $disk."
+      continue
     fi
-    printf '%s' "$ans"; return 0
+    printf '%s' "$ans"
+    return 0
   done
 }
 
@@ -239,7 +244,8 @@ pick_keymap() {
           | sed -E 's/\.map(\.gz)?$//' | sort -u)
         ((${#browse_args[@]} >= 2)) \
           || {
-            ui_error "No keymaps under /usr/share/kbd/keymaps"; continue
+            ui_error "No keymaps under /usr/share/kbd/keymaps"
+            continue
           }
         choice="$(ui_menu "All keymaps" "${browse_args[@]}")" || continue
         printf '%s' "$choice"
@@ -258,7 +264,8 @@ pick_timezone() {
   local zroot=/usr/share/zoneinfo region city sub args=() d path rc=0
   # Do not invent UTC when zoneinfo is missing — valid_timezone needs a TZif file.
   [[ -d $zroot ]] || {
-    ui_error "Missing $zroot — cannot pick a timezone"; return 1
+    ui_error "Missing $zroot — cannot pick a timezone"
+    return 1
   }
   while :; do
     args=()
@@ -290,7 +297,8 @@ pick_timezone() {
       done < <(find "$zroot/$region" -mindepth 1 -maxdepth 1 \
         \( -type f -o -type d \) -printf '%f\n' 2>/dev/null | sort)
       ((${#args[@]} >= 2)) || {
-        ui_error "No zones under $region"; break
+        ui_error "No zones under $region"
+        break
       }
       rc=0
       city="$(ui_menu "Timezone city ($region)" "${args[@]}")" || rc=$?

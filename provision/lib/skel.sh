@@ -30,8 +30,8 @@ STAGE_A_STARSHIP_SEED=$'# t14s default — customize after first boot\nadd_newli
 STAGE_A_ZSHRC_SEED='eval "$(starship init zsh)"'
 remove_stage_a_seeds() {
   local stow_dir="$1" toml="$HOME/.config/starship.toml" rc="$HOME/.zshrc" first rest
-  if [[ -f "$toml" && ! -L "$toml" && -f "$stow_dir/starship/.config/starship.toml"
-    && "$(<"$toml")" == "$STAGE_A_STARSHIP_SEED" ]]; then
+  if [[ -f "$toml" && ! -L "$toml" && -f "$stow_dir/starship/.config/starship.toml" &&
+    "$(<"$toml")" == "$STAGE_A_STARSHIP_SEED" ]]; then
     echo "Removing t14s-arch-install default $toml (replaced by stow)."
     rm -f "$toml"
   fi

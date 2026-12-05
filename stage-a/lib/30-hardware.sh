@@ -78,7 +78,8 @@ ensure_boot_entry() {
       keep)
         efibootmgr -q -o "$(efibootmgr | boot_order_front "$id")" \
           || {
-            warn "could not put Boot$id first in BootOrder"; return 1
+            warn "could not put Boot$id first in BootOrder"
+            return 1
           }
         ok "firmware entry Boot$id (Linux Boot Manager on $esp) is first in BootOrder"
         ;;
@@ -87,7 +88,8 @@ ensure_boot_entry() {
         efibootmgr -q --create --disk "/dev/$disk" --part "$partn" \
           --label "Linux Boot Manager" --loader "$SDBOOT_LOADER" \
           || {
-            warn "could not create the firmware boot entry"; return 1
+            warn "could not create the firmware boot entry"
+            return 1
           }
         ok "created firmware entry Linux Boot Manager ($esp), first in BootOrder"
         ;;
@@ -171,19 +173,24 @@ detect_vm_hypervisor() {
   fi
   case ${v,,} in
     kvm)
-      printf 'kvm\n'; return 0
+      printf 'kvm\n'
+      return 0
       ;;
     qemu)
-      printf 'qemu\n'; return 0
+      printf 'qemu\n'
+      return 0
       ;;
     vmware)
-      printf 'vmware\n'; return 0
+      printf 'vmware\n'
+      return 0
       ;;
     oracle | virtualbox)
-      printf 'virtualbox\n'; return 0
+      printf 'virtualbox\n'
+      return 0
       ;;
     bochs)
-      printf 'qemu\n'; return 0
+      printf 'qemu\n'
+      return 0
       ;;
   esac
   local dmi_dir="${T14S_DMI_DIR:-/sys/class/dmi/id}" dmi

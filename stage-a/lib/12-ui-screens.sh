@@ -77,7 +77,8 @@ plain_pause() {
 # Severity is also a text badge (not color-only; a11y / Primer CLI).
 # Wipe / hard-gate button labels live on ui_yesno only — not on ui_msg.
 ui_msg() {
-  local sev=$1; shift
+  local sev=$1
+  shift
   local text folded title badge plain_c body newt drc h show
   ui_geometry # console font/size may have changed since the last step
   text=$*
@@ -238,10 +239,12 @@ ui_console_help() {
 ui_nav_special() {
   case "$1" in
     log)
-      ui_view_log; return 0
+      ui_view_log
+      return 0
       ;;
     help)
-      ui_console_help; return 0
+      ui_console_help
+      return 0
       ;;
     *) return 1 ;;
   esac
@@ -372,7 +375,8 @@ ui_password() { # prompt
 list_height() {
   local line rows=0 tw=$((W - 6)) lh
   [[ $UI == whiptail ]] || {
-    printf '%s' "$LH"; return 0
+    printf '%s' "$LH"
+    return 0
   }
   ((tw < 20)) && tw=20
   while IFS= read -r line; do
@@ -387,7 +391,8 @@ list_height() {
 # ui_menu prompt tag description [tag description ...]  -> tag on stdout
 # Always offers log / help as extra entries (plus back when WIZARD_CAN_BACK=1). Next advances; Abort quits.
 ui_menu() {
-  local prompt=$1; shift
+  local prompt=$1
+  shift
   local args=("$@") choice nav_extra=()
   if ((${WIZARD_CAN_BACK:-0})); then
     nav_extra=(back "Back to previous step")
@@ -408,7 +413,8 @@ $TUI_HINT_MENU" \
       local tags=() descs=() t d i=0
       printf '\n%s\n' "$prompt" >&2
       while (($# >= 2)); do
-        t=$1 d=$2; shift 2
+        t=$1 d=$2
+        shift 2
         tags+=("$t") descs+=("$d")
         i=$((i + 1))
         printf '  %d) %s [%s]\n' "$i" "$d" "$t" >&2
@@ -446,7 +452,8 @@ $TUI_HINT_MENU" \
 
 # ui_radio prompt tag description on|off [...] -> tag
 ui_radio() {
-  local prompt=$1; shift
+  local prompt=$1
+  shift
   local args=("$@") choice nav_extra=()
   if ((${WIZARD_CAN_BACK:-0})); then
     nav_extra=(back "Back to previous step" off)
@@ -467,7 +474,8 @@ $TUI_HINT_RADIO" \
       local tags=() descs=() def='' t d s i=0
       printf '\n%s\n' "$prompt" >&2
       while (($# >= 3)); do
-        t=$1 d=$2 s=$3; shift 3
+        t=$1 d=$2 s=$3
+        shift 3
         tags+=("$t") descs+=("$d")
         i=$((i + 1))
         [[ $s == on ]] && def=$t
@@ -508,7 +516,8 @@ $TUI_HINT_RADIO" \
 # Space toggles (dialog/whiptail). Plain: number toggles + empty line confirms.
 # Always offers log / help (plus back when WIZARD_CAN_BACK=1).
 ui_checklist() {
-  local prompt=$1; shift
+  local prompt=$1
+  shift
   local args=("$@") out raw nav_extra=()
   if ((${WIZARD_CAN_BACK:-0})); then
     nav_extra=(back "Back to previous step" off)
@@ -542,7 +551,8 @@ $TUI_HINT_CHECK" \
       printf '(numbers toggle; empty line=Next; L=log H=help%s)\n' \
         "$( ((${WIZARD_CAN_BACK:-0})) && printf ' B=back')" >&2
       while (($# >= 3)); do
-        t=$1 d=$2 s=$3; shift 3
+        t=$1 d=$2 s=$3
+        shift 3
         tags+=("$t")
         descs+=("$d")
         states+=("$s")
@@ -562,10 +572,12 @@ $TUI_HINT_CHECK" \
             if ((${WIZARD_CAN_BACK:-0})); then return "${T14S_RC_BACK:-10}"; fi
             ;;
           l)
-            ui_view_log; continue
+            ui_view_log
+            continue
             ;;
           h)
-            ui_console_help; continue
+            ui_console_help
+            continue
             ;;
           *)
             if [[ $pick =~ ^[0-9]+$ ]] && ((pick >= 1 && pick <= i)); then

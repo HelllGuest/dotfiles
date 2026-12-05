@@ -53,12 +53,14 @@ else
           unset -v _hn_default
           if ((_rc == ${T14S_RC_BACK:-10})); then
             unset -v _rc _id_step _id_hist _id_back
-            WIZARD_BACK=1; return 0
+            WIZARD_BACK=1
+            return 0
           fi
           if ((_rc != 0)); then die "aborted"; fi
           unset -v _rc
           [[ -n $HOSTNAME ]] || {
-            ui_warn "hostname cannot be empty"; continue
+            ui_warn "hostname cannot be empty"
+            continue
           }
           valid_hostname "$HOSTNAME" && break
           ui_error "invalid hostname (DNS labels only; no leading/trailing hyphen)"
@@ -78,7 +80,8 @@ else
             TIMEZONE="$(WIZARD_CAN_BACK=1 pick_timezone)" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
               unset -v _rc
-              _id_back=1; break
+              _id_back=1
+              break
             fi
             if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
@@ -125,7 +128,8 @@ else
             unset -v _lu _lg _ld _lf _ls _lo
             if ((_rc == ${T14S_RC_BACK:-10})); then
               unset -v _rc _loc_prev
-              _id_back=1; break
+              _id_back=1
+              break
             fi
             if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
@@ -133,7 +137,8 @@ else
               _rc=0
               LOCALE="$(WIZARD_CAN_BACK=1 ui_input "Locale" "$_loc_prev")" || _rc=$?
               if ((_rc == ${T14S_RC_BACK:-10})); then
-                unset -v _rc _loc_prev; continue
+                unset -v _rc _loc_prev
+                continue
               fi
               if ((_rc != 0)); then die "aborted"; fi
               unset -v _rc
@@ -163,7 +168,8 @@ else
             KEYMAP="$(WIZARD_CAN_BACK=1 pick_keymap)" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
               unset -v _rc
-              _id_back=1; break
+              _id_back=1
+              break
             fi
             if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
@@ -187,7 +193,8 @@ else
           USERNAME="$(WIZARD_CAN_BACK=1 ui_input "Username (lowercase POSIX)" "$_un_def")" || _rc=$?
           if ((_rc == ${T14S_RC_BACK:-10})); then
             unset -v _rc _un_def
-            _id_back=1; break
+            _id_back=1
+            break
           fi
           if ((_rc != 0)); then die "aborted"; fi
           unset -v _rc
@@ -218,13 +225,15 @@ else
             USER_PASS="$(WIZARD_CAN_BACK=1 ui_password "Password for $USERNAME (also used for root)")" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
               unset -v _rc
-              _id_back=1; break
+              _id_back=1
+              break
             fi
             if ((_rc != 0)); then die "aborted"; fi
             _rc=0
             USER_PASS2="$(WIZARD_CAN_BACK=1 ui_password "Repeat password for $USERNAME")" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
-              unset -v _rc; continue
+              unset -v _rc
+              continue
             fi
             if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
@@ -242,13 +251,15 @@ else
             USER_PASS="$(WIZARD_CAN_BACK=1 ui_password "Password for $USERNAME")" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
               unset -v _rc
-              _id_back=1; break
+              _id_back=1
+              break
             fi
             if ((_rc != 0)); then die "aborted"; fi
             _rc=0
             USER_PASS2="$(WIZARD_CAN_BACK=1 ui_password "Repeat password for $USERNAME")" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
-              unset -v _rc; continue
+              unset -v _rc
+              continue
             fi
             if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
@@ -267,13 +278,15 @@ else
           ROOT_PASS="$(WIZARD_CAN_BACK=1 ui_password 'Root password')" || _rc=$?
           if ((_rc == ${T14S_RC_BACK:-10})); then
             unset -v _rc
-            _id_back=1; break
+            _id_back=1
+            break
           fi
           if ((_rc != 0)); then die "aborted"; fi
           _rc=0
           ROOT_PASS2="$(WIZARD_CAN_BACK=1 ui_password 'Repeat root password')" || _rc=$?
           if ((_rc == ${T14S_RC_BACK:-10})); then
-            unset -v _rc; continue
+            unset -v _rc
+            continue
           fi
           if ((_rc != 0)); then die "aborted"; fi
           unset -v _rc
@@ -292,7 +305,8 @@ else
             SSH_PUBKEY="$(WIZARD_CAN_BACK=1 ui_input "Optional SSH public key for $USERNAME (empty=password only)" "${SSH_PUBKEY:-}")" || _rc=$?
             if ((_rc == ${T14S_RC_BACK:-10})); then
               unset -v _rc
-              _id_back=1; break
+              _id_back=1
+              break
             fi
             if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
