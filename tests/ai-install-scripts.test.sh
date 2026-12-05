@@ -26,6 +26,7 @@ for f in \
   "$ROOT/provision/scripts/install-re-extras.sh" \
   "$ROOT/ai/scripts/install-ghidra-cli.sh" \
   "$ROOT/ai/scripts/install-obscura.sh" \
+  "$ROOT/ai/scripts/install-bla.sh" \
   "$ROOT/labs/scripts/kali-disposable.sh"; do
   [[ -f "$f" ]] || fail "missing $f"
   [[ -x "$f" ]] || fail "not executable: $f"
@@ -66,6 +67,20 @@ grep -q 'd0238212da6f6951928826c992071d0cf77f6fd6f7061899758799dbbd25c245' \
   "$ROOT/ai/scripts/install-obscura.sh" || fail "install-obscura.sh missing stealth x86_64 SHA-256 pin"
 grep -q 'sha256sum' "$ROOT/ai/scripts/install-obscura.sh" \
   || fail "install-obscura.sh must verify SHA-256 before install"
+grep -q 'BLA_VERSION:-3.7.0' "$ROOT/ai/scripts/install-bla.sh" \
+  || fail "install-bla.sh must pin BLA_VERSION"
+grep -q 'f555a7030ed124f610e9d370d0a9499686cece15db75a6cc325a1f3b893c8d49' \
+  "$ROOT/ai/scripts/install-bla.sh" || fail "install-bla.sh missing tarball SHA-256 pin"
+grep -q 'binpath, "mcp"' "$ROOT/ai/scripts/install-bla.sh" \
+  || fail "install-bla.sh must register the installed binary, not npx"
+grep -q -- '--before' "$ROOT/ai/scripts/install-bla.sh" \
+  || fail "install-bla.sh must pin transitive npm deps with --before"
+grep -q 'setup --all-detected' "$ROOT/ai/scripts/install-bla.sh" \
+  && fail "install-bla.sh must not run bla setup (it registers npx and Codex)" || true
+grep -q 'ai/lib/npm.sh' "$ROOT/ai/scripts/install-bla.sh" "$ROOT/ai/scripts/install-coding-agents.sh" \
+  || fail "AI installers must share ai/lib/npm.sh"
+grep -q 'install-bla.sh' <(stageb_source "$ROOT") \
+  || fail "install.sh must call install-bla.sh"
 grep -q '^install_ego_zip "blur-my-shell@aunetx"' "$ROOT/desktop/scripts/fetch-gnome-extensions.sh" \
   || fail "fetch-gnome-extensions must fetch Blur My Shell from EGO"
 grep -q 'GIT_SETUP_NONINTERACTIVE' "$ROOT/desktop/scripts/git-setup.sh" \
@@ -800,6 +815,63 @@ EOF
     || fail "install-rtk.sh failed with matching SHA-256"
   [[ -L "$_rt/home/.local/bin/rtk" && -x "$_rt/home/.local/share/rtk/rtk" ]] \
     || fail "install-rtk.sh must install ~/.local/share/rtk/rtk and link ~/.local/bin/rtk"
+)
+
+# install-bla.sh: rejects a bad checksum and a wrong installed version; installs
+# from a verified tarball with a stubbed npm/curl.
+(
+  _bla="$(mktemp -d)"
+  trap 'rm -rf "$_bla"' EXIT
+  mkdir -p "$_bla/bin" "$_bla/home"
+  cat >"$_bla/bla-stub" <<'BLA'
+#!/bin/sh
+if [ "$1" = "--version" ]; then echo "${BLA_STUB_VERSION:-3.7.0}"; fi
+exit 0
+BLA
+  cat >"$_bla/bin/npm" <<EOF
+#!/bin/sh
+case "\$1 \$2" in
+  "config get") printf '%s\n' "$_bla/home/.npm-global" ;;
+  "install -g")
+    mkdir -p "$_bla/home/.npm-global/bin"
+    cp "$_bla/bla-stub" "$_bla/home/.npm-global/bin/bla"
+    chmod +x "$_bla/home/.npm-global/bin/bla"
+    ;;
+esac
+exit 0
+EOF
+  cat >"$_bla/bin/curl" <<'CURL'
+#!/bin/sh
+out=""
+while [ $# -gt 0 ]; do
+  [ "$1" = -o ] && { out=$2; shift; }
+  shift
+done
+printf 'bla-test-tarball' >"$out"
+CURL
+  chmod +x "$_bla/bin/npm" "$_bla/bin/curl" "$_bla/bla-stub"
+  _bla_run() {
+    env HOME="$_bla/home" PATH="$_bla/bin:$PATH" \
+      XDG_CONFIG_HOME="$_bla/home/.config" XDG_DATA_HOME="$_bla/home/.local/share" \
+      XDG_STATE_HOME="$_bla/home/.local/state" SKIP_MCP=1 \
+      BLA_TARBALL_SHA256="$1" BLA_STUB_VERSION="$2" \
+      bash "$ROOT/ai/scripts/install-bla.sh" 2>&1
+  }
+  if _bla_run "$(printf '%064d' 0)" 3.7.0 >"$_bla/bad-sha.out"; then
+    fail "install-bla.sh must reject a bad tarball SHA-256"
+  fi
+  grep -q 'SHA-256 mismatch' "$_bla/bad-sha.out" \
+    || fail "install-bla.sh must report a SHA-256 mismatch"
+  _bla_sha="$(printf 'bla-test-tarball' | sha256sum | awk '{print $1}')"
+  if _bla_run "$_bla_sha" 9.9.9 >"$_bla/bad-ver.out"; then
+    fail "install-bla.sh must reject a wrong installed version"
+  fi
+  grep -q 'version mismatch' "$_bla/bad-ver.out" \
+    || fail "install-bla.sh must report a version mismatch"
+  _bla_run "$_bla_sha" 3.7.0 >"$_bla/ok.out" \
+    || fail "install-bla.sh failed with a matching SHA-256 and version"
+  grep -q 'install-bla done' "$_bla/ok.out" \
+    || fail "install-bla.sh did not finish"
 )
 
 # New curated skills present in manifests

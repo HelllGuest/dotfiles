@@ -45,6 +45,11 @@ if section_on ai; then
   # 3.5f1 Obscura headless browser + MCP (OpenCode/Cursor/Claude)
   run_step "Obscura install" bash ai/scripts/install-obscura.sh
 
+  # 3.5f1b BLA Counter-REA blue defense (pinned npm tarball + SHA-256, MCP)
+  if need_cmd npm "BLA" "$NODE_SRC"; then
+    run_step "BLA install" env SKIP_SKILL_SYNC=1 bash ai/scripts/install-bla.sh
+  fi
+
   # 3.5f2 RE agent skills (leanrea, reverse-engineering, android-RE, ghidra-iterative-re)
   if need_cmd npx "RE skills" "$NODE_SRC"; then
     run_step "RE skills" env SKIP_SKILL_SYNC=1 bash ai/scripts/install-re-skills.sh

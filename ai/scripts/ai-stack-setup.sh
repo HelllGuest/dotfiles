@@ -27,6 +27,9 @@ if [[ ${AI_STACK_EXTRAS_ONLY:-0} != 1 ]]; then
   echo "→ Coding agents / Ponytail (Caveman stays on full install.sh path)..."
   bash "$REPO_ROOT/ai/scripts/install-coding-agents.sh" || AI_FAILED=1
   bash "$REPO_ROOT/ai/scripts/install-ponytail.sh" || AI_FAILED=1
+
+  echo "→ BLA Counter-REA blue defense (MCP + skill)..."
+  bash "$REPO_ROOT/ai/scripts/install-bla.sh" || AI_FAILED=1
   # REA + Ghidra/JADX/JDK live in lab-re (not bare metal). Rebuild: podman build -t localhost/lab-re labs/lab-re
   echo "○ REA backends: use lab-re (JDK21/Ghidra/jadx/rizin inside image) — host install-rea.sh skipped"
 else

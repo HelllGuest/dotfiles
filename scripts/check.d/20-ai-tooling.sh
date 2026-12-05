@@ -8,7 +8,7 @@ if no_ai; then
   echo "○ AI tooling left out (./install.sh --no-ai; NO_AI=0 ./install.sh adds it back)"
   return 0
 fi
-for bin in claude agent cursor gemini agy opencode rtk headroom; do
+for bin in claude agent cursor gemini agy opencode rtk headroom bla; do
   if command -v "$bin" >/dev/null 2>&1; then
     ver="$($bin --version 2>/dev/null | head -1 || true)"
     echo "✓ $bin is installed${ver:+ ($ver)}"
@@ -104,4 +104,10 @@ if [[ -f "$opencode_json" ]] && grep -q '"obscura"' "$opencode_json"; then
 else
   echo "○ OpenCode MCP obscura missing (bash ai/scripts/install-obscura.sh)"
 fi
+if [[ -f "$opencode_json" ]] && grep -q '"bla"' "$opencode_json"; then
+  echo "✓ OpenCode MCP bla"
+else
+  echo "○ OpenCode MCP bla missing (bash ai/scripts/install-bla.sh)"
+fi
 check_agent_skill obscura-host "bash ai/scripts/install-obscura.sh"
+check_agent_skill blind-llm-agents "bash ai/scripts/install-bla.sh"

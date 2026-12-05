@@ -87,16 +87,12 @@ fi
 
 # shellcheck source=../lib/jdk.sh
 source "$REPO_ROOT/ai/lib/jdk.sh"
+# shellcheck source=../lib/npm.sh
+source "$REPO_ROOT/ai/lib/npm.sh"
 
 command -v npm >/dev/null 2>&1 || die "npm required (fnm install 22 first)"
-export PATH="${HOME}/.opencode/bin:${HOME}/.npm-global/bin:${HOME}/.local/bin:${PATH}"
-
-# Prefer user-global prefix so install needs no root
-if [[ "$(npm config get prefix 2>/dev/null)" == "/usr" ]] || [[ "$(npm config get prefix 2>/dev/null)" == "/usr/local" ]]; then
-  mkdir -p "${HOME}/.npm-global"
-  npm config set prefix "${HOME}/.npm-global" --location=user
-  say "npm prefix → ${HOME}/.npm-global"
-fi
+npm_prefix="$(ensure_user_npm_prefix)"
+export PATH="${npm_prefix}/bin:${HOME}/.opencode/bin:${HOME}/.npm-global/bin:${HOME}/.local/bin:${PATH}"
 
 say "npm install -g ${OPENCODE_NPM_SPEC}"
 npm install -g --allow-scripts=opencode-ai "${OPENCODE_NPM_SPEC}" \
