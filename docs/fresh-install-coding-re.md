@@ -19,7 +19,7 @@ Purpose-stack guide for **ThinkPad P15 Gen 1** (`20SU`, hostname `p15`) and **Th
 
 1. **BIOS (`F1`):** Secure Boot **Disabled** (enroll later), Sleep **Windows and Linux** (`s2idle`), Virtualization / VT-d / SVM **Enabled**.
 2. **Stage A (Arch ISO, UEFI, root):** run `stage-a/install.sh` (or `scripts/arch-install-{p15,t14s}.sh`) — full instructions and dual-boot MANUAL ESP reuse in [stage-a/README.md](../stage-a/README.md). Optional VM rehearsal: `bash provision/scripts/arch-install-vmtest.sh`.
-3. **Stage A½ (optional Secure Boot):** clear keys to Setup Mode in BIOS, run `sudo sbctl verify && sudo sbctl enroll-keys -m`, re-enable Secure Boot. Verify Stage A: `sudo -v && bash ~/dotfiles/scripts/check.sh --stage-a`.
+3. **Stage A½ (optional Secure Boot):** clear keys to Setup Mode, enroll, then re-enable Secure Boot; then verify Stage A with `sudo -v && bash ~/dotfiles/scripts/check.sh --stage-a`. Canonical commands: [README — Secure Boot](../README.md#1-stage-a½--secure-boot-optional-after-first-boot).
 4. **Stage B (GNOME session terminal):** clone repo, run `./install.sh` (or `CONFIGURE=1 ./install.sh --all`), then optional `bash provision/scripts/configure.sh`. Canonical order, flags, and headless VM notes: [README — Installation & Setup](../README.md#script-execution-order-fresh-machine).
 5. **P15 post-reboot check:** verify UKI loaded NVIDIA (`lspci -nnk -d 10de: | grep -A2 'Kernel driver'` → `nvidia`; `prime-run nvidia-smi -L`).
 

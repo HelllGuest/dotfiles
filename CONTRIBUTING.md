@@ -57,7 +57,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 * **Shared libraries (source, do not copy):**
   * `provision/lib/`: `dmi.sh`, `install-steps.sh`, `no-ai.sh`, `pkg-lists.sh` (package lists + `install_pkgs`), `progress.sh`, `rust-toolchain.sh`, `skel.sh`, `stage-a-handoff.sh`, `ui-menu.sh`, `vm-common.sh`
   * `system/templates/`: ThinkPad charge threshold templates
-  * `ai/lib/`: `agent-skills.sh`, `jdk.sh` (+ `ai/rules/lib/vscode-settings-merge.sh` for JSON telemetry merges)
+  * `ai/lib/`: `agent-skills.sh`, `jdk.sh`, `npm.sh` (+ `ai/rules/lib/vscode-settings-merge.sh` for JSON telemetry merges)
   * `desktop/lib/`: `input.sh`, `pinned-git.sh` (commit-pinned shallow checkout), `gse-gdm.sh` (gse-gdm-extension URL/pin/UUID)
   * `security/lib/`: `browsers.sh`, `telemetry.sh`, `lab-malware-zone.sh`
   * `labs/lib/`: `lab-workdir.sh`

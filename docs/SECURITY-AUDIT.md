@@ -20,7 +20,7 @@ Classification used below:
 | `git grep -P` pattern scans | `eval`, remote code piped to shells, `sudo -E`, world-writable `chmod`, dynamic `source`, unguarded `rm -rf`, downloads, container flags |
 | Local regex secret scanner (Python, no network) | Working tree and all 138 commits of history; installer repo (48 commits). Reports file and rule only, never values |
 | Podman (rootless) | Behavioural tests of lab hardening against the real lab images |
-| Repo test suite | 14 test files that day (4 added, several extended), all passing; later grew to 23 `tests/*.test.sh` |
+| Repo test suite | 14 test files that day (4 added, several extended), all passing |
 | Mutation testing | Each fix reverted in a scratch copy; the regression test must fail (all caught; see the final run in the report below) |
 
 Not available and not installed (no authorization to install or upload):
@@ -68,12 +68,12 @@ NetworkManager dispatcher, sysctl/logind/sleep drop-ins and the GeoClue config.
 
 | # | Sev | Issue |
 | --- | --- | --- |
-| U1 | MEDIUM (HIGH if the repo is ever made public) | Commit `56634c1` (2026-06-07) added real home coordinates in `stow/system/etc/geolocation` (about 11 m precision); the same blob stays in 115 commits until `b2baa37` swapped in the placeholder (the file moved to `system/etc/geolocation` in `bca822f`). The current tree holds only the placeholder, but history keeps the real value. The repo is **private** with no forks, so exposure is limited to the account and collaborators. Fix requires rewriting history (`git filter-repo --path stow/system/etc/geolocation --invert-paths` or a blob replacement) and force-pushing, which is destructive and was not done without explicit approval. Do this before ever publishing the repo. |
+| U1 | HIGH | Commit `56634c1` (2026-06-07) added real home coordinates in `stow/system/etc/geolocation` (about 11 m precision); the same blob stays in 115 commits until `b2baa37` swapped in the placeholder (the file moved to `system/etc/geolocation` in `bca822f`). The current tree holds only the placeholder, but history keeps the real value. The repo is now **public** (verified 2026-12-05), so the real coordinates are exposed in public history. Fix requires rewriting history (`git filter-repo --path stow/system/etc/geolocation --invert-paths` or a blob replacement) and force-pushing, which is destructive and was not done without explicit approval. |
 
 ### Potential issues / info (documented, not changed)
 
 * **Supply chain, unpinned (LOW):** 15 agent-skill packs in `packages/agent-skills.txt` track their default branches (skills are instructions agents follow, some with scripts); Flutter `stable` branch clone (interactive `lab-android` only; follow-up 2026-11-20: lab MCP wrappers execute baked binaries directly with `npx --offline --no` fallback, and `lab-web` uses signed Arch `chromium`); `unblob` (pipx) unpinned (`markdownlint-cli2` npx fallback pinned 2026-12-05). Recommendation: pin to reviewed commits/versions.
-* **Stage A trust (INFO):** `stage-a-handoff.sh` fetches the installer over HTTPS pinned to one resolved commit, without a signature. Trust root is the GitHub account plus TLS. Pin `T14S_REF` to a reviewed SHA for reinstalls. The documented `bash <(curl …/dotfiles/main/scripts/arch-install.sh)` one-liner cannot work while this repo is private.
+* **Stage A trust (INFO):** `stage-a-handoff.sh` fetches the installer over HTTPS pinned to one resolved commit, without a signature. Trust root is the GitHub account plus TLS. Pin `T14S_REF` to a reviewed SHA for reinstalls.
 * **Lab surface (INFO):** `lab-android` passes `/dev/kvm` and the Wayland socket; `lab-web` and `lab-android` have network (`pasta`). Malware labs (`lab-triage`, `lab-re`) use `--network none`. PolarProxy, if installed, listens on all interfaces and relies on the `lab-malware` firewalld zone.
 * **Capture logs (INFO):** after V5 the host log directory becomes `root:101` 0775 (gid 101 is unused on this host): readable by the user, deleting needs sudo.
 * **opencode (INFO):** `permission.skill: {"*": "allow"}` auto-loads skills (not shell commands). **Claude settings:** no tool permissions granted; `skipWebFetchPreflight: true` trades Anthropic's domain pre-check for privacy.
@@ -134,24 +134,7 @@ audit, no secrets were printed, and no destructive host commands ran.
 
 > **Paths:** findings use the audit-day layout. Scripts later moved out of `scripts/` into `provision/scripts/`, `security/scripts/`, `labs/scripts/`, `labs/lib/` and `ai/scripts/` (e.g. `scripts/dnscrypt-setup.sh` is now `security/scripts/dnscrypt-setup.sh`); `scripts/` keeps diagnostics and the Stage A handoffs. See the script map in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-> **Snapshot drift (post-audit):** 23 `tests/*.test.sh` as of 2026-11-22 (added
-> `tests/hardening-scripts.test.sh`). `gdm-shell-theme.sh` and its greeter hook
-> are gone; desktop look is stock Adwaita via `theme-setup.sh`. `virbr-malware`
-> bridge now sets `zone="lab-malware"`. Supply-chain and script hardening:
-> `install-ponytail.sh`
-> commit-pinned (`PONYTAIL_COMMIT`; local Gemini install), `install-photogimp.sh`
-> and all 11 EGO zips in `fetch-gnome-extensions.sh` SHA-256 pinned,
-> `rebuild-v3.sh` parses `validpgpkeys` statically (no `source ./PKGBUILD`),
-> `minimal-stow.sh` refuses to overwrite real files, `tmp-to-disk.sh` derives the
-> btrfs root via `findmnt` with an `EXIT` unmount trap, and `vpn-location-sync.sh`
-> writes a neutral `0.0` placeholder on lookup failure. As of 2026-11-25,
-> `stage-a/` (formerly `t14s-arch-install/`) is merged into this monorepo and CI runs ShellCheck plus
-> the Stage A test suite (`host-check.test.sh` and `smoke.test.sh`). As of 2026-12-05, package
-> installs share `install_pkgs` (`-Syu`, per-package retry, final missing check);
-> `git-setup.sh` installs `pinentry` (the `pinentry-gnome3` package name never existed); a failed
-> font/GNOME/Neovim/firewalld step returns nonzero instead of printing success, a missing extension
-> is an error while an installed-but-not-yet-loaded one is a re-login warning, and `check.sh` covers
-> `pinentry-gnome3`, `gcc`, `make` and `tree-sitter`.
+> **Later changes:** this record is the 2026-11-16 audit. Post-audit fixes, current tool pins, and the Stage A merge are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Actions for the operator
 
@@ -172,4 +155,4 @@ Boot still needs BIOS Setup Mode before `sbctl enroll-keys -m`.
 5. `bash security/scripts/browser-hardening.sh`: WebRTC policies (C2); or via
    `privacy-hardener.sh` (continues layers 3–7 if browsers fail).
 6. `bash labs/scripts/labs-setup.sh`: rebuild `lab-capture` / `lab-web` (V5, V8).
-7. Decide on U1 (history rewrite) before making this repository public.
+7. U1 is live (the repository is public): decide whether to rewrite history to drop the real coordinates.

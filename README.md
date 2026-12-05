@@ -46,7 +46,7 @@ dotfiles/
 | [desktop/gnome/keybindings.md](desktop/gnome/keybindings.md) | Shell aliases, terminal shortcuts, GNOME keys, Proton VPN panel |
 | [ai/rules/README.md](ai/rules/README.md) | Shared AI agent rules (`AGENTS.md`), skills, and global git hooks |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor invariants, tests, and subsystem script map |
-| [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md) | Repository security audit (2026-11-16) |
+| [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md) | Security audit snapshot (2026-11-16; U1 open) |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 
 ---
@@ -108,8 +108,9 @@ reboot                                    # required on P15 so UKI loads nvidia_
 
 Reduced presets/sections do not install the base package list: the **Dotfiles & desktop**
 (stow, desktop, dev, check) and **AI & RE stack** (aur, ai, check) presets assume
-`packages` already ran. The AI preset also runs `aur` so the AI CLIs exist; `--only ai`
-still assumes both `packages` and `aur`. Use the full install, the **core** preset, or
+`packages` already ran. The AI preset also runs `aur` so the AI CLIs exist and needs
+a working Node/npm (from `shell` or an earlier full run); `--only ai` still assumes
+`packages`, `aur`, and Node/npm. Use the full install, the **core** preset, or
 `--only packages` for `packages/pacman.txt` (which includes `zoxide` and the other shell
 tools); `--zsh` installs its own shell toolset.
 
@@ -164,7 +165,7 @@ bash scripts/check.sh --fix      # safe idempotent fixes (stow, agentsync, brows
 * **Bash (`.bashrc` + `.inputrc`):** optional `ble.sh` (AUR), `bash-completion`, prefix history on `↑`/`↓`, shared `fzf`/`zoxide`/`atuin`/`direnv`/`starship`.
 * **History (`Ctrl+R`):** Atuin runs with `--disable-up-arrow`. Zsh gives `^R` to **fzf**; Bash gives `^R` to **atuin**.
 * **Terminals:** `kitty` (primary: `Super+Return`, `x-scheme-handler/terminal`), `ghostty`, `gnome-console` (`kgx`, JetBrainsMono 13), optional `alacritty`/`contour`, and optional suckless `st` (`builds/scripts/build-st.sh`). Commands >15 s in unfocused windows notify natively (kitty/Ghostty/kgx) or via `notify-send` (`CMD_NOTIFY_THRESHOLD`).
-* **Rice & themes:** `rice-theme <gruvbox|secops|reset>` (`--dry` to preview; `ff-preset` for Fastfetch only) switches Starship (`arch-os` diagonal layout; `gruvbox_dark` or `secops` palette, applied from a generated copy that follows `starship.toml` edits at the next prompt in zsh, one prompt later in bash; the Nord `arch_os` palette is reference only: `rice-theme reset`, then set `palette = 'arch_os'` in the tracked `stow/starship/.config/starship.toml` (bat/fzf/htop/btm keep their gruvbox defaults)), Fastfetch (`kitty-direct` PNG logos in Kitty/Ghostty without `imagemagick`: `goku` two-card default via `logos/goku.png`, plus `gruvbox`/`secops`/`minimal`), btop, htop, btm, Ghostty, Alacritty, Kitty, Contour, Neovim, bat/delta (via `BAT_THEME`), fzf, `LS_COLORS` (`vivid` with `dircolors` fallback), and GNOME accent/Text Editor via untracked state under `$XDG_STATE_HOME/dotfiles/theme/`. Optional older Crampack presets (not in this repo): `bash <(curl -fsSL "https://git.new/crampack-sh")`.
+* **Rice & themes:** `rice-theme <gruvbox|secops|reset>` (`--dry` to preview; `ff-preset` for Fastfetch only) switches Starship (`arch-os` diagonal layout; `gruvbox_dark` or `secops` palette, applied from a generated copy that follows `starship.toml` edits at the next prompt in zsh, one prompt later in bash; the Nord `arch_os` palette is reference only: `rice-theme reset`, then set `palette = 'arch_os'` in the tracked `stow/starship/.config/starship.toml` (bat/fzf/htop/btm keep their gruvbox defaults)), Fastfetch (`kitty-direct` PNG logos in Kitty/Ghostty without `imagemagick`: `goku` two-card default via `logos/goku.png`, plus `gruvbox`/`secops`/`minimal`), btop, htop, btm, Ghostty, Alacritty, Kitty, Contour, Neovim, bat/delta (via `BAT_THEME`), fzf, `LS_COLORS` (`vivid` with `dircolors` fallback), and GNOME accent/Text Editor via untracked state under `$XDG_STATE_HOME/dotfiles/theme/`.
 * **Shortcuts & aliases:** [desktop/gnome/keybindings.md](desktop/gnome/keybindings.md).
 
 ### Containers (Podman-first)
@@ -241,7 +242,7 @@ Shared `provision/lib/ui-menu.sh` backend auto-detects **dialog** → **whiptail
 | `SETUP_OLLAMA` | **on on P15**; off elsewhere | `ollama-setup.sh` (localhost `127.0.0.1:11434`) |
 | `SETUP_LABS` | off | `labs-setup.sh` (`lab-triage`/`re`/`android`/`web` Podman images) |
 | `SETUP_DETONATE` | off | `lab-detonate.sh setup` (`lab-capture` + Alpine VM; PolarProxy needs `POLARPROXY_SHA256`) |
-| `SETUP_AI` | off | `ai-stack-setup.sh` (Headroom/`hr-proxy`, OpenCode, Ponytail) |
+| `SETUP_AI` | off | `ai-stack-setup.sh` (Headroom/`hr-proxy`, OpenCode, Ponytail, BLA) |
 | `SETUP_RICE` | off | Re-run `rice-setup.sh` (Gruvbox defaults + Contour/htop/fastfetch) |
 | `SETUP_THEMES` | off | `desktop/scripts/theme-packs.sh` (GNOME theme packs manager) |
 
