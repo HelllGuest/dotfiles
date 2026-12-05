@@ -15,9 +15,10 @@ cursor-style-blink = true
 scrollback-limit-bytes = 52428800
 mouse-hide-while-typing = true
 copy-on-select = clipboard
+clipboard-read = ask
 
-window-width = 220
-window-height = 50
+window-width = 120
+window-height = 34
 window-padding-x = 12
 window-padding-y = 8
 window-padding-balance = true
@@ -67,6 +68,7 @@ keybind = ctrl+shift+j=goto_split:bottom
 keybind = ctrl+shift+equal=increase_font_size:1
 keybind = ctrl+shift+minus=decrease_font_size:1
 keybind = ctrl+shift+0=reset_font_size
+keybind = ctrl+shift+f11=toggle_fullscreen
 keybind = ctrl+shift+page_up=scroll_page_up
 keybind = ctrl+shift+page_down=scroll_page_down
 keybind = ctrl+shift+comma=reload_config

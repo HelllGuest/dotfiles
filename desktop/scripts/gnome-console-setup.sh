@@ -8,7 +8,7 @@ echo "→ Configuring GNOME Console (kgx)..."
 # Single font size for kgx (matches kitty font_size 13). Do not also set this in rice-setup.sh.
 KGX_FONT='JetBrainsMono Nerd Font 13'
 dconf write /org/gnome/Console/font-scale 1.0
-dconf write /org/gnome/Console/scrollback-lines 100000
+dconf write /org/gnome/Console/scrollback-lines 50000
 dconf write /org/gnome/Console/theme "'night'"
 dconf write /org/gnome/Console/use-system-font false
 dconf write /org/gnome/Console/custom-font "'${KGX_FONT}'"

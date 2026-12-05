@@ -73,6 +73,32 @@ PY
   [ "$status" -eq 0 ]
 }
 
+@test "bad OpenCode JSON fails instead of being skipped" {
+  printf '{bad' >"$H/.config/opencode/opencode.json"
+  run env HOME="$H" python3 "$ROOT/ai/lib/mcp_merge.py" \
+    --name tool --command /bin/tool --arg mcp --opencode "$H/.config/opencode"
+  [ "$status" -ne 0 ]
+  [[ $output == *"bad json"* ]]
+}
+
+@test "preserve-entry keeps fields rea setup added" {
+  mkdir -p "$H/.config/VSCodium/User"
+  printf '{"mcpServers":{"rea":{"command":"npx","args":["old"],"type":"stdio","env":{"KEEP":"1"}}}}' \
+    >"$H/.config/VSCodium/User/mcp.json"
+  merge --name rea --command npx --arg=-y --arg rea-agents@7.0.0 --arg mcp \
+    --path "$H/.config/VSCodium/User/mcp.json" --create --preserve-entry \
+    --env JAVA_HOME=/jdk || return 1
+  python3 - "$H" <<'PY'
+import json, sys
+from pathlib import Path
+entry = json.loads((Path(sys.argv[1]) / ".config/VSCodium/User/mcp.json").read_text())["mcpServers"]["rea"]
+assert entry["type"] == "stdio"
+assert entry["env"] == {"KEEP": "1", "JAVA_HOME": "/jdk"}, entry["env"]
+assert entry["command"] == "npx"
+assert entry["args"] == ["-y", "rea-agents@7.0.0", "mcp"]
+PY
+}
+
 @test "explicit --path --create writes a missing config" {
   merge --name tool --command /bin/tool --arg mcp \
     --path "$H/.config/VSCodium/User/mcp.json" --create || return 1

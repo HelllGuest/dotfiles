@@ -5,6 +5,9 @@
 live_config_reload = true
 import = ["theme.toml", "theme.local.toml"]
 
+[terminal]
+osc52 = "OnlyCopy"
+
 [window]
 opacity = 0.95
 blur = false
@@ -62,5 +65,11 @@ bindings = [
   { key = "Minus", mods = "Control|Shift", action = "DecreaseFontSize" },
   { key = "Key0", mods = "Control|Shift", action = "ResetFontSize" },
   { key = "N", mods = "Control|Shift", action = "CreateNewWindow" },
+  { key = "F", mods = "Control|Shift", action = "SearchForward" },
+  { key = "B", mods = "Control|Shift", action = "SearchBackward" },
+  { key = "K", mods = "Control|Shift", action = "ClearHistory" },
+  { key = "PageUp", mods = "Shift", action = "ScrollPageUp" },
+  { key = "PageDown", mods = "Shift", action = "ScrollPageDown" },
+  { key = "F11", mods = "None", action = "ToggleFullscreen" },
 ]
 

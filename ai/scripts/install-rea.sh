@@ -99,7 +99,7 @@ if [[ -f "$VSCODIUM_MCP" ]] || [[ -d "$(dirname "$VSCODIUM_MCP")" ]]; then
   [[ -x "$HOPPER_LAUNCHER_PATH" ]] && rea_mcp_env+=(--env "HOPPER_LAUNCHER_PATH=$HOPPER_LAUNCHER_PATH")
   python3 "$REPO_ROOT/ai/lib/mcp_merge.py" \
     --name rea --command npx --arg=-y --arg "rea-agents@${REA_AGENTS_VERSION}" --arg mcp \
-    --path "$VSCODIUM_MCP" --create --strict "${rea_mcp_env[@]}"
+    --path "$VSCODIUM_MCP" --create --strict --preserve-entry "${rea_mcp_env[@]}"
   unset rea_mcp_env
 fi
 

@@ -64,6 +64,10 @@ def merge_standard(path: Path, name: str, args: argparse.Namespace, env: dict[st
     if not isinstance(servers, dict):
         print(f"skip {path}: mcpServers is not an object", file=sys.stderr)
         return
+    if args.preserve_entry and isinstance(servers.get(name), dict):
+        patch_entry(servers[name], args, env)
+        write(path, data)
+        return
     entry: dict = {"command": args.command, "args": args.arg}
     if path.name == ".claude.json":
         entry["type"] = "stdio"
@@ -156,6 +160,7 @@ def main() -> int:
     parser.add_argument("--opencode", metavar="DIR")
     parser.add_argument("--create", action="store_true")
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--preserve-entry", action="store_true")
     parser.add_argument("--no-claude", action="store_true")
     parser.add_argument("--update-existing", action="store_true")
     parser.add_argument("--env-only", action="store_true")
@@ -188,11 +193,9 @@ def main() -> int:
             merge_standard(path, args.name, args, env, create)
 
     if opencode is not None:
-        data = load(opencode, create=True)
-        if data is None:
-            print(f"skip bad json {opencode}", file=sys.stderr)
-        elif args.update_existing:
-            if walk(data, args.name, args, env):
+        if args.update_existing:
+            data = load(opencode, create=False)
+            if data is not None and walk(data, args.name, args, env):
                 opencode.parent.mkdir(parents=True, exist_ok=True)
                 opencode.write_text(json.dumps(data, indent=2) + "\n")
                 print(f"patched {opencode}")

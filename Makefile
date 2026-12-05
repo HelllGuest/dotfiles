@@ -1,4 +1,4 @@
-.PHONY: help ci ci-arch lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable check check-all drift fix \
+.PHONY: help ci ci-arch lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable terminals-check check check-all drift fix \
 	update update-full themes themes-gui uninstall uninstall-dry \
 	vm-a vm-b vm-desktop vm-dual vm-clean \
 	snapshot rollback backup restore secrets-init secrets-unlock
@@ -82,6 +82,9 @@ test-stage-a: ## Run Stage A (stage-a/) tests and ShellCheck
 		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034 install.sh && \
 		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154 lib/*.sh lib/steps/*.sh lib/chroot/*.sh && \
 		shellcheck -S warning tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
+
+terminals-check: ## Validate the shared terminal baseline
+	@bash scripts/terminals-check.sh
 
 check: ## Run Stage B health check (scripts/check.sh --post)
 	@bash scripts/check.sh --post

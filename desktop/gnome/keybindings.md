@@ -57,6 +57,22 @@ Dev session: `kitty --session ~/.config/kitty/sessions/dev.conf`.
 
 Throwaway terminal configured by `desktop/scripts/gnome-console-setup.sh` (100k scrollback, night theme, transparency; `x-scheme-handler/terminal` remains `kitty.desktop`).
 
+### Shared terminal baseline
+
+Kitty, Ghostty, Alacritty and Contour use 120×34 windows, 50k scrollback and no bell; the first three use 0.95 opacity. Font is 13 pt, except Contour (17 px, the same visual size). GNOME Console matches the font and 50k history but keeps its own window size and transparency. `make terminals-check` enforces the baseline.
+
+| Action | Kitty | Ghostty | Alacritty | Contour |
+|---|---|---|---|---|
+| Copy / paste | `Ctrl+Shift+C/V` | `Ctrl+Shift+C/V` | `Ctrl+Shift+C/V` | `Ctrl+Shift+C/V` |
+| New / close tab | `Ctrl+Shift+T/W` | `Ctrl+Shift+T/W` | — | `Ctrl+Shift+T/W` |
+| Search | `Ctrl+Shift+F` | `Ctrl+Shift+F` | `Ctrl+Shift+F` | `Ctrl+Shift+F` |
+| Font +/-/reset | `Ctrl+Shift+=/-/0` | `Ctrl+Shift+=/-/0` | `Ctrl+Shift+=/-/0` | `Ctrl+Shift+=/-/0` |
+| Fullscreen | `F11` | `Ctrl+Shift+F11` | `F11` | `Alt+Enter` |
+
+Splits: Kitty uses `Ctrl+Shift+\` / `Ctrl+Shift+-`; Ghostty `Ctrl+Shift+D` / `E`; Contour `Ctrl+Shift+E` / `O`. Alacritty has no native tabs or splits; use a multiplexer.
+
+Clipboard: Kitty accepts OSC 52 writes only; Ghostty asks before reads; Alacritty allows copy-only. Contour has no OSC 52 read grant configured.
+
 ## GNOME Shortcuts
 
 | Shortcut | Action |
