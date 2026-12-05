@@ -9,11 +9,11 @@
 ui_step 2 Hardware
 _dmi_dir="${T14S_DMI_DIR:-/sys/class/dmi/id}"
 _dmi="$({ cat "$_dmi_dir/product_family" "$_dmi_dir/product_version" \
-          "$_dmi_dir/product_name" "$_dmi_dir/product_sku" 2>/dev/null || true; } \
-        | tr '\n' ' ')"
+  "$_dmi_dir/product_name" "$_dmi_dir/product_sku" 2>/dev/null || true; } \
+  | tr '\n' ' ')"
 unset -v _dmi_dir
 HW_PROFILE="${HW_PROFILE:-}"
-if (( ! ${_HW_PROMPTED:-0} )) && [[ -z $HW_PROFILE ]]; then
+if ((! ${_HW_PROMPTED:-0})) && [[ -z $HW_PROFILE ]]; then
   if dmi_matches_t14s "$_dmi"; then
     HW_PROFILE=t14s
   elif dmi_matches_p15_gen1 "$_dmi"; then
@@ -21,15 +21,24 @@ if (( ! ${_HW_PROMPTED:-0} )) && [[ -z $HW_PROFILE ]]; then
   fi
 fi
 _hw_need_prompt=0
-if (( ${_HW_PROMPTED:-0} && ! NONINTERACTIVE )); then
+if ((${_HW_PROMPTED:-0} && ! NONINTERACTIVE)); then
   _hw_need_prompt=1
 else
   case ${HW_PROFILE,,} in
-    t14s|thinkpad-t14s) HW_PROFILE=t14s; WIZARD_SKIPPED_STEP=1 ;;
-    p15|thinkpad-p15) HW_PROFILE=p15; WIZARD_SKIPPED_STEP=1 ;;
-    generic|auto) HW_PROFILE=generic; WIZARD_SKIPPED_STEP=1 ;;
+    t14s | thinkpad-t14s)
+      HW_PROFILE=t14s
+      WIZARD_SKIPPED_STEP=1
+      ;;
+    p15 | thinkpad-p15)
+      HW_PROFILE=p15
+      WIZARD_SKIPPED_STEP=1
+      ;;
+    generic | auto)
+      HW_PROFILE=generic
+      WIZARD_SKIPPED_STEP=1
+      ;;
     "")
-      if (( NONINTERACTIVE )); then
+      if ((NONINTERACTIVE)); then
         HW_PROFILE=generic
         WIZARD_SKIPPED_STEP=1
         warn "NONINTERACTIVE: DMI not 21CQ/21CR or 20SU (${_dmi:-unknown}) — HW_PROFILE=generic"
@@ -46,13 +55,15 @@ else
       ;;
   esac
 fi
-if (( _hw_need_prompt )); then
+if ((_hw_need_prompt)); then
   _HW_PROMPTED=1
-  _hw_g=off; _hw_t=off; _hw_p=off
+  _hw_g=off
+  _hw_t=off
+  _hw_p=off
   case ${HW_PROFILE,,} in
     t14s) _hw_t=on ;;
-    p15)  _hw_p=on ;;
-    *)    _hw_g=on ;;
+    p15) _hw_p=on ;;
+    *) _hw_g=on ;;
   esac
   HW_PROFILE="$(ui_radio "Hardware profile (DMI: ${_dmi:-unknown})" \
     generic "Generic x86_64 — auto-detect CPU/GPU/ThinkPad" "$_hw_g" \
@@ -64,7 +75,7 @@ unset -v _hw_need_prompt
 if [[ $HW_PROFILE == t14s ]]; then
   ok "target profile: T14s Gen 3 AMD (21CQ/21CR)"
   if ! grep -q AuthenticAMD /proc/cpuinfo; then
-    if (( NONINTERACTIVE )); then
+    if ((NONINTERACTIVE)); then
       warn "NONINTERACTIVE: CPU not AuthenticAMD — continuing (amd-ucode/cmdline still set)"
     else
       ui_yesno "CPU is not AuthenticAMD.
@@ -77,7 +88,7 @@ Continue without an AMD CPU (VM rehearsal)?" no warn \
 elif [[ $HW_PROFILE == p15 ]]; then
   ok "target profile: P15 Gen 1 (20SU Optimus)"
   if ! grep -q GenuineIntel /proc/cpuinfo; then
-    if (( NONINTERACTIVE )); then
+    if ((NONINTERACTIVE)); then
       warn "NONINTERACTIVE: CPU not GenuineIntel — continuing (intel-ucode/cmdline still set)"
     else
       ui_yesno "CPU is not GenuineIntel.

@@ -6,7 +6,7 @@ chromium="${PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:-/usr/bin/chromium}"
 if command -v chrome-devtools-mcp >/dev/null 2>&1; then
   extra=()
   case "${1:-}" in
-    -h|--help|-V|--version) ;;
+    -h | --help | -V | --version) ;;
     *)
       [[ -x "$chromium" ]] && extra+=(--executablePath "$chromium")
       [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && extra+=(--headless)

@@ -13,12 +13,14 @@ answers_load() {
     val=${line#*=}
     key=${key#"${key%%[![:space:]]*}"}
     key=${key%"${key##*[![:space:]]}"}
-    val=${val%$'\r'}  # CRLF files leave CR at the end
+    val=${val%$'\r'} # CRLF files leave CR at the end
     # Strip one matching pair of surrounding quotes (hand-edited answers).
     if [[ $val == \"*\" ]]; then
-      val=${val#\"}; val=${val%\"}
+      val=${val#\"}
+      val=${val%\"}
     elif [[ $val == \'*\' ]]; then
-      val=${val#\'}; val=${val%\'}
+      val=${val#\'}
+      val=${val%\'}
     fi
     case " ${ANSWERS_KEYS[*]} " in
       *" $key "*) printf -v "$key" '%s' "$val" ;;
@@ -71,15 +73,17 @@ secrets_load() {
     val=${line#*=}
     key=${key#"${key%%[![:space:]]*}"}
     key=${key%"${key##*[![:space:]]}"}
-    val=${val%$'\r'}  # CRLF files leave CR at the end
+    val=${val%$'\r'} # CRLF files leave CR at the end
     # Strip one matching pair of surrounding quotes (raw values preferred).
     if [[ $val == \"*\" ]]; then
-      val=${val#\"}; val=${val%\"}
+      val=${val#\"}
+      val=${val%\"}
     elif [[ $val == \'*\' ]]; then
-      val=${val#\'}; val=${val%\'}
+      val=${val#\'}
+      val=${val%\'}
     fi
     case $key in
-      LUKS_PASS|USER_PASS|ROOT_PASS) printf -v "$key" '%s' "$val" ;;
+      LUKS_PASS | USER_PASS | ROOT_PASS) printf -v "$key" '%s' "$val" ;;
     esac
   done <"$file"
   return 0

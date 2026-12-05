@@ -11,7 +11,7 @@ case ${ZRAM_SIZE:-half} in
   8192) _zram_expr='8192' ;;
   *) _zram_expr='min(ram / 2, 16384)' ;;
 esac
-cat > /etc/systemd/zram-generator.conf <<EOF
+cat >/etc/systemd/zram-generator.conf <<EOF
 [zram0]
 zram-size = ${_zram_expr}
 compression-algorithm = zstd
@@ -21,7 +21,7 @@ EOF
 unset -v _zram_expr
 
 # sysctl hardening
-cat > /etc/sysctl.d/99-security.conf <<EOF
+cat >/etc/sysctl.d/99-security.conf <<EOF
 kernel.kptr_restrict = 2
 kernel.dmesg_restrict = 1
 kernel.unprivileged_bpf_disabled = 1
@@ -37,7 +37,7 @@ net.ipv6.conf.default.accept_redirects = 0
 vm.swappiness = 100
 EOF
 # userns: needed for Flatpak under linux-hardened; '-' = ignore on LTS (key absent)
-echo '-kernel.unprivileged_userns_clone = 1' > /etc/sysctl.d/99-userns.conf
+echo '-kernel.unprivileged_userns_clone = 1' >/etc/sysctl.d/99-userns.conf
 
 # firewalld zone drop seeded later via configure_firewalld (lib/70-firewall.sh)
 
@@ -51,4 +51,4 @@ echo '-kernel.unprivileged_userns_clone = 1' > /etc/sysctl.d/99-userns.conf
     # (valid_reflector_country limits the value to letters, commas and spaces — no quotes).
     printf -- "--country '%s'\n" "$REFLECTOR_COUNTRY"
   fi
-} > /etc/xdg/reflector/reflector.conf
+} >/etc/xdg/reflector/reflector.conf

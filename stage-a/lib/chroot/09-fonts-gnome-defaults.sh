@@ -21,8 +21,8 @@ if yn_on "$DESKTOP"; then
   say "applying GNOME dconf defaults for $USERNAME"
   sudo -u "$USERNAME" mkdir -p "/home/$USERNAME/.config/dconf"
   mkdir -p /etc/dconf/db/local.d /etc/dconf/profile
-  printf '%s\n' 'user-db:user' 'system-db:local' > /etc/dconf/profile/user
-  cat > /etc/dconf/db/local.d/00-t14s <<'DCONF'
+  printf '%s\n' 'user-db:user' 'system-db:local' >/etc/dconf/profile/user
+  cat >/etc/dconf/db/local.d/00-t14s <<'DCONF'
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
 
@@ -31,7 +31,7 @@ tap-to-click=true
 natural-scroll=true
 DCONF
   if yn_on "${INSTALL_NERD_FONTS}"; then
-    cat >> /etc/dconf/db/local.d/00-t14s <<'DCONF'
+    cat >>/etc/dconf/db/local.d/00-t14s <<'DCONF'
 
 [org/gnome/desktop/interface]
 font-name='Inter 11'

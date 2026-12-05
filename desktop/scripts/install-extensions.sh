@@ -34,9 +34,9 @@ while read -r extension; do
   if ! gnome-extensions enable "$extension" 2>/dev/null; then
     # The running Shell only knows extensions present at startup; one unpacked
     # in this session is installed but needs a re-login, not a failure.
-    if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$extension" ||
-      -d "/usr/share/gnome-shell/extensions/$extension" ||
-      -d "/usr/local/share/gnome-shell/extensions/$extension" ]]; then
+    if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$extension"
+      || -d "/usr/share/gnome-shell/extensions/$extension"
+      || -d "/usr/local/share/gnome-shell/extensions/$extension" ]]; then
       echo "    ⚠ installed but not loaded in this session (log out/in): $extension" >&2
       needs_relogin=1
     else

@@ -121,8 +121,8 @@ if [[ -n $INSTALL_WARNINGS ]]; then
 $(printf '%s\n' "$INSTALL_WARNINGS" | sed 's/^/    - /')"
 fi
 
-printf '%s\n' "$POST_TXT" > /mnt/root/t14s-post-install.txt
-rm -f /mnt/root/t14s-warnings.txt   # already merged into t14s-post-install.txt
+printf '%s\n' "$POST_TXT" >/mnt/root/t14s-post-install.txt
+rm -f /mnt/root/t14s-warnings.txt # already merged into t14s-post-install.txt
 
 step "unmounting"
 # Keep the full log on the installed system (live /tmp is gone after reboot).

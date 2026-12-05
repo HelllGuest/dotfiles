@@ -11,8 +11,10 @@
 #      T14S_PORT (canonical tree, default PORT+1), ISO, FRESH=1,
 #      STAGE_A_LOCAL / T14S_LOCAL (override path to stage-a/)
 set -euo pipefail
-say(){ printf '\e[1;34m>>\e[0m %s\n' "$*"; }
-die(){ printf '\e[1;31mERR\e[0m %s\n' "$*" >&2; exit 1; }
+say() { printf '\e[1;34m>>\e[0m %s\n' "$*"; }
+die() {
+  printf '\e[1;31mERR\e[0m %s\n' "$*" >&2; exit 1
+}
 
 DOTFILES_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCRIPTS_DIR="$DOTFILES_ROOT/scripts"
@@ -36,10 +38,12 @@ T14S_DIR="${STAGE_A_LOCAL:-${T14S_LOCAL:-$DOTFILES_ROOT/stage-a}}"
 source "$DOTFILES_ROOT/provision/lib/vm-common.sh"
 need=()
 command -v qemu-system-x86_64 >/dev/null || need+=(qemu-full)
-QEMU_IMG=/usr/bin/qemu-img; [[ -x $QEMU_IMG ]] || QEMU_IMG=qemu-img
+QEMU_IMG=/usr/bin/qemu-img
+[[ -x $QEMU_IMG ]] || QEMU_IMG=qemu-img
 vm_find_ovmf || need+=(edk2-ovmf)
-if (( ${#need[@]} )); then die "install first:  sudo pacman -S --needed ${need[*]}"; fi
-ovmf_code="$OVMF_CODE"; ovmf_vars_src="$OVMF_VARS_SRC"
+if ((${#need[@]})); then die "install first:  sudo pacman -S --needed ${need[*]}"; fi
+ovmf_code="$OVMF_CODE"
+ovmf_vars_src="$OVMF_VARS_SRC"
 say "qemu + OVMF found ($ovmf_code)"
 
 mkdir -p "$WORK"
@@ -67,17 +71,20 @@ say "ISO: $ISO"
 
 # 3. virtual disk + writable OVMF vars copy
 [[ ${FRESH:-0} == 1 ]] && rm -f "$DISK"
-[[ -f $DISK ]] || { say "creating blank ${DISK_SIZE} disk"; "$QEMU_IMG" create -f qcow2 "$DISK" "$DISK_SIZE" >/dev/null; }
+[[ -f $DISK ]] || {
+  say "creating blank ${DISK_SIZE} disk"
+  "$QEMU_IMG" create -f qcow2 "$DISK" "$DISK_SIZE" >/dev/null
+}
 cp -f "$ovmf_vars_src" "$WORK/OVMF_VARS.fd"
 
 # 4. serve local trees (guest → 10.0.2.2)
 #    PORT     → repo root  (scripts/arch-install*.sh + provision/lib/stage-a-handoff.sh)
 #    T14S_PORT → stage-a/ (install.sh + lib/, whole tree) when present
-( cd "$DOTFILES_ROOT" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 ) &>/dev/null &
+(cd "$DOTFILES_ROOT" && exec python3 -m http.server "$PORT" --bind 127.0.0.1) &>/dev/null &
 HTTP_PID=$!
 T14S_HTTP_PID=""
 if [[ -n $T14S_DIR && -f $T14S_DIR/install.sh ]]; then
-  ( cd "$T14S_DIR" && exec python3 -m http.server "$T14S_PORT" --bind 127.0.0.1 ) &>/dev/null &
+  (cd "$T14S_DIR" && exec python3 -m http.server "$T14S_PORT" --bind 127.0.0.1) &>/dev/null &
   T14S_HTTP_PID=$!
   say "serving local Stage A from $T14S_DIR on :$T14S_PORT"
 else
@@ -114,7 +121,8 @@ EOF
 
 # 5. launch UEFI VM
 say "launching qemu (close window to stop)"
-kvm=(); [[ -e /dev/kvm ]] && kvm=(-enable-kvm -cpu host)
+kvm=()
+[[ -e /dev/kvm ]] && kvm=(-enable-kvm -cpu host)
 qemu-system-x86_64 \
   "${kvm[@]}" -m "$RAM" -smp 4 -machine q35 \
   -drive if=pflash,format=raw,readonly=on,file="$ovmf_code" \

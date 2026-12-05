@@ -10,12 +10,12 @@ if yn_on "${VM_FAST_PKG:-N}"; then
 else
   case ${HW_PROFILE:-generic} in
     t14s) UCODE=amd-ucode ;;
-    p15)  UCODE=intel-ucode ;;
+    p15) UCODE=intel-ucode ;;
     *)
       case $(detect_cpu_vendor) in
-        amd)   UCODE=amd-ucode ;;
+        amd) UCODE=amd-ucode ;;
         intel) UCODE=intel-ucode ;;
-        *)     UCODE="" ;;
+        *) UCODE="" ;;
       esac
       ;;
   esac
@@ -39,8 +39,8 @@ else
   run_progress "refreshing live mirrors (best-effort, ≤45s)" \
     timeout 45 reflector "${_reflector_args[@]}" || _rfl_rc=$?
   _rfl_n=$(grep -c '^Server' "$ML_TMP" || true)
-  if (( _rfl_rc == 0 && _rfl_n >= 3 )); then
-    cat "$ML_TMP" > /etc/pacman.d/mirrorlist   # keep existing inode/perms (0644)
+  if ((_rfl_rc == 0 && _rfl_n >= 3)); then
+    cat "$ML_TMP" >/etc/pacman.d/mirrorlist # keep existing inode/perms (0644)
     ok "mirrorlist refreshed ($_rfl_n mirrors)"
   else
     case $_rfl_rc in
@@ -50,7 +50,7 @@ else
     esac
     warn "reflector $_rfl_why — keeping current mirrorlist"
     # A bare warn line is drawn over by the download gauge right away.
-    (( NONINTERACTIVE )) || ui_warn "Mirror refresh: reflector ${_rfl_why}.
+    ((NONINTERACTIVE)) || ui_warn "Mirror refresh: reflector ${_rfl_why}.
 
 Continuing with the ISO mirrorlist (every mirror, unranked). The installed
 system keeps that list until reflector's first weekly run; after the first
@@ -98,7 +98,7 @@ else
 fi
 
 step "genfstab"
-genfstab -U /mnt >> /mnt/etc/fstab
+genfstab -U /mnt >>/mnt/etc/fstab
 # add nofail to the /tmp line (failure must not block boot)
 sed -i -E '/[[:space:]]\/tmp[[:space:]]+btrfs/ s/(subvol=\/?@tmp)/\1,nofail/' /mnt/etc/fstab || true
 # ESP root-only: systemd-boot refuses a world-readable random-seed

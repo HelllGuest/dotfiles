@@ -4,7 +4,7 @@
 # zinit bootstrapped (zsh plugin manager).
 
 if [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git" ]; then
-    echo "✓ zinit is bootstrapped"
+  echo "✓ zinit is bootstrapped"
 else
-    check_fail "zinit not bootstrapped (launch zsh once)"
+  check_fail "zinit not bootstrapped (launch zsh once)"
 fi

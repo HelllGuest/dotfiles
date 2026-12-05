@@ -15,7 +15,9 @@
 #   AGENT_TMP_SIZE=512m
 set -euo pipefail
 
-die() { printf 'ERR %s\n' "$*" >&2; exit 1; }
+die() {
+  printf 'ERR %s\n' "$*" >&2; exit 1
+}
 
 command -v podman >/dev/null || die "podman not installed (pacman -S podman)"
 
@@ -36,7 +38,7 @@ reason=$(_lab_path_refusal_reason "$PROJ")
 
 NET=${AGENT_NET:-none}
 case $NET in
-  none|pasta) ;;
+  none | pasta) ;;
   *) die "AGENT_NET must be none or pasta (got: $NET)" ;;
 esac
 

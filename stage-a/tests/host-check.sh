@@ -21,13 +21,28 @@ CHARGE_END="${CHARGE_END:-80}"
 
 pass=0 fail=0 warn=0 skip=0
 if [[ -t 1 ]]; then G=$'\e[32m' R=$'\e[31m' Y=$'\e[33m' D=$'\e[2m' B=$'\e[1m' N=$'\e[0m'; else G='' R='' Y='' D='' B='' N=''; fi
-PASS() { printf '%sPASS%s %s\n' "$G" "$N" "$*"; pass=$((pass + 1)); }
-FAIL() { printf '%sFAIL%s %s\n' "$R" "$N" "$*"; fail=$((fail + 1)); }
-WARN() { printf '%sWARN%s %s\n' "$Y" "$N" "$*"; warn=$((warn + 1)); }
-SKIP() { printf '%sSKIP%s %s\n' "$D" "$N" "$*"; skip=$((skip + 1)); }
+PASS() {
+  printf '%sPASS%s %s\n' "$G" "$N" "$*"
+  pass=$((pass + 1))
+}
+FAIL() {
+  printf '%sFAIL%s %s\n' "$R" "$N" "$*"
+  fail=$((fail + 1))
+}
+WARN() {
+  printf '%sWARN%s %s\n' "$Y" "$N" "$*"
+  warn=$((warn + 1))
+}
+SKIP() {
+  printf '%sSKIP%s %s\n' "$D" "$N" "$*"
+  skip=$((skip + 1))
+}
 section() { printf '\n%s== %s ==%s\n' "$B" "$*" "$N"; }
 # check NAME CMD... -> PASS/FAIL on the command's exit status
-check() { local n=$1; shift; if "$@" >/dev/null 2>&1; then PASS "$n"; else FAIL "$n"; fi; }
+check() {
+  local n=$1; shift
+  if "$@" >/dev/null 2>&1; then PASS "$n"; else FAIL "$n"; fi
+}
 is_root() { [[ $EUID -eq 0 ]]; }
 has() { command -v "$1" >/dev/null 2>&1; }
 read1() { [[ -r $1 ]] && head -c 4096 "$1" 2>/dev/null; }
@@ -37,17 +52,26 @@ unit_on() { systemctl is-enabled --quiet "$1" 2>/dev/null && systemctl is-active
 # sysctl_check FILE: compare each sysctl.d key=value with the live value.
 sysctl_check() {
   local f=$1 k v live ok=0 bad=0 unread=0 note=""
-  [[ -r $f ]] || { FAIL "$f missing"; return; }
+  [[ -r $f ]] || {
+    FAIL "$f missing"; return
+  }
   while IFS='=' read -r k v; do
     k=${k//[[:space:]]/} v=${v//[[:space:]]/}
     [[ -z $k || $k == \#* || $k == \;* ]] && continue
-    k=${k#-}  # sysctl.d "-key" = ignore if the key does not exist on this kernel
-    live=$(sysctl -n "$k" 2>/dev/null | tr -d '[:space:]') || { unread=$((unread + 1)); continue; }
-    [[ -z $live ]] && { unread=$((unread + 1)); continue; }
-    if [[ $live == "$v" ]]; then ok=$((ok + 1)); else bad=$((bad + 1)); FAIL "sysctl $k = $live (want $v, ${f##*/})"; fi
+    k=${k#-} # sysctl.d "-key" = ignore if the key does not exist on this kernel
+    live=$(sysctl -n "$k" 2>/dev/null | tr -d '[:space:]') || {
+      unread=$((unread + 1)); continue
+    }
+    [[ -z $live ]] && {
+      unread=$((unread + 1)); continue
+    }
+    if [[ $live == "$v" ]]; then ok=$((ok + 1)); else
+      bad=$((bad + 1))
+      FAIL "sysctl $k = $live (want $v, ${f##*/})"
+    fi
   done <"$f"
-  (( unread )) && note=" ($unread absent on this kernel or unreadable as this user)"
-  (( bad == 0 )) && PASS "${f##*/}: $ok live sysctl values match$note"
+  ((unread)) && note=" ($unread absent on this kernel or unreadable as this user)"
+  ((bad == 0)) && PASS "${f##*/}: $ok live sysctl values match$note"
   return 0
 }
 # makepkg_flags CONF DIR: effective flags after makepkg.conf + conf.d in glob order.
@@ -64,7 +88,7 @@ conf_value() {
 dconf_stale() {
   local newest
   newest=$(find -L "$2" -type f -printf '%T@\n' 2>/dev/null | sort -n | tail -1)
-  [[ -n $newest ]] && (( ${newest%.*} > $(stat -c %Y "$1") ))
+  [[ -n $newest ]] && ((${newest%.*} > $(stat -c %Y "$1")))
 }
 # touchpad_wakeups I2C_DIR: power/wakeup files of the T14s Gen 3 ELAN / Synaptics pads.
 touchpad_wakeups() {
@@ -85,7 +109,9 @@ sdboot_entry() {
   local uuid=${1,,} line
   while IFS= read -r line; do
     [[ $line =~ ^Boot([0-9A-Fa-f]{4})\*?[[:space:]]+Linux\ Boot\ Manager[[:space:]] ]] || continue
-    [[ ${line,,} == *",gpt,$uuid,"*'\efi\systemd\systemd-bootx64.efi'* ]] && { echo "${BASH_REMATCH[1]}"; return 0; }
+    [[ ${line,,} == *",gpt,$uuid,"*'\efi\systemd\systemd-bootx64.efi'* ]] && {
+      echo "${BASH_REMATCH[1]}"; return 0
+    }
   done
   return 0
 }
@@ -105,14 +131,18 @@ else
   host_profile=generic
   PASS "DMI generic x86_64 (${model//$'\n'/ })"
 fi
-if grep -q AuthenticAMD /proc/cpuinfo 2>/dev/null; then cpu_vendor=amd
-elif grep -q GenuineIntel /proc/cpuinfo 2>/dev/null; then cpu_vendor=intel
+if grep -q AuthenticAMD /proc/cpuinfo 2>/dev/null; then
+  cpu_vendor=amd
+elif grep -q GenuineIntel /proc/cpuinfo 2>/dev/null; then
+  cpu_vendor=intel
 else cpu_vendor=other; fi
 check "booted in UEFI mode" test -d /sys/firmware/efi
 cmdline=$(read1 /proc/cmdline)
 req_flags=()
-if [[ $cpu_vendor == amd ]]; then req_flags+=(amd_iommu=on amd_pstate=active)
-elif [[ $cpu_vendor == intel ]]; then req_flags+=(intel_iommu=on)
+if [[ $cpu_vendor == amd ]]; then
+  req_flags+=(amd_iommu=on amd_pstate=active)
+elif [[ $cpu_vendor == intel ]]; then
+  req_flags+=(intel_iommu=on)
 fi
 [[ $host_profile != generic ]] && req_flags+=(mem_sleep_default=s2idle)
 for flag in "${req_flags[@]}"; do
@@ -135,25 +165,34 @@ else
 fi
 drv=$(read1 /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver)
 if [[ $cpu_vendor == amd ]]; then
-  if [[ $drv == amd-pstate* ]]; then PASS "cpufreq driver $drv"
-  elif [[ -z $drv && $host_profile == generic ]]; then SKIP "no cpufreq scaling_driver (VM)"
+  if [[ $drv == amd-pstate* ]]; then
+    PASS "cpufreq driver $drv"
+  elif [[ -z $drv && $host_profile == generic ]]; then
+    SKIP "no cpufreq scaling_driver (VM)"
   else FAIL "cpufreq driver is '${drv:-none}', expected amd-pstate*"; fi
-  if pacman -Q linux-firmware >/dev/null 2>&1; then check "amd-ucode installed" pacman -Q amd-ucode
+  if pacman -Q linux-firmware >/dev/null 2>&1; then
+    check "amd-ucode installed" pacman -Q amd-ucode
   else SKIP "amd-ucode skipped (VM_FAST_PKG)"; fi
 elif [[ $cpu_vendor == intel ]]; then
-  if [[ $drv == intel_pstate* || $drv == intel_cpufreq* ]]; then PASS "cpufreq driver $drv"
-  elif [[ -n $drv ]]; then WARN "cpufreq driver is '$drv'"
+  if [[ $drv == intel_pstate* || $drv == intel_cpufreq* ]]; then
+    PASS "cpufreq driver $drv"
+  elif [[ -n $drv ]]; then
+    WARN "cpufreq driver is '$drv'"
   else SKIP "no cpufreq scaling_driver (VM)"; fi
-  if pacman -Q linux-firmware >/dev/null 2>&1; then check "intel-ucode installed" pacman -Q intel-ucode
+  if pacman -Q linux-firmware >/dev/null 2>&1; then
+    check "intel-ucode installed" pacman -Q intel-ucode
   else SKIP "intel-ucode skipped (VM_FAST_PKG)"; fi
 else
   SKIP "cpufreq/ucode checks skipped on unknown CPU vendor"
 fi
-if compgen -G '/sys/class/iommu/*' >/dev/null; then PASS "IOMMU active"
-elif [[ $host_profile == generic ]]; then SKIP "no IOMMU in /sys/class/iommu (VM or disabled in BIOS)"
+if compgen -G '/sys/class/iommu/*' >/dev/null; then
+  PASS "IOMMU active"
+elif [[ $host_profile == generic ]]; then
+  SKIP "no IOMMU in /sys/class/iommu (VM or disabled in BIOS)"
 else FAIL "no IOMMU in /sys/class/iommu"; fi
 if [[ $host_profile != generic || " $cmdline " == *" mem_sleep_default=s2idle "* ]]; then
-  if grep -q '\[s2idle\]' /sys/power/mem_sleep 2>/dev/null; then PASS "suspend mode s2idle"
+  if grep -q '\[s2idle\]' /sys/power/mem_sleep 2>/dev/null; then
+    PASS "suspend mode s2idle"
   else FAIL "mem_sleep is '$(read1 /sys/power/mem_sleep)', expected [s2idle]"; fi
 else
   SKIP "s2idle not enforced on this profile"
@@ -170,7 +209,8 @@ for k in linux-hardened linux linux-zen; do
   if pacman -Q "$k" >/dev/null 2>&1; then PASS "optional kernel package $k installed"; fi
 done
 sbvar=$(compgen -G '/sys/firmware/efi/efivars/SecureBoot-*' | head -1)
-if [[ -n $sbvar ]] && [[ $(od -An -tu1 -j4 -N1 "$sbvar" 2>/dev/null | tr -d ' ') == 1 ]]; then PASS "Secure Boot enabled"
+if [[ -n $sbvar ]] && [[ $(od -An -tu1 -j4 -N1 "$sbvar" 2>/dev/null | tr -d ' ') == 1 ]]; then
+  PASS "Secure Boot enabled"
 else WARN "Secure Boot off (enable after: sudo sbctl enroll-keys -m)"; fi
 # Firmware entry for systemd-boot on the current ESP (bootctl in the installer's
 # chroot never wrote one; without it Arch boots only via the \EFI\BOOT fallback).
@@ -198,7 +238,7 @@ if is_root; then
   check "loader.conf has editor no" grep -qx 'editor no' /boot/loader/loader.conf
   if has sbctl; then
     unsigned=$(sbctl verify 2>/dev/null | grep -c 'is not signed' || true)
-    if (( unsigned == 0 )); then PASS "sbctl: all tracked EFI files signed"; else WARN "sbctl: $unsigned EFI file(s) not signed"; fi
+    if ((unsigned == 0)); then PASS "sbctl: all tracked EFI files signed"; else WARN "sbctl: $unsigned EFI file(s) not signed"; fi
   else SKIP "sbctl not installed"; fi
 else
   SKIP "ESP / UKI / sbctl checks need root (/boot is 0700)"
@@ -222,7 +262,7 @@ else
 fi
 root_fs=$(findmnt -no FSTYPE / 2>/dev/null)
 case $root_fs in
-  btrfs|ext4|xfs) PASS "root filesystem is $root_fs" ;;
+  btrfs | ext4 | xfs) PASS "root filesystem is $root_fs" ;;
   *) FAIL "root filesystem is '${root_fs:-?}', expected btrfs|ext4|xfs" ;;
 esac
 ropts=$(findmnt -no OPTIONS /)
@@ -242,9 +282,12 @@ if grep -q '\[zstd\]' /sys/block/zram0/comp_algorithm 2>/dev/null; then PASS "zr
 check "fstrim.timer enabled" systemctl is-enabled --quiet fstrim.timer
 if [[ $root_fs == btrfs ]]; then
   for t in snapper-timeline.timer snapper-cleanup.timer; do check "$t enabled" systemctl is-enabled --quiet "$t"; done
-  if ! has snapper; then FAIL "snapper not installed"
-  elif ! snapper --csvout list-configs >/dev/null 2>&1; then SKIP "snapper configs not readable as this user"
-  elif snapper_has_config root; then PASS "snapper config 'root' exists"
+  if ! has snapper; then
+    FAIL "snapper not installed"
+  elif ! snapper --csvout list-configs >/dev/null 2>&1; then
+    SKIP "snapper configs not readable as this user"
+  elif snapper_has_config root; then
+    PASS "snapper config 'root' exists"
   else FAIL "snapper config 'root' missing"; fi
 else
   SKIP "snapper checks skipped (root is $root_fs)"
@@ -290,7 +333,7 @@ else
     [[ $(read1 "$w") == disabled ]] && PASS "touchpad s2idle wakeup disabled (${w%/power/wakeup})" \
       || FAIL "touchpad wakeup is '$(read1 "$w")' (${w#/sys/bus/i2c/devices/}); want disabled — 71-thinkpad-t14s-touchpad-wakeup.rules"
   done < <(touchpad_wakeups /sys/bus/i2c/devices)
-  (( tp_found )) || SKIP "no ELAN0678/SYNA8018 I2C touchpad found"
+  ((tp_found)) || SKIP "no ELAN0678/SYNA8018 I2C touchpad found"
   if has systemd-analyze; then
     lid=$(conf_value logind.conf HandleLidSwitch)
     lidac=$(conf_value logind.conf HandleLidSwitchExternalPower)
@@ -310,63 +353,64 @@ check "package wireless-regdb" pacman -Q wireless-regdb
 if ! pacman -Q gnome-shell >/dev/null 2>&1 && ! pacman -Q gdm >/dev/null 2>&1; then
   SKIP "desktop not installed (minimal/headless profile)"
 else
-_has_pci_gpu() {
-  local want=${1,,} d cls ven
-  for d in /sys/bus/pci/devices/*; do
-    [[ -r $d/class && -r $d/vendor ]] || continue
-    read -r cls <"$d/class" 2>/dev/null || continue
-    [[ $cls == 0x03* ]] || continue
-    read -r ven <"$d/vendor" 2>/dev/null || continue
-    [[ ${ven,,} == "$want" ]] && return 0
+  _has_pci_gpu() {
+    local want=${1,,} d cls ven
+    for d in /sys/bus/pci/devices/*; do
+      [[ -r $d/class && -r $d/vendor ]] || continue
+      read -r cls <"$d/class" 2>/dev/null || continue
+      [[ $cls == 0x03* ]] || continue
+      read -r ven <"$d/vendor" 2>/dev/null || continue
+      [[ ${ven,,} == "$want" ]] && return 0
+    done
+    return 1
+  }
+  want_libva=""
+  if [[ $host_profile == t14s || -d /sys/module/amdgpu ]]; then
+    check "amdgpu driver loaded" test -d /sys/module/amdgpu
+    for p in mesa vulkan-radeon libva-utils sof-firmware alsa-ucm-conf; do check "package $p" pacman -Q "$p"; done
+    if _has_pci_gpu 0x10de; then check "package nvidia-utils" pacman -Q nvidia-utils; fi
+    want_libva=radeonsi
+  elif [[ $host_profile == p15 || -d /sys/module/i915 || -d /sys/module/xe ]]; then
+    for p in mesa vulkan-intel intel-media-driver libva-utils sof-firmware alsa-ucm-conf; do check "package $p" pacman -Q "$p"; done
+    if [[ $host_profile == p15 ]] || _has_pci_gpu 0x10de; then
+      check "package nvidia-utils" pacman -Q nvidia-utils
+    fi
+    want_libva=iHD
+  else
+    for p in mesa libva-utils; do check "package $p" pacman -Q "$p"; done
+    if _has_pci_gpu 0x10de; then check "package nvidia-utils" pacman -Q nvidia-utils; fi
+  fi
+  if [[ -n ${XDG_RUNTIME_DIR:-} ]] && systemctl --user show-environment >/dev/null 2>&1; then
+    if [[ -n $want_libva ]]; then
+      if systemctl --user show-environment | grep -qx "LIBVA_DRIVER_NAME=$want_libva"; then
+        PASS "session LIBVA_DRIVER_NAME=$want_libva"
+      else FAIL "session LIBVA_DRIVER_NAME is not $want_libva"; fi
+    fi
+    [[ ${XDG_SESSION_TYPE:-} == wayland ]] && PASS "Wayland session" || WARN "XDG_SESSION_TYPE='${XDG_SESSION_TYPE:-}', expected wayland"
+    if [[ -n $want_libva ]] && has vainfo; then
+      vainfo 2>/dev/null | grep -q 'VAProfileH264' && PASS "VA-API H.264 decode available ($want_libva)" || FAIL "vainfo shows no H.264 profile"
+    fi
+  else SKIP "no user session (run as your desktop user for session checks)"; fi
+  check "gdm.service active" unit_on gdm.service
+  if [[ $host_profile != generic || -f /etc/udev/rules.d/61-gdm-wayland.rules ]]; then
+    check "61-gdm-wayland.rules present" test -f /etc/udev/rules.d/61-gdm-wayland.rules
+  fi
+  for kv in WaylandEnable=true DisallowTCP=true AutomaticLoginEnable=false TimedLoginEnable=false; do
+    grep -qx "$kv" /etc/gdm/custom.conf 2>/dev/null && PASS "gdm custom.conf $kv" || FAIL "gdm custom.conf missing $kv"
   done
-  return 1
-}
-want_libva=""
-if [[ $host_profile == t14s || -d /sys/module/amdgpu ]]; then
-  check "amdgpu driver loaded" test -d /sys/module/amdgpu
-  for p in mesa vulkan-radeon libva-utils sof-firmware alsa-ucm-conf; do check "package $p" pacman -Q "$p"; done
-  if _has_pci_gpu 0x10de; then check "package nvidia-utils" pacman -Q nvidia-utils; fi
-  want_libva=radeonsi
-elif [[ $host_profile == p15 || -d /sys/module/i915 || -d /sys/module/xe ]]; then
-  for p in mesa vulkan-intel intel-media-driver libva-utils sof-firmware alsa-ucm-conf; do check "package $p" pacman -Q "$p"; done
-  if [[ $host_profile == p15 ]] || _has_pci_gpu 0x10de; then
-    check "package nvidia-utils" pacman -Q nvidia-utils
-  fi
-  want_libva=iHD
-else
-  for p in mesa libva-utils; do check "package $p" pacman -Q "$p"; done
-  if _has_pci_gpu 0x10de; then check "package nvidia-utils" pacman -Q nvidia-utils; fi
-fi
-if [[ -n ${XDG_RUNTIME_DIR:-} ]] && systemctl --user show-environment >/dev/null 2>&1; then
-  if [[ -n $want_libva ]]; then
-    if systemctl --user show-environment | grep -qx "LIBVA_DRIVER_NAME=$want_libva"; then PASS "session LIBVA_DRIVER_NAME=$want_libva"
-    else FAIL "session LIBVA_DRIVER_NAME is not $want_libva"; fi
-  fi
-  [[ ${XDG_SESSION_TYPE:-} == wayland ]] && PASS "Wayland session" || WARN "XDG_SESSION_TYPE='${XDG_SESSION_TYPE:-}', expected wayland"
-  if [[ -n $want_libva ]] && has vainfo; then
-    vainfo 2>/dev/null | grep -q 'VAProfileH264' && PASS "VA-API H.264 decode available ($want_libva)" || FAIL "vainfo shows no H.264 profile"
-  fi
-else SKIP "no user session (run as your desktop user for session checks)"; fi
-check "gdm.service active" unit_on gdm.service
-if [[ $host_profile != generic || -f /etc/udev/rules.d/61-gdm-wayland.rules ]]; then
-  check "61-gdm-wayland.rules present" test -f /etc/udev/rules.d/61-gdm-wayland.rules
-fi
-for kv in WaylandEnable=true DisallowTCP=true AutomaticLoginEnable=false TimedLoginEnable=false; do
-  grep -qx "$kv" /etc/gdm/custom.conf 2>/dev/null && PASS "gdm custom.conf $kv" || FAIL "gdm custom.conf missing $kv"
-done
-awk '/^\[xdmcp\]/ {s=1; next} /^\[/ {s=0} s && /^Enable=false$/ {f=1} END {exit !f}' /etc/gdm/custom.conf 2>/dev/null \
-  && PASS "gdm XDMCP disabled" || FAIL "gdm [xdmcp] Enable=false missing"
-greeter=/etc/dconf/db/gdm.d/00-login-screen
-if [[ -r $greeter ]]; then
-  grep -qx 'disable-user-list=true' "$greeter" && PASS "greeter hides user list" || FAIL "greeter disable-user-list not true"
-  awk '/^\[/ {s=$0} /^idle-delay=/ {print s}' "$greeter" | grep -qx '\[org/gnome/desktop/session\]' \
-    && PASS "greeter idle-delay in [org/gnome/desktop/session]" || FAIL "greeter idle-delay not under [org/gnome/desktop/session] (ignored)"
-  if [[ -s /etc/dconf/db/gdm ]]; then
-    if dconf_stale /etc/dconf/db/gdm /etc/dconf/db/gdm.d; then
-      FAIL "/etc/dconf/db/gdm older than gdm.d keyfiles — run: sudo dconf update"
-    else PASS "compiled GDM dconf db up to date"; fi
-  else FAIL "/etc/dconf/db/gdm not compiled — run: sudo dconf update"; fi
-else FAIL "$greeter missing"; fi
+  awk '/^\[xdmcp\]/ {s=1; next} /^\[/ {s=0} s && /^Enable=false$/ {f=1} END {exit !f}' /etc/gdm/custom.conf 2>/dev/null \
+    && PASS "gdm XDMCP disabled" || FAIL "gdm [xdmcp] Enable=false missing"
+  greeter=/etc/dconf/db/gdm.d/00-login-screen
+  if [[ -r $greeter ]]; then
+    grep -qx 'disable-user-list=true' "$greeter" && PASS "greeter hides user list" || FAIL "greeter disable-user-list not true"
+    awk '/^\[/ {s=$0} /^idle-delay=/ {print s}' "$greeter" | grep -qx '\[org/gnome/desktop/session\]' \
+      && PASS "greeter idle-delay in [org/gnome/desktop/session]" || FAIL "greeter idle-delay not under [org/gnome/desktop/session] (ignored)"
+    if [[ -s /etc/dconf/db/gdm ]]; then
+      if dconf_stale /etc/dconf/db/gdm /etc/dconf/db/gdm.d; then
+        FAIL "/etc/dconf/db/gdm older than gdm.d keyfiles — run: sudo dconf update"
+      else PASS "compiled GDM dconf db up to date"; fi
+    else FAIL "/etc/dconf/db/gdm not compiled — run: sudo dconf update"; fi
+  else FAIL "$greeter missing"; fi
 fi
 
 # ── build flags ─────────────────────────────────────────────
@@ -385,43 +429,57 @@ grep -q '^OPTIONS=.*!debug' <<<"$mk" && PASS "makepkg OPTIONS !debug" || WARN "m
 # ── services ────────────────────────────────────────────────
 section "Services"
 for u in NetworkManager.service reflector.timer; do check "$u enabled" systemctl is-enabled --quiet "$u"; done
-if pacman -Q earlyoom >/dev/null 2>&1; then check "earlyoom.service enabled" systemctl is-enabled --quiet earlyoom.service
+if pacman -Q earlyoom >/dev/null 2>&1; then
+  check "earlyoom.service enabled" systemctl is-enabled --quiet earlyoom.service
 else SKIP "earlyoom not installed"; fi
-if pacman -Q bluez >/dev/null 2>&1; then check "bluetooth.service enabled" systemctl is-enabled --quiet bluetooth.service
+if pacman -Q bluez >/dev/null 2>&1; then
+  check "bluetooth.service enabled" systemctl is-enabled --quiet bluetooth.service
 else SKIP "bluetooth not installed"; fi
-if pacman -Q tuned-ppd >/dev/null 2>&1; then check "tuned-ppd active" unit_on tuned-ppd.service
-elif pacman -Q power-profiles-daemon >/dev/null 2>&1; then check "power-profiles-daemon active" unit_on power-profiles-daemon.service
-elif pacman -Q tuned >/dev/null 2>&1; then check "tuned active" unit_on tuned.service
-elif pacman -Q tlp >/dev/null 2>&1; then check "tlp enabled" systemctl is-enabled --quiet tlp.service
-elif pacman -Q gdm >/dev/null 2>&1; then WARN "no power profile daemon (tuned-ppd / power-profiles-daemon)"
+if pacman -Q tuned-ppd >/dev/null 2>&1; then
+  check "tuned-ppd active" unit_on tuned-ppd.service
+elif pacman -Q power-profiles-daemon >/dev/null 2>&1; then
+  check "power-profiles-daemon active" unit_on power-profiles-daemon.service
+elif pacman -Q tuned >/dev/null 2>&1; then
+  check "tuned active" unit_on tuned.service
+elif pacman -Q tlp >/dev/null 2>&1; then
+  check "tlp enabled" systemctl is-enabled --quiet tlp.service
+elif pacman -Q gdm >/dev/null 2>&1; then
+  WARN "no power profile daemon (tuned-ppd / power-profiles-daemon)"
 else SKIP "no power profile daemon installed"; fi
-if [[ -e /var/lib/t14s/flatpak-apps.done ]]; then PASS "first-boot Flatpak apps done"
-elif systemctl is-enabled --quiet t14s-flatpak-apps.timer 2>/dev/null; then WARN "first-boot Flatpak apps still pending (timer enabled)"
-elif systemctl is-enabled --quiet t14s-flatpak-apps.service 2>/dev/null; then WARN "Flatpak first-boot uses the old WantedBy=multi-user oneshot (pre-876f083 install)"
+if [[ -e /var/lib/t14s/flatpak-apps.done ]]; then
+  PASS "first-boot Flatpak apps done"
+elif systemctl is-enabled --quiet t14s-flatpak-apps.timer 2>/dev/null; then
+  WARN "first-boot Flatpak apps still pending (timer enabled)"
+elif systemctl is-enabled --quiet t14s-flatpak-apps.service 2>/dev/null; then
+  WARN "Flatpak first-boot uses the old WantedBy=multi-user oneshot (pre-876f083 install)"
 else SKIP "no t14s first-boot Flatpak unit"; fi
 [[ $(timedatectl show -p NTP --value 2>/dev/null) == yes ]] && PASS "NTP enabled (timedatectl)" \
   || FAIL "NTP off: clock never synchronized — sudo timedatectl set-ntp true"
 if systemctl is-enabled --quiet fail2ban.service 2>/dev/null; then
   _f2b_unread=0
   for _f in /etc/fail2ban/jail.d/*.local; do [[ -e $_f && ! -r $_f ]] && _f2b_unread=1; done
-  if (( _f2b_unread )); then SKIP "fail2ban banaction: jail.d not readable (run as root)"
-  else grep -qsE '^\s*banaction\s*=\s*firewallcmd' /etc/fail2ban/jail.d/*.local /etc/fail2ban/jail.local \
-    && PASS "fail2ban bans through firewalld" \
-    || WARN "fail2ban uses Arch's iptables banaction (outside firewalld's nftables) — see lib/chroot/12-secureboot-ssh-firewall.sh (00-firewalld.local)"
+  if ((_f2b_unread)); then
+    SKIP "fail2ban banaction: jail.d not readable (run as root)"
+  else
+    grep -qsE '^\s*banaction\s*=\s*firewallcmd' /etc/fail2ban/jail.d/*.local /etc/fail2ban/jail.local \
+      && PASS "fail2ban bans through firewalld" \
+      || WARN "fail2ban uses Arch's iptables banaction (outside firewalld's nftables) — see lib/chroot/12-secureboot-ssh-firewall.sh (00-firewalld.local)"
   fi
   unset _f _f2b_unread
 fi
 nfailed=$(systemctl --failed --no-legend 2>/dev/null | wc -l)
-(( nfailed == 0 )) && PASS "no failed system units" || FAIL "$nfailed failed unit(s): $(systemctl --failed --no-legend | awk '{print $2}' | tr '\n' ' ')"
+((nfailed == 0)) && PASS "no failed system units" || FAIL "$nfailed failed unit(s): $(systemctl --failed --no-legend | awk '{print $2}' | tr '\n' ' ')"
 state=$(systemctl is-system-running 2>/dev/null)
 [[ $state == running ]] && PASS "system state running" || WARN "system state '$state'"
 if [[ -x /usr/local/bin/t14s-selftest ]] && ! is_root; then
-  if out=$(/usr/local/bin/t14s-selftest 2>&1); then PASS "t14s-selftest: ${out##*$'\n'}"
-  elif fails=$(grep '^FAIL' <<<"$out" | tr '\n' ' ') && [[ -n $fails ]]; then FAIL "t14s-selftest: $fails"
+  if out=$(/usr/local/bin/t14s-selftest 2>&1); then
+    PASS "t14s-selftest: ${out##*$'\n'}"
+  elif fails=$(grep '^FAIL' <<<"$out" | tr '\n' ' ') && [[ -n $fails ]]; then
+    FAIL "t14s-selftest: $fails"
   else FAIL "t14s-selftest aborted after: ${out##*$'\n'} (old selftest? reinstall from current installer)"; fi
 fi
 
 # ── summary ─────────────────────────────────────────────────
 printf '\n%s%d pass, %d fail, %d warn, %d skip%s\n' "$B" "$pass" "$fail" "$warn" "$skip" "$N"
-is_root || (( skip == 0 )) || printf '%sre-run with sudo for the skipped root-only checks%s\n' "$D" "$N"
-(( fail == 0 ))
+is_root || ((skip == 0)) || printf '%sre-run with sudo for the skipped root-only checks%s\n' "$D" "$N"
+((fail == 0))

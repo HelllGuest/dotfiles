@@ -22,7 +22,10 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 curl -fsS --max-time 10 "$BASE/install.sh" >/dev/null \
-  || { echo "FAIL: cannot reach $BASE/install.sh"; echo FAIL >"$RESULT"; exit 1; }
+  || {
+    echo "FAIL: cannot reach $BASE/install.sh"
+    echo FAIL >"$RESULT"; exit 1
+  }
 
 # Answers + secrets (minimal preset; verify firewalld + ssh path)
 cat >/tmp/t14s-answers.env <<EOF
@@ -79,7 +82,7 @@ if [[ ${T14S_VM_PKGCACHE:-0} == 1 ]]; then
       [[ -f $_p ]] || continue
       if { : <"$_p"; } 2>/dev/null; then _ok+=("$_p"); fi
     done
-    if (( ${#_ok[@]} )); then
+    if ((${#_ok[@]})); then
       printf '%s\0' "${_ok[@]}" | xargs -0 -r ln -s -t /run/t14s-pkgcache
     fi
     for _p in /run/t14s-pkgcache/*.pkg.tar.*; do
@@ -109,7 +112,7 @@ if [[ -x /mnt/usr/bin/firewall-offline-cmd ]] || [[ -x /mnt/usr/bin/firewall-cmd
   arch-chroot /mnt firewall-offline-cmd --list-all 2>/dev/null | head -40 || true
 fi
 
-if (( rc == 0 )); then
+if ((rc == 0)); then
   echo PASS >"$RESULT"
   # Drop a marker on the ESP so host can inspect after reboot if needed
   if mountpoint -q /mnt/boot 2>/dev/null || mount /dev/disk/by-label/EFI /mnt/boot 2>/dev/null; then

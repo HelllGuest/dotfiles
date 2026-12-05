@@ -10,12 +10,12 @@ UUID="dash2dock-lite@icedman.github.com"
 EXT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/${UUID}"
 
 GNOME_EXT_CURL="${DASH2DOCK_CURL:-${GNOME_EXT_CURL:-/usr/bin/curl}}" \
-    bash "$REPO_ROOT/desktop/scripts/fetch-gnome-extensions.sh" --only "$UUID"
+  bash "$REPO_ROOT/desktop/scripts/fetch-gnome-extensions.sh" --only "$UUID"
 
 # Register in enabled-extensions directly (on Wayland, gnome-extensions enable
 # cannot see a freshly downloaded extension until Shell reloads on re-login).
 if command -v gsettings >/dev/null 2>&1; then
-    python3 - "$UUID" <<'PY'
+  python3 - "$UUID" <<'PY'
 import ast, subprocess, sys
 
 uuid = sys.argv[1]
@@ -40,7 +40,7 @@ PY
 fi
 
 if command -v gnome-extensions >/dev/null 2>&1; then
-    gnome-extensions enable "$UUID" 2>/dev/null || true
+  gnome-extensions enable "$UUID" 2>/dev/null || true
 fi
 
 echo "✓ Dash2Dock installed → $EXT_DIR"

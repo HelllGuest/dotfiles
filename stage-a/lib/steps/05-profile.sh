@@ -8,19 +8,25 @@
 detect_vm_thinkpad_skip
 _prev_preset="${PRESET:-}"
 if [[ -z ${PRESET:-} ]]; then
-  if (( IS_VM && ! NONINTERACTIVE )); then PRESET=vm; else PRESET=gnome; fi
+  if ((IS_VM && ! NONINTERACTIVE)); then PRESET=vm; else PRESET=gnome; fi
 fi
 ui_step 3 Profile
-if (( NONINTERACTIVE )); then
+if ((NONINTERACTIVE)); then
   [[ $PRESET == gnome || $PRESET == dev || $PRESET == minimal || $PRESET == vm ]] \
     || die "NONINTERACTIVE needs PRESET=gnome|dev|minimal|vm (got: $PRESET)"
 else
-  _pg=off; _pd=off; _pm=off; _pv=off
+  _pg=off
+  _pd=off
+  _pm=off
+  _pv=off
   case $PRESET in
     dev) _pd=on ;;
     minimal) _pm=on ;;
     vm) _pv=on ;;
-    *) _pg=on; PRESET=gnome ;;
+    *)
+      _pg=on
+      PRESET=gnome
+      ;;
   esac
   _rc=0
   PRESET="$(ui_radio "Install profile (sets defaults; Quick VM uses a fast 4-screen flow)" \
@@ -29,9 +35,10 @@ else
     minimal "Minimal — no desktop, LUKS2, small tool set" "$_pm" \
     vm "Quick VM — fast unencrypted ext4, guest agent, SSH, serial console" "$_pv")" || _rc=$?
   unset -v _pg _pd _pm _pv
-  if (( _rc == ${T14S_RC_BACK:-10} )); then
-    unset -v _rc _prev_preset; WIZARD_BACK=1; return 0
-  elif (( _rc != 0 )); then
+  if ((_rc == ${T14S_RC_BACK:-10})); then
+    unset -v _rc _prev_preset
+    WIZARD_BACK=1; return 0
+  elif ((_rc != 0)); then
     die "aborted"
   fi
   unset -v _rc
@@ -46,22 +53,26 @@ fi
 unset -v _prev_preset
 QUICK_VM=0
 _bt_def=Y
-if (( IS_VM )); then _bt_def=N; fi
+if ((IS_VM)); then _bt_def=N; fi
 case $PRESET in
   vm)
-    if (( ! NONINTERACTIVE )); then
+    if ((! NONINTERACTIVE)); then
       QUICK_VM=1
-      _vd_min=on; _vd_gn=off
-      if yn_on "${DESKTOP:-N}"; then _vd_min=off; _vd_gn=on; fi
+      _vd_min=on
+      _vd_gn=off
+      if yn_on "${DESKTOP:-N}"; then
+        _vd_min=off
+        _vd_gn=on
+      fi
       _rc=0
       _vm_de="$(WIZARD_CAN_BACK=1 ui_radio "Quick VM environment" \
         minimal "Headless minimal + SSH + serial console (fastest)" "$_vd_min" \
         gnome "Minimal GNOME Wayland + SPICE/guest agent" "$_vd_gn")" || _rc=$?
-      if (( _rc == ${T14S_RC_BACK:-10} )); then
+      if ((_rc == ${T14S_RC_BACK:-10})); then
         unset -v _rc _vd_min _vd_gn _vm_de _bt_def
         WIZARD_JUMP="05-profile.sh"
         return 0
-      elif (( _rc != 0 )); then
+      elif ((_rc != 0)); then
         die "aborted"
       fi
       unset -v _rc
@@ -69,7 +80,8 @@ case $PRESET in
       unset -v _vd_min _vd_gn _vm_de
     fi
     DESKTOP=${DESKTOP:-N}
-    if yn_on "$DESKTOP"; then INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-Y}
+    if yn_on "$DESKTOP"; then
+      INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-Y}
     else INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-N}; fi
     ENCRYPT_ROOT=${ENCRYPT_ROOT:-N}
     ROOT_FS=${ROOT_FS:-ext4}
@@ -82,11 +94,16 @@ case $PRESET in
     VM_SERIAL_CONSOLE=${VM_SERIAL_CONSOLE:-Y}
     INSTALL_BLUETOOTH=${INSTALL_BLUETOOTH:-N}
     INSTALL_FLATPAK_APPS=${INSTALL_FLATPAK_APPS:-N}
-    INSTALL_CLI=${INSTALL_CLI:-N}; INSTALL_PODMAN=${INSTALL_PODMAN:-N}
-    INSTALL_STARSHIP=${INSTALL_STARSHIP:-N}; INSTALL_AVAHI=${INSTALL_AVAHI:-N}
-    INSTALL_TLP=${INSTALL_TLP:-N}; INSTALL_SELFTEST=${INSTALL_SELFTEST:-N}
-    INSTALL_MULTILIB=${INSTALL_MULTILIB:-N}; INSTALL_YAY=${INSTALL_YAY:-N}
-    INSTALL_TUNED=${INSTALL_TUNED:-N}; INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-N}
+    INSTALL_CLI=${INSTALL_CLI:-N}
+    INSTALL_PODMAN=${INSTALL_PODMAN:-N}
+    INSTALL_STARSHIP=${INSTALL_STARSHIP:-N}
+    INSTALL_AVAHI=${INSTALL_AVAHI:-N}
+    INSTALL_TLP=${INSTALL_TLP:-N}
+    INSTALL_SELFTEST=${INSTALL_SELFTEST:-N}
+    INSTALL_MULTILIB=${INSTALL_MULTILIB:-N}
+    INSTALL_YAY=${INSTALL_YAY:-N}
+    INSTALL_TUNED=${INSTALL_TUNED:-N}
+    INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-N}
     INSTALL_BTRFS_ASSISTANT=${INSTALL_BTRFS_ASSISTANT:-N}
     INSTALL_SNAPPER_HOME=${INSTALL_SNAPPER_HOME:-N}
     TIMEZONE=${TIMEZONE:-UTC}
@@ -96,37 +113,58 @@ case $PRESET in
   minimal)
     _min_tlp=N
     if compgen -G '/sys/class/power_supply/BAT*' >/dev/null 2>&1; then _min_tlp=Y; fi
-    DESKTOP=${DESKTOP:-N}; INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-N}
-    INSTALL_BLUETOOTH=${INSTALL_BLUETOOTH:-N}; INSTALL_FLATPAK_APPS=${INSTALL_FLATPAK_APPS:-N}
-    INSTALL_CLI=${INSTALL_CLI:-N}; INSTALL_PODMAN=${INSTALL_PODMAN:-N}
-    INSTALL_STARSHIP=${INSTALL_STARSHIP:-N}; INSTALL_AVAHI=${INSTALL_AVAHI:-N}
-    INSTALL_TLP=${INSTALL_TLP:-$_min_tlp}; INSTALL_SELFTEST=${INSTALL_SELFTEST:-N}
-    INSTALL_MULTILIB=${INSTALL_MULTILIB:-N}; INSTALL_YAY=${INSTALL_YAY:-N}
-    INSTALL_TUNED=${INSTALL_TUNED:-N}; INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-N}
+    DESKTOP=${DESKTOP:-N}
+    INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-N}
+    INSTALL_BLUETOOTH=${INSTALL_BLUETOOTH:-N}
+    INSTALL_FLATPAK_APPS=${INSTALL_FLATPAK_APPS:-N}
+    INSTALL_CLI=${INSTALL_CLI:-N}
+    INSTALL_PODMAN=${INSTALL_PODMAN:-N}
+    INSTALL_STARSHIP=${INSTALL_STARSHIP:-N}
+    INSTALL_AVAHI=${INSTALL_AVAHI:-N}
+    INSTALL_TLP=${INSTALL_TLP:-$_min_tlp}
+    INSTALL_SELFTEST=${INSTALL_SELFTEST:-N}
+    INSTALL_MULTILIB=${INSTALL_MULTILIB:-N}
+    INSTALL_YAY=${INSTALL_YAY:-N}
+    INSTALL_TUNED=${INSTALL_TUNED:-N}
+    INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-N}
     INSTALL_BTRFS_ASSISTANT=${INSTALL_BTRFS_ASSISTANT:-N}
     unset -v _min_tlp
     ;;
   dev)
-    DESKTOP=${DESKTOP:-Y}; INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-Y}
-    INSTALL_BLUETOOTH=${INSTALL_BLUETOOTH:-$_bt_def}; INSTALL_FLATPAK_APPS=${INSTALL_FLATPAK_APPS:-N}
-    INSTALL_CLI=${INSTALL_CLI:-Y}; INSTALL_PODMAN=${INSTALL_PODMAN:-Y}
-    INSTALL_STARSHIP=${INSTALL_STARSHIP:-Y}; INSTALL_AVAHI=${INSTALL_AVAHI:-Y}
+    DESKTOP=${DESKTOP:-Y}
+    INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-Y}
+    INSTALL_BLUETOOTH=${INSTALL_BLUETOOTH:-$_bt_def}
+    INSTALL_FLATPAK_APPS=${INSTALL_FLATPAK_APPS:-N}
+    INSTALL_CLI=${INSTALL_CLI:-Y}
+    INSTALL_PODMAN=${INSTALL_PODMAN:-Y}
+    INSTALL_STARSHIP=${INSTALL_STARSHIP:-Y}
+    INSTALL_AVAHI=${INSTALL_AVAHI:-Y}
     INSTALL_CHROME_HINT=${INSTALL_CHROME_HINT:-Y}
-    INSTALL_TLP=${INSTALL_TLP:-N}; INSTALL_SELFTEST=${INSTALL_SELFTEST:-Y}
-    INSTALL_MULTILIB=${INSTALL_MULTILIB:-Y}; INSTALL_YAY=${INSTALL_YAY:-Y}
-    INSTALL_TUNED=${INSTALL_TUNED:-Y}; INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-Y}
+    INSTALL_TLP=${INSTALL_TLP:-N}
+    INSTALL_SELFTEST=${INSTALL_SELFTEST:-Y}
+    INSTALL_MULTILIB=${INSTALL_MULTILIB:-Y}
+    INSTALL_YAY=${INSTALL_YAY:-Y}
+    INSTALL_TUNED=${INSTALL_TUNED:-Y}
+    INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-Y}
     INSTALL_BTRFS_ASSISTANT=${INSTALL_BTRFS_ASSISTANT:-Y}
     INSTALL_SNAPPER_HOME=${INSTALL_SNAPPER_HOME:-Y}
     ;;
   *)
     PRESET=gnome
-    DESKTOP=${DESKTOP:-Y}; INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-Y}
-    INSTALL_BLUETOOTH=${INSTALL_BLUETOOTH:-$_bt_def}; INSTALL_FLATPAK_APPS=${INSTALL_FLATPAK_APPS:-N}
-    INSTALL_CLI=${INSTALL_CLI:-N}; INSTALL_PODMAN=${INSTALL_PODMAN:-N}
-    INSTALL_STARSHIP=${INSTALL_STARSHIP:-N}; INSTALL_AVAHI=${INSTALL_AVAHI:-Y}
-    INSTALL_TLP=${INSTALL_TLP:-N}; INSTALL_SELFTEST=${INSTALL_SELFTEST:-Y}
-    INSTALL_MULTILIB=${INSTALL_MULTILIB:-Y}; INSTALL_YAY=${INSTALL_YAY:-Y}
-    INSTALL_TUNED=${INSTALL_TUNED:-Y}; INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-N}
+    DESKTOP=${DESKTOP:-Y}
+    INSTALL_NERD_FONTS=${INSTALL_NERD_FONTS:-Y}
+    INSTALL_BLUETOOTH=${INSTALL_BLUETOOTH:-$_bt_def}
+    INSTALL_FLATPAK_APPS=${INSTALL_FLATPAK_APPS:-N}
+    INSTALL_CLI=${INSTALL_CLI:-N}
+    INSTALL_PODMAN=${INSTALL_PODMAN:-N}
+    INSTALL_STARSHIP=${INSTALL_STARSHIP:-N}
+    INSTALL_AVAHI=${INSTALL_AVAHI:-Y}
+    INSTALL_TLP=${INSTALL_TLP:-N}
+    INSTALL_SELFTEST=${INSTALL_SELFTEST:-Y}
+    INSTALL_MULTILIB=${INSTALL_MULTILIB:-Y}
+    INSTALL_YAY=${INSTALL_YAY:-Y}
+    INSTALL_TUNED=${INSTALL_TUNED:-Y}
+    INSTALL_DEVTOOLS=${INSTALL_DEVTOOLS:-N}
     INSTALL_BTRFS_ASSISTANT=${INSTALL_BTRFS_ASSISTANT:-Y}
     ;;
 esac

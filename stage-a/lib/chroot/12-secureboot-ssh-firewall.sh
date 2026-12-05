@@ -9,10 +9,10 @@ stage 95 100 "Secure Boot keys and signing"
 say "sbctl: create keys + sign"
 sbctl create-keys
 for f in /boot/EFI/Linux/arch-linux-lts.efi /boot/EFI/Linux/arch-linux-lts-fallback.efi \
-         /boot/EFI/Linux/arch-linux-hardened.efi /boot/EFI/Linux/arch-linux-hardened-fallback.efi \
-         /boot/EFI/Linux/arch-linux.efi /boot/EFI/Linux/arch-linux-fallback.efi \
-         /boot/EFI/Linux/arch-linux-zen.efi /boot/EFI/Linux/arch-linux-zen-fallback.efi \
-         /boot/EFI/systemd/systemd-bootx64.efi /boot/EFI/BOOT/BOOTX64.EFI; do
+  /boot/EFI/Linux/arch-linux-hardened.efi /boot/EFI/Linux/arch-linux-hardened-fallback.efi \
+  /boot/EFI/Linux/arch-linux.efi /boot/EFI/Linux/arch-linux-fallback.efi \
+  /boot/EFI/Linux/arch-linux-zen.efi /boot/EFI/Linux/arch-linux-zen-fallback.efi \
+  /boot/EFI/systemd/systemd-bootx64.efi /boot/EFI/BOOT/BOOTX64.EFI; do
   [[ -f $f ]] && sbctl sign -s "$f" || true
 done
 _sb_ok=0
@@ -23,9 +23,10 @@ else
   say "WARN: sbctl verify failed — enroll blocked until signatures are fixed"
 fi
 if yn_on "${ENROLL_SB}"; then
-  if (( _sb_ok )) && sbctl status 2>/dev/null | grep -qi 'setup mode.*enabled'; then
-    say "enrolling Secure Boot keys (-m)"; sbctl enroll-keys -m || echo "enroll failed — do it post-reboot"
-  elif (( ! _sb_ok )); then
+  if ((_sb_ok)) && sbctl status 2>/dev/null | grep -qi 'setup mode.*enabled'; then
+    say "enrolling Secure Boot keys (-m)"
+    sbctl enroll-keys -m || echo "enroll failed — do it post-reboot"
+  elif ((! _sb_ok)); then
     say "enroll skipped — sbctl verify failed"
   else
     say "enroll skipped — Setup Mode not enabled (enroll post-reboot)"
@@ -40,7 +41,7 @@ if yn_on "${ENABLE_SSHD}"; then
   fi
   if [[ -n ${SSH_PUBKEY:-} && $SSH_PUBKEY != *$'\n'* ]]; then
     install -d -m 700 -o "$USERNAME" -g "$USERNAME" "/home/$USERNAME/.ssh"
-    printf '%s\n' "$SSH_PUBKEY" > "/home/$USERNAME/.ssh/authorized_keys"
+    printf '%s\n' "$SSH_PUBKEY" >"/home/$USERNAME/.ssh/authorized_keys"
     chmod 600 "/home/$USERNAME/.ssh/authorized_keys"
     chown "$USERNAME:$USERNAME" "/home/$USERNAME/.ssh/authorized_keys"
     say "installed SSH authorized_keys for $USERNAME"
@@ -59,9 +60,9 @@ if yn_on "${INSTALL_OLLAMA:-N}" && [[ ${HW_PROFILE:-} == p15 || ${HW_PROFILE:-} 
       _oll_ok=1
     fi
   fi
-  if (( _oll_ok )); then
+  if ((_oll_ok)); then
     mkdir -p /etc/systemd/system/ollama.service.d
-    cat > /etc/systemd/system/ollama.service.d/override.conf <<'OLL'
+    cat >/etc/systemd/system/ollama.service.d/override.conf <<'OLL'
 [Service]
 Environment=OLLAMA_HOST=127.0.0.1:11434
 Environment=OLLAMA_FLASH_ATTENTION=1
@@ -77,13 +78,13 @@ if yn_on "${INSTALL_FAIL2BAN}"; then
   yn_on "${ENABLE_SSHD}" || say "fail2ban requested without sshd — installing anyway"
   if pkg_try "fail2ban" fail2ban; then
     mkdir -p /etc/fail2ban/jail.d
-    cat > /etc/fail2ban/jail.d/sshd.local <<'FB'
+    cat >/etc/fail2ban/jail.d/sshd.local <<'FB'
 [sshd]
 enabled = true
 FB
     # Arch's default banaction is iptables-multiport (legacy iptables), outside
     # the nftables ruleset firewalld manages; ban through firewalld instead.
-    cat > /etc/fail2ban/jail.d/00-firewalld.local <<'FB'
+    cat >/etc/fail2ban/jail.d/00-firewalld.local <<'FB'
 [DEFAULT]
 banaction = firewallcmd-rich-rules
 banaction_allports = firewallcmd-allports

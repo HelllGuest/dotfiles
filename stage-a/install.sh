@@ -91,7 +91,9 @@ _lib_path() {
   if [[ ! -f $T14S_LIB_FETCH_DIR/$f ]]; then
     mkdir -p "$(dirname "$T14S_LIB_FETCH_DIR/$f")"
     curl -fsSL "$T14S_BASE_URL/lib/$f" -o "$T14S_LIB_FETCH_DIR/$f" \
-      || { printf 'ERR: failed to fetch lib/%s from %s\n' "$f" "$T14S_BASE_URL" >&2; exit 1; }
+      || {
+        printf 'ERR: failed to fetch lib/%s from %s\n' "$f" "$T14S_BASE_URL" >&2; exit 1
+      }
   fi
   _LIB_PATH=$T14S_LIB_FETCH_DIR/$f
 }
@@ -103,7 +105,7 @@ _load_lib() {
 }
 
 for _lib in 00-common.sh 05-policy.sh 10-ui.sh 11-ui-theme.sh 12-ui-screens.sh 13-ui-progress.sh \
-            20-answers.sh 30-hardware.sh 40-disk.sh 50-packages.sh 70-firewall.sh; do
+  20-answers.sh 30-hardware.sh 40-disk.sh 50-packages.sh 70-firewall.sh; do
   _load_lib "$_lib"
 done
 unset -v _lib
@@ -115,11 +117,16 @@ _dr=${T14S_DRYRUN:-0}
 case ${_dr,,} in
   0 | n | no | off | false) DRYRUN=0 ;;
   1 | y | yes | on | true) DRYRUN=1 ;;
-  *) printf 'T14S_DRYRUN=%q not recognized (use 1 or 0)\n' "$_dr" >&2; exit 2 ;;
+  *)
+    printf 'T14S_DRYRUN=%q not recognized (use 1 or 0)\n' "$_dr" >&2; exit 2
+    ;;
 esac
 unset -v _dr
 # Accept 1/y/yes/on (case-insensitive) for env toggles — same spirit as yn_on.
-_env_on() { local v=${1,,}; [[ $v == 1 || $v == y || $v == yes || $v == on ]]; }
+_env_on() {
+  local v=${1,,}
+  [[ $v == 1 || $v == y || $v == yes || $v == on ]]
+}
 if _env_on "${T14S_NONINTERACTIVE:-0}"; then NONINTERACTIVE=1; else NONINTERACTIVE=0; fi
 ANSWERS_IN=${T14S_ANSWERS:-}
 PASS_FILE=${T14S_PASS_FILE:-}
@@ -159,7 +166,6 @@ TUI_HINT_MENU='[log] view install log · [help] tips · Esc/Abort quits'
 TUI_HINT_RADIO='Arrows+Space select · Enter=Next · Esc=Abort · [log]/[help]'
 TUI_HINT_CHECK='Space=toggle · Enter=Next · Esc=Abort · [log]/[help]'
 
-
 # _on_err RC LINE CMD: name the file that failed (a stage, or install.sh itself;
 # `bash <(curl …)` runs it as /dev/fd/N). $? is passed in first: any $(…) in
 # the trap string would reset it before the message is built.
@@ -184,13 +190,13 @@ _t14s_steps=(
 )
 _t14s_hist=()
 _t14s_idx=0
-while (( _t14s_idx < ${#_t14s_steps[@]} )); do
+while ((_t14s_idx < ${#_t14s_steps[@]})); do
   _t14s_step="${_t14s_steps[_t14s_idx]}"
   WIZARD_BACK=0
   WIZARD_JUMP=""
   WIZARD_SKIPPED_STEP=0
   # Only interactive wizard steps (04..12) support Back; preflight/welcome/answers and execute (20..30) never go back.
-  if (( _t14s_idx >= 3 && _t14s_idx <= 11 && ! NONINTERACTIVE && ${#_t14s_hist[@]} > 0 )); then
+  if ((_t14s_idx >= 3 && _t14s_idx <= 11 && ! NONINTERACTIVE && ${#_t14s_hist[@]} > 0)); then
     WIZARD_CAN_BACK=1
   else
     WIZARD_CAN_BACK=0
@@ -200,16 +206,16 @@ while (( _t14s_idx < ${#_t14s_steps[@]} )); do
   source "$_LIB_PATH"
   if [[ -n $WIZARD_JUMP ]]; then
     _t14s_j=-1
-    for (( _t14s_k = 3; _t14s_k <= 11; _t14s_k++ )); do
+    for ((_t14s_k = 3; _t14s_k <= 11; _t14s_k++)); do
       if [[ ${_t14s_steps[_t14s_k]} == "$WIZARD_JUMP" ]]; then
         _t14s_j=$_t14s_k
         break
       fi
     done
-    if (( _t14s_j >= 3 )); then
+    if ((_t14s_j >= 3)); then
       _t14s_new_hist=()
       for _t14s_h in "${_t14s_hist[@]}"; do
-        (( _t14s_h < _t14s_j )) && _t14s_new_hist+=("$_t14s_h")
+        ((_t14s_h < _t14s_j)) && _t14s_new_hist+=("$_t14s_h")
       done
       _t14s_hist=("${_t14s_new_hist[@]}")
       unset -v _t14s_new_hist _t14s_h
@@ -219,14 +225,14 @@ while (( _t14s_idx < ${#_t14s_steps[@]} )); do
     fi
     unset -v _t14s_j _t14s_k
   fi
-  if (( WIZARD_BACK )); then
-    if (( ${#_t14s_hist[@]} > 0 )); then
-      _t14s_idx="${_t14s_hist[${#_t14s_hist[@]}-1]}"
+  if ((WIZARD_BACK)); then
+    if ((${#_t14s_hist[@]} > 0)); then
+      _t14s_idx="${_t14s_hist[${#_t14s_hist[@]} - 1]}"
       unset "_t14s_hist[${#_t14s_hist[@]}-1]"
     fi
     continue
   fi
-  if (( _t14s_idx >= 3 && _t14s_idx <= 10 && ! NONINTERACTIVE && ! WIZARD_SKIPPED_STEP )); then
+  if ((_t14s_idx >= 3 && _t14s_idx <= 10 && ! NONINTERACTIVE && ! WIZARD_SKIPPED_STEP)); then
     _t14s_hist+=("$_t14s_idx")
   fi
   _t14s_idx=$((_t14s_idx + 1))

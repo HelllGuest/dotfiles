@@ -5,13 +5,13 @@
 # and ERR/EXIT traps exactly as if the code were inline.
 
 # ── 5. encrypt (optional) + filesystems ─────────────────────
-wipefs -a "$ROOT_PART" >/dev/null 2>&1 || true   # clear stale signatures (dirty/reused disk)
+wipefs -a "$ROOT_PART" >/dev/null 2>&1 || true # clear stale signatures (dirty/reused disk)
 if yn_on "${ENCRYPT_ROOT:-Y}"; then
   step "LUKS2 format (argon2id) on $ROOT_PART"
   printf '%s' "$LUKS_PASS" | cryptsetup luksFormat --type luks2 --pbkdf argon2id --batch-mode "$ROOT_PART" -
   printf '%s' "$LUKS_PASS" | cryptsetup open "$ROOT_PART" cryptroot -
   unset -v LUKS_PASS
-  LUKS_UUID="$(cryptsetup luksUUID "$ROOT_PART")"   # LUKS header UUID (for rd.luks.name)
+  LUKS_UUID="$(cryptsetup luksUUID "$ROOT_PART")" # LUKS header UUID (for rd.luks.name)
   [[ -n $LUKS_UUID ]] || die "could not read LUKS UUID from $ROOT_PART"
   ROOT_DEV=/dev/mapper/cryptroot
   ok "LUKS open as /dev/mapper/cryptroot (LUKS UUID=$LUKS_UUID)"

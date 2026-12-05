@@ -26,9 +26,9 @@ t14s_base_packages() {
   fi
   case ${ROOT_FS:-btrfs} in
     btrfs) BASE_PKGS+=(btrfs-progs snapper snap-pac) ;;
-    ext4)  BASE_PKGS+=(e2fsprogs) ;;
-    xfs)   BASE_PKGS+=(xfsprogs) ;;
-    *)     die "unsupported ROOT_FS=${ROOT_FS:-} (use btrfs|ext4|xfs)" ;;
+    ext4) BASE_PKGS+=(e2fsprogs) ;;
+    xfs) BASE_PKGS+=(xfsprogs) ;;
+    *) die "unsupported ROOT_FS=${ROOT_FS:-} (use btrfs|ext4|xfs)" ;;
   esac
   if [[ -n $UCODE ]]; then
     BASE_PKGS+=("$UCODE")
@@ -76,9 +76,9 @@ prefetch_pkgs() {
       if pacman -Syw --noconfirm --dbpath "$db" "${cache_args[@]}" -- "$@"; then
         exit 0
       fi
-      if (( try < tries )); then
+      if ((try < tries)); then
         echo "package download failed (attempt $try/$tries); retrying" >&2
-        sleep $(( try * backoff ))
+        sleep $((try * backoff))
       else
         echo "package download failed (attempt $try/$tries); giving up" >&2
       fi

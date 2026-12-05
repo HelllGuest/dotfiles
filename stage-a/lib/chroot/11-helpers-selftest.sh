@@ -24,7 +24,7 @@ fi
 
 # Post-boot BT/audio self-test helper (optional).
 if yn_on "${INSTALL_SELFTEST}"; then
-  cat > /usr/local/bin/t14s-selftest <<'ST'
+  cat >/usr/local/bin/t14s-selftest <<'ST'
 #!/usr/bin/env bash
 # Quick laptop sanity after first boot (T14s Gen 3 AMD / P15 Gen 1).
 set -euo pipefail

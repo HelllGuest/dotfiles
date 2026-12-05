@@ -12,23 +12,23 @@ hwclock --systohc
 _loc_esc=$(printf '%s\n' "$LOCALE" | sed 's/[.[\\*^$]/\\&/g')
 sed -i "s/^#${_loc_esc} UTF-8/${LOCALE} UTF-8/" /etc/locale.gen
 grep -qxF "${LOCALE} UTF-8" /etc/locale.gen \
-  || echo "${LOCALE} UTF-8" >> /etc/locale.gen
+  || echo "${LOCALE} UTF-8" >>/etc/locale.gen
 unset -v _loc_esc
 locale-gen
-echo "LANG=${LOCALE}" > /etc/locale.conf
-echo "KEYMAP=${KEYMAP}" > /etc/vconsole.conf
+echo "LANG=${LOCALE}" >/etc/locale.conf
+echo "KEYMAP=${KEYMAP}" >/etc/vconsole.conf
 
 # hostname / hosts: FQDN first, then short label (Debian/Ubuntu convention).
-echo "$HOSTNAME" > /etc/hostname
+echo "$HOSTNAME" >/etc/hostname
 _host_short=${HOSTNAME%%.*}
 if [[ $_host_short == "$HOSTNAME" ]]; then
-  cat > /etc/hosts <<EOF
+  cat >/etc/hosts <<EOF
 127.0.0.1 localhost
 ::1       localhost
 127.0.1.1 ${HOSTNAME}.localdomain ${HOSTNAME}
 EOF
 else
-  cat > /etc/hosts <<EOF
+  cat >/etc/hosts <<EOF
 127.0.0.1 localhost
 ::1       localhost
 127.0.1.1 ${HOSTNAME} ${_host_short}
@@ -50,7 +50,7 @@ fi
 # on T14s/P15 or any generic CPU that supports x86-64-v3 (avoid SIGILL on older CPUs).
 mkdir -p /etc/makepkg.conf.d
 if [[ ${HW_PROFILE:-t14s} != generic ]] || cpu_has_x86_64_v3; then
-cat > /etc/makepkg.conf.d/t14s.conf <<'EOF'
+  cat >/etc/makepkg.conf.d/t14s.conf <<'EOF'
 # Local/AUR builds: Zen 3+ / x86-64-v3 capable CPU (AVX2/BMI2/FMA).
 MAKEFLAGS="-j$(nproc)"
 OPTIONS=(strip docs !libtool !staticlibs emptydirs zipman purge !debug lto)
@@ -69,7 +69,7 @@ esac
 GOAMD64="${GOAMD64:-v3}"
 EOF
 else
-cat > /etc/makepkg.conf.d/t14s.conf <<'NONV3'
+  cat >/etc/makepkg.conf.d/t14s.conf <<'NONV3'
 # Local/AUR builds: portable x86-64 (CPU lacks x86-64-v3).
 MAKEFLAGS="-j$(nproc)"
 OPTIONS=(strip docs !libtool !staticlibs emptydirs zipman purge !debug lto)

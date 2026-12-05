@@ -25,7 +25,7 @@ flatpak_ext_arch() {
   local arch
   arch="$(uname -m)"
   case "$arch" in
-    x86_64|aarch64) printf '%s' "$arch" ;;
+    x86_64 | aarch64) printf '%s' "$arch" ;;
     arm64) printf 'aarch64' ;;
     *) printf 'x86_64' ;;
   esac
@@ -55,7 +55,9 @@ read_browser_flatpaks() {
 
 deploy_file_policy() {
   local src="$1" dest="$2"
-  [[ -f "$src" ]] || { echo "WARN: missing policy source: $src" >&2; return 1; }
+  [[ -f "$src" ]] || {
+    echo "WARN: missing policy source: $src" >&2; return 1
+  }
   if ! _browser_sudo mkdir -p "$(dirname "$dest")"; then
     echo "⚠ need sudo for $dest (re-run: bash security/scripts/browser-hardening.sh)" >&2
     return 1
@@ -212,7 +214,9 @@ deploy_browser_policies() {
 }
 
 verify_browser_flatpaks() {
-  command -v flatpak >/dev/null 2>&1 || { echo "⚠ flatpak not installed"; return 0; }
+  command -v flatpak >/dev/null 2>&1 || {
+    echo "⚠ flatpak not installed"; return 0
+  }
   local app
   while IFS= read -r app; do
     [[ -n "$app" ]] || continue

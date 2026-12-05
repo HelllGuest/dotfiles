@@ -7,7 +7,7 @@ clean_esp_arch_files() {
   local root=${1%/}
   [[ -d $root ]] || return 0
   rm -f "$root"/intel-ucode.img "$root"/amd-ucode.img \
-        "$root"/vmlinuz-linux* "$root"/initramfs-linux* 2>/dev/null || true
+    "$root"/vmlinuz-linux* "$root"/initramfs-linux* 2>/dev/null || true
   if yn_on "${CLEAN_ESP_ARCH:-Y}"; then
     rm -f "$root"/EFI/Linux/arch*.efi 2>/dev/null || true
     if [[ -d $root/loader/entries ]]; then
@@ -71,18 +71,26 @@ ensure_boot_entry() {
   while read -r act id; do
     case $act in
       delete)
-        if efibootmgr -q -b "$id" -B; then say "removed stale firmware entry Boot$id (Linux Boot Manager on another ESP)"
-        else warn "could not remove stale firmware entry Boot$id"; fi ;;
+        if efibootmgr -q -b "$id" -B; then
+          say "removed stale firmware entry Boot$id (Linux Boot Manager on another ESP)"
+        else warn "could not remove stale firmware entry Boot$id"; fi
+        ;;
       keep)
         efibootmgr -q -o "$(efibootmgr | boot_order_front "$id")" \
-          || { warn "could not put Boot$id first in BootOrder"; return 1; }
-        ok "firmware entry Boot$id (Linux Boot Manager on $esp) is first in BootOrder" ;;
+          || {
+            warn "could not put Boot$id first in BootOrder"; return 1
+          }
+        ok "firmware entry Boot$id (Linux Boot Manager on $esp) is first in BootOrder"
+        ;;
       create)
         # efibootmgr --create prepends the new entry to BootOrder.
         efibootmgr -q --create --disk "/dev/$disk" --part "$partn" \
           --label "Linux Boot Manager" --loader "$SDBOOT_LOADER" \
-          || { warn "could not create the firmware boot entry"; return 1; }
-        ok "created firmware entry Linux Boot Manager ($esp), first in BootOrder" ;;
+          || {
+            warn "could not create the firmware boot entry"; return 1
+          }
+        ok "created firmware entry Linux Boot Manager ($esp), first in BootOrder"
+        ;;
     esac
   done < <(efibootmgr | sdboot_plan "$uuid")
 }
@@ -131,9 +139,9 @@ detect_gpu_vendors() {
       0x10de) has_nvidia=1 ;;
     esac
   done
-  (( has_amd )) && out+=(amd)
-  (( has_intel )) && out+=(intel)
-  (( has_nvidia )) && out+=(nvidia)
+  ((has_amd)) && out+=(amd)
+  ((has_intel)) && out+=(intel)
+  ((has_nvidia)) && out+=(nvidia)
   printf '%s\n' "${out[*]:-}"
 }
 
@@ -162,18 +170,32 @@ detect_vm_hypervisor() {
     v="$(systemd-detect-virt --vm 2>/dev/null || true)"
   fi
   case ${v,,} in
-    kvm) printf 'kvm\n'; return 0 ;;
-    qemu) printf 'qemu\n'; return 0 ;;
-    vmware) printf 'vmware\n'; return 0 ;;
-    oracle|virtualbox) printf 'virtualbox\n'; return 0 ;;
-    bochs) printf 'qemu\n'; return 0 ;;
+    kvm)
+      printf 'kvm\n'; return 0
+      ;;
+    qemu)
+      printf 'qemu\n'; return 0
+      ;;
+    vmware)
+      printf 'vmware\n'; return 0
+      ;;
+    oracle | virtualbox)
+      printf 'virtualbox\n'; return 0
+      ;;
+    bochs)
+      printf 'qemu\n'; return 0
+      ;;
   esac
   local dmi_dir="${T14S_DMI_DIR:-/sys/class/dmi/id}" dmi
   dmi="$(cat "$dmi_dir/sys_vendor" "$dmi_dir/product_name" 2>/dev/null || true)"
-  if grep -qiE 'qemu|kvm|bochs' <<<"$dmi"; then printf 'kvm\n'
-  elif grep -qi 'vmware' <<<"$dmi"; then printf 'vmware\n'
-  elif grep -qi 'virtualbox' <<<"$dmi"; then printf 'virtualbox\n'
-  else printf 'none\n'
+  if grep -qiE 'qemu|kvm|bochs' <<<"$dmi"; then
+    printf 'kvm\n'
+  elif grep -qi 'vmware' <<<"$dmi"; then
+    printf 'vmware\n'
+  elif grep -qi 'virtualbox' <<<"$dmi"; then
+    printf 'virtualbox\n'
+  else
+    printf 'none\n'
   fi
 }
 
@@ -187,11 +209,11 @@ detect_vm_thinkpad_skip() {
     IS_VM=1
   fi
   if [[ -z ${SKIP_THINKPAD_HW:-} ]]; then
-    if (( IS_VM )); then
+    if ((IS_VM)); then
       SKIP_THINKPAD_HW=Y
     elif [[ ${HW_PROFILE:-t14s} == generic ]] \
       && ! grep -qi 'thinkpad' /sys/class/dmi/id/product_family \
-           /sys/class/dmi/id/product_version /sys/class/dmi/id/product_name 2>/dev/null; then
+        /sys/class/dmi/id/product_version /sys/class/dmi/id/product_name 2>/dev/null; then
       SKIP_THINKPAD_HW=Y
     else
       SKIP_THINKPAD_HW=N

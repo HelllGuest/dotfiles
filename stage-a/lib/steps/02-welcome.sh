@@ -4,7 +4,7 @@
 # Sourced by install.sh at top level, in order: shares its globals, set -e
 # and ERR/EXIT traps exactly as if the code were inline.
 
-if (( NONINTERACTIVE )); then
+if ((NONINTERACTIVE)); then
   warn "NONINTERACTIVE: skipping welcome TUI (answers + T14S_I_WILL_ERASE gate wipe)"
 else
   ui_step 1 Welcome

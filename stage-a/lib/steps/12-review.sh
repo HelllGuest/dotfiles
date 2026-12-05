@@ -9,7 +9,7 @@ ui_step 10 Review
 _rev_disk_mb="$(size_mb "$DISK")"
 if [[ $MODE == auto ]]; then
   _rev_efi_mb="$ESP_MB"
-  _rev_root_mb=$(( _rev_disk_mb > ESP_MB ? _rev_disk_mb - ESP_MB : 0 ))
+  _rev_root_mb=$((_rev_disk_mb > ESP_MB ? _rev_disk_mb - ESP_MB : 0))
 else
   _rev_efi_mb="$(size_mb "$EFI_PART")"
   _rev_root_mb="$(size_mb "$ROOT_PART")"
@@ -62,14 +62,14 @@ _REVIEW="REVIEW — nothing has been written yet.
   Pass file     ${PASS_FILE:-none}
 
 Typed passwords are not redisplayed."
-if (( NONINTERACTIVE )); then
+if ((NONINTERACTIVE)); then
   ok "NONINTERACTIVE: skipping REVIEW/confirm UI"
   printf '%s\n' "$_REVIEW" | while IFS= read -r _l; do say "$_l"; done
 else
   ui_info "$_REVIEW"
   if ! ui_yesno "Start the installation? The partitions above will be ERASED." no erase; then
     _rev_opts=()
-    if (( ${#_t14s_hist[@]} > 0 )); then
+    if ((${#_t14s_hist[@]} > 0)); then
       _rev_opts+=(back "Back to previous step")
     fi
     _rev_opts+=(
@@ -87,24 +87,24 @@ else
         ;;
       jump)
         _jump_opts=()
-        if (( ${_HW_PROMPTED:-0} )); then
+        if ((${_HW_PROMPTED:-0})); then
           _jump_opts+=(04-hardware.sh "Step 2 · Hardware profile")
         fi
         _jump_opts+=(
           05-profile.sh "Step 3 · Profile preset"
-          06-disk.sh    "Step 4 · Target disk"
+          06-disk.sh "Step 4 · Target disk"
         )
-        if (( ! ${QUICK_VM:-0} )); then
+        if ((! ${QUICK_VM:-0})); then
           _jump_opts+=(07-partition.sh "Step 5 · Partition layout")
         fi
         if yn_on "${ENCRYPT_ROOT:-Y}"; then
           _jump_opts+=(08-luks.sh "Step 6 · LUKS passphrase & wipe")
         fi
         _jump_opts+=(09-identity.sh "Step 7 · Hostname, timezone, locale, user")
-        if (( ! ${QUICK_VM:-0} )); then
+        if ((! ${QUICK_VM:-0})); then
           _jump_opts+=(
             10-downloads.sh "Step 8 · Parallel downloads, FS, zram"
-            11-extras.sh    "Step 9 · Extras, reflector, hook"
+            11-extras.sh "Step 9 · Extras, reflector, hook"
           )
         fi
         _jump_opts+=(12-review.sh "Back to Review")
@@ -135,7 +135,7 @@ ANSWERS_OUT="${T14S_ANSWERS_OUT:-/tmp/t14s-answers.env}"
 answers_save "$ANSWERS_OUT" || warn "could not write answers to $ANSWERS_OUT"
 ok "answers saved: $ANSWERS_OUT (reload: T14S_ANSWERS=$ANSWERS_OUT)"
 
-if (( DRYRUN )); then
+if ((DRYRUN)); then
   printf 'DRYRUN: preset=%s fs=%s EFI=%s ROOT=%s host=%s user=%s locale=%s tz=%s keymap=%s wipe=%s parallel=%s desktop=%s nerd=%s cli=%s podman=%s docker=%s virt=%s avahi=%s sshd=%s extra=%s\n' \
     "$PRESET" "${ROOT_FS:-btrfs}" "$EFI_PART" "$ROOT_PART" "$HOSTNAME" "$USERNAME" \
     "$LOCALE" "$TIMEZONE" "$KEYMAP" "$LUKS_WIPE" "$PACMAN_PARALLEL" \

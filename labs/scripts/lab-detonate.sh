@@ -29,7 +29,9 @@ WIN_NAME="${DETONATE_WIN_NAME:-detonate-windows}"
 LINUX_BASE="${DET_DIR}/linux-base.qcow2"
 LINUX_OVERLAY="${DET_DIR}/linux-overlay.qcow2"
 
-die() { echo "ERR $*" >&2; exit 1; }
+die() {
+  echo "ERR $*" >&2; exit 1
+}
 say() { printf '→ %s\n' "$*"; }
 need() { command -v "$1" >/dev/null || die "missing $1"; }
 
@@ -62,7 +64,6 @@ ensure_net() {
   ensure_lab_malware_zone
   sudo ip link set virbr-malware up 2>/dev/null || true
 }
-
 
 cmd_setup() {
   ensure_net
@@ -143,7 +144,7 @@ cmd_capture_up() {
   elif [[ -x $CAPTURE_LOG/PolarProxy ]]; then
     echo "○ PolarProxy not started: binary was not installed by a verified setup (delete it, re-run setup with POLARPROXY_SHA256)" >&2
   fi
-  if (( pp_ok )); then
+  if ((pp_ok)); then
     if pgrep -f "[P]olarProxy" >/dev/null 2>&1; then
       say "PolarProxy already running"
     else
@@ -351,7 +352,7 @@ main() {
     linux-wipe) cmd_linux_wipe "$@" ;;
     windows-define) cmd_windows_define "$@" ;;
     status) cmd_status "$@" ;;
-    -h|--help|help) usage ;;
+    -h | --help | help) usage ;;
     *) die "unknown command: $cmd (try help)" ;;
   esac
 }

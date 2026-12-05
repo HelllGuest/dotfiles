@@ -12,22 +12,24 @@ flag_from_opts() {
 _extra_onoff() {
   local want=$1 p
   for p in "${EXTRA_PKGS[@]}"; do
-    [[ $p == "$want" ]] && { printf on; return 0; }
+    [[ $p == "$want" ]] && {
+      printf on; return 0
+    }
   done
   printf off
 }
 
 ui_step 9 Extras
 _extra_in=${T14S_EXTRA_PKGS:-}
-if (( NONINTERACTIVE )); then
+if ((NONINTERACTIVE)); then
   # Keep EXTRA_PKGS already filled from EXTRA_PKGS_LIST (answers replay).
   :
-elif (( ${QUICK_VM:-0} )); then
+elif ((${QUICK_VM:-0})); then
   # Quick VM skips interactive checklists and keeps preset defaults.
   WIZARD_SKIPPED_STEP=1
 else
   _ex_step=0
-  while (( _ex_step < 6 )); do
+  while ((_ex_step < 6)); do
     case $_ex_step in
       0)
         _rc=0
@@ -57,8 +59,11 @@ else
           clean_esp "Clean old Arch files from ESP (UKIs/entries/EFI/arch)" "$(def_onoff "$CLEAN_ESP_ARCH")" \
           chrome_hint "Write post-boot Chrome Flatpak helper script" "$(def_onoff "$INSTALL_CHROME_HINT")")" \
           || _rc=$?
-        if (( _rc == ${T14S_RC_BACK:-10} )); then unset -v _rc _ex_step; WIZARD_BACK=1; return 0; fi
-        if (( _rc != 0 )); then die "aborted"; fi
+        if ((_rc == ${T14S_RC_BACK:-10})); then
+          unset -v _rc _ex_step
+          WIZARD_BACK=1; return 0
+        fi
+        if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
         _ex_step=1
         ;;
@@ -85,8 +90,11 @@ else
           traceroute "traceroute" "$(_extra_onoff traceroute)" \
           bind "bind (dig/nslookup)" "$(_extra_onoff bind)" \
           smartmontools "smartmontools (smartctl)" "$(_extra_onoff smartmontools)")" || _rc=$?
-        if (( _rc == ${T14S_RC_BACK:-10} )); then unset -v _rc; _ex_step=0; continue; fi
-        if (( _rc != 0 )); then die "aborted"; fi
+        if ((_rc == ${T14S_RC_BACK:-10})); then
+          unset -v _rc
+          _ex_step=0; continue
+        fi
+        if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
         _ex_step=2
         ;;
@@ -98,28 +106,58 @@ else
           tailscale "tailscale" "$(def_onoff "$INSTALL_TAILSCALE")" \
           fail2ban "fail2ban (useful with sshd)" "$(def_onoff "$INSTALL_FAIL2BAN")" \
           fw_syncthing "firewalld allow Syncthing 22000/tcp+udp" "$(def_onoff "$FW_SYNCTHING")" \
-          fw_kdeconnect "firewalld allow KDE Connect 1714:1764/tcp+udp" "$(def_onoff "$FW_KDECONNECT")" )" \
+          fw_kdeconnect "firewalld allow KDE Connect 1714:1764/tcp+udp" "$(def_onoff "$FW_KDECONNECT")")" \
           || _rc=$?
-        if (( _rc == ${T14S_RC_BACK:-10} )); then unset -v _rc; _ex_step=1; continue; fi
-        if (( _rc != 0 )); then die "aborted"; fi
+        if ((_rc == ${T14S_RC_BACK:-10})); then
+          unset -v _rc
+          _ex_step=1; continue
+        fi
+        if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
 
-        DESKTOP=N; INSTALL_FLATPAK_APPS=N; INSTALL_BLUETOOTH=N; INSTALL_VM_GUEST=N; VM_SERIAL_CONSOLE=N; INSTALL_NERD_FONTS=N; ENROLL_SB=N; ENABLE_SSHD=N
-        INSTALL_CUPS=N; SKIP_REFLECTOR=N; INSTALL_TLP=N; INSTALL_THINKFAN=N
-        INSTALL_SNAPPER_HOME=N; INSTALL_LINUX_HARDENED=N; INSTALL_LINUX_STABLE=N; INSTALL_LINUX_ZEN=N; INSTALL_PLYMOUTH=N
-        INSTALL_SELFTEST=N; CLEAN_ESP_ARCH=N; INSTALL_CHROME_HINT=N
-        INSTALL_MULTILIB=N; INSTALL_YAY=N; INSTALL_TUNED=N; INSTALL_DEVTOOLS=N
+        DESKTOP=N
+        INSTALL_FLATPAK_APPS=N
+        INSTALL_BLUETOOTH=N
+        INSTALL_VM_GUEST=N
+        VM_SERIAL_CONSOLE=N
+        INSTALL_NERD_FONTS=N
+        ENROLL_SB=N
+        ENABLE_SSHD=N
+        INSTALL_CUPS=N
+        SKIP_REFLECTOR=N
+        INSTALL_TLP=N
+        INSTALL_THINKFAN=N
+        INSTALL_SNAPPER_HOME=N
+        INSTALL_LINUX_HARDENED=N
+        INSTALL_LINUX_STABLE=N
+        INSTALL_LINUX_ZEN=N
+        INSTALL_PLYMOUTH=N
+        INSTALL_SELFTEST=N
+        CLEAN_ESP_ARCH=N
+        INSTALL_CHROME_HINT=N
+        INSTALL_MULTILIB=N
+        INSTALL_YAY=N
+        INSTALL_TUNED=N
+        INSTALL_DEVTOOLS=N
         INSTALL_BTRFS_ASSISTANT=N
-        INSTALL_CLI=N; INSTALL_STARSHIP=N
-        INSTALL_PODMAN=N; INSTALL_DOCKER=N; INSTALL_VIRT=N
-        INSTALL_AVAHI=N; INSTALL_WIREGUARD=N; INSTALL_TAILSCALE=N
-        INSTALL_FAIL2BAN=N; FW_SYNCTHING=N; FW_KDECONNECT=N; INSTALL_OLLAMA=N
+        INSTALL_CLI=N
+        INSTALL_STARSHIP=N
+        INSTALL_PODMAN=N
+        INSTALL_DOCKER=N
+        INSTALL_VIRT=N
+        INSTALL_AVAHI=N
+        INSTALL_WIREGUARD=N
+        INSTALL_TAILSCALE=N
+        INSTALL_FAIL2BAN=N
+        FW_SYNCTHING=N
+        FW_KDECONNECT=N
+        INSTALL_OLLAMA=N
         # Preserve free-form packages loaded from EXTRA_PKGS_LIST; the 13 checklist
         # items above were pre-ticked and are now controlled by OPTS_TOOLS.
         _extras_keep=()
         for _p in "${EXTRA_PKGS[@]}"; do
           case $_p in
-            htop|tmux|rsync|bash-completion|wget|usbutils|lsof|dmidecode|powertop|mc|traceroute|bind|smartmontools) ;;
+            htop | tmux | rsync | bash-completion | wget | usbutils | lsof | dmidecode | powertop | mc | traceroute | bind | smartmontools) ;;
             *) _extras_keep+=("$_p") ;;
           esac
         done
@@ -184,7 +222,10 @@ else
           EXTRA_PKGS+=("${_extras_keep[@]}")
         fi
         unset -v _extras_keep
-        if [[ $SKIP_REFLECTOR != Y ]]; then _ex_step=3; else REFLECTOR_COUNTRY=; _ex_step=4; fi
+        if [[ $SKIP_REFLECTOR != Y ]]; then _ex_step=3; else
+          REFLECTOR_COUNTRY=
+          _ex_step=4
+        fi
         ;;
       3)
         _ref_back=0
@@ -192,24 +233,34 @@ else
           _rc=0
           REFLECTOR_COUNTRY="$(WIZARD_CAN_BACK=1 ui_input "Reflector --country (ISO codes, comma-ok; empty=worldwide)" \
             "${REFLECTOR_COUNTRY:-}")" || _rc=$?
-          if (( _rc == ${T14S_RC_BACK:-10} )); then unset -v _rc; _ref_back=1; break; fi
-          if (( _rc != 0 )); then die "aborted"; fi
+          if ((_rc == ${T14S_RC_BACK:-10})); then
+            unset -v _rc
+            _ref_back=1; break
+          fi
+          if ((_rc != 0)); then die "aborted"; fi
           unset -v _rc
           [[ -z $REFLECTOR_COUNTRY ]] || valid_reflector_country "$REFLECTOR_COUNTRY" && break
           ui_error "Reflector country: letters, spaces and commas only (e.g. DE,NL or Germany). Got: $REFLECTOR_COUNTRY"
         done
-        if (( _ref_back )); then unset -v _ref_back; _ex_step=2; continue; fi
+        if ((_ref_back)); then
+          unset -v _ref_back
+          _ex_step=2; continue
+        fi
         unset -v _ref_back
         _ex_step=4
         ;;
       4)
         # Hook preset: none / env default (T14S_DEFAULT_HOOK_URL) / custom URL.
         # Never hardcode a private repo URL (smoke forbids linking private trees).
-        _hp_none=on; _hp_env=off; _hp_custom=off
+        _hp_none=on
+        _hp_env=off
+        _hp_custom=off
         if [[ -n ${POST_HOOK_URL:-} ]]; then
-          _hp_none=off; _hp_custom=on
+          _hp_none=off
+          _hp_custom=on
         elif [[ -n ${T14S_DEFAULT_HOOK_URL:-} ]]; then
-          _hp_none=off; _hp_env=on
+          _hp_none=off
+          _hp_env=on
         fi
         _hook_menu=(none "skip post-install hook" "$_hp_none")
         if [[ -n ${T14S_DEFAULT_HOOK_URL:-} ]]; then
@@ -220,12 +271,12 @@ else
         HOOK_PRESET="$(WIZARD_CAN_BACK=1 ui_radio "Post-install hook (curl|bash as root in new system)" \
           "${_hook_menu[@]}")" || _rc=$?
         unset -v _hp_none _hp_env _hp_custom _hook_menu
-        if (( _rc == ${T14S_RC_BACK:-10} )); then
+        if ((_rc == ${T14S_RC_BACK:-10})); then
           unset -v _rc
           if [[ $SKIP_REFLECTOR != Y ]]; then _ex_step=3; else _ex_step=2; fi
           continue
         fi
-        if (( _rc != 0 )); then die "aborted"; fi
+        if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
         case $HOOK_PRESET in
           env)
@@ -236,8 +287,10 @@ else
             _rc=0
             POST_HOOK_URL="$(WIZARD_CAN_BACK=1 ui_input "Post-install hook URL (HTTPS; empty=skip)" \
               "${POST_HOOK_URL:-}")" || _rc=$?
-            if (( _rc == ${T14S_RC_BACK:-10} )); then unset -v _rc HOOK_PRESET; continue; fi
-            if (( _rc != 0 )); then die "aborted"; fi
+            if ((_rc == ${T14S_RC_BACK:-10})); then
+              unset -v _rc HOOK_PRESET; continue
+            fi
+            if ((_rc != 0)); then die "aborted"; fi
             unset -v _rc
             ;;
           *) POST_HOOK_URL= ;;
@@ -249,8 +302,11 @@ else
         _rc=0
         _extra_in="$(WIZARD_CAN_BACK=1 ui_input "More pacstrap packages (space-separated, empty=none)" \
           "$_extra_in")" || _rc=$?
-        if (( _rc == ${T14S_RC_BACK:-10} )); then unset -v _rc; _ex_step=4; continue; fi
-        if (( _rc != 0 )); then die "aborted"; fi
+        if ((_rc == ${T14S_RC_BACK:-10})); then
+          unset -v _rc
+          _ex_step=4; continue
+        fi
+        if ((_rc != 0)); then die "aborted"; fi
         unset -v _rc
         _ex_step=6
         ;;

@@ -19,33 +19,43 @@ ui_geometry() {
   # Lists, logs and progress scale with the console: small terminals use almost
   # all of it; big fbcon consoles (T14s 2.8K ~180x56, WUXGA ~240x75) get ~2/3,
   # capped so boxes stay readable instead of a fixed 84x22 island.
-  if (( ROWS > 28 )); then
-    H=$(( ROWS * 2 / 3 )); (( H < 22 )) && H=22; (( H > 44 )) && H=44
+  if ((ROWS > 28)); then
+    H=$((ROWS * 2 / 3))
+    ((H < 22)) && H=22
+    ((H > 44)) && H=44
   else
-    H=$(( ROWS - 6 ))
+    H=$((ROWS - 6))
   fi
-  (( H < 12 )) && H=12
-  if (( COLS > 92 )); then
-    W=$(( COLS * 2 / 3 )); (( W < 84 )) && W=84; (( W > 120 )) && W=120
+  ((H < 12)) && H=12
+  if ((COLS > 92)); then
+    W=$((COLS * 2 / 3))
+    ((W < 84)) && W=84
+    ((W > 120)) && W=120
   else
-    W=$(( COLS - 8 ))
+    W=$((COLS - 8))
   fi
-  (( W < 56 )) && W=56
+  ((W < 56)) && W=56
   # Never larger than the screen (minimums above can exceed a tiny console).
-  (( H > ROWS - 2 )) && H=$(( ROWS - 2 ))
-  (( W > COLS - 2 )) && W=$(( COLS - 2 ))
-  (( H < 1 )) && H=1
-  (( W < 1 )) && W=1
-  LH=$(( H - 8 )); (( LH < 4 )) && LH=4
+  ((H > ROWS - 2)) && H=$((ROWS - 2))
+  ((W > COLS - 2)) && W=$((COLS - 2))
+  ((H < 1)) && H=1
+  ((W < 1)) && W=1
+  LH=$((H - 8))
+  ((LH < 4)) && LH=4
   # Compact height for short severity message boxes (still readable).
-  MH=$(( H > 16 ? 14 : H )); (( MH < 10 && H >= 10 )) && MH=10
+  MH=$((H > 16 ? 14 : H))
+  ((MH < 10 && H >= 10)) && MH=10
   # Fold width for prose (~76 col modern CLI / Primer guideline).
-  FW=$(( W - 4 )); (( FW > 76 )) && FW=76; (( FW < 40 )) && FW=40
+  FW=$((W - 4))
+  ((FW > 76)) && FW=76
+  ((FW < 40)) && FW=40
   # Message boxes may use the whole screen bar backtitle + shadow (H keeps
   # menus compact; a msgbox capped at H hid the manual layout's last rows).
-  XH=$(( ROWS - 4 )); (( XH < H )) && XH=$H
+  XH=$((ROWS - 4))
+  ((XH < H)) && XH=$H
   # Prose boxes (msg/yesno/input/info) hug the fold width, not the wide W.
-  MW=$(( FW + 8 )); (( MW > W )) && MW=$W
+  MW=$((FW + 8))
+  ((MW > W)) && MW=$W
   return 0
 }
 ui_geometry
@@ -62,24 +72,24 @@ ui_bar() {
   local pct=${1:-0} w=${2:-10} filled empty i n bar=
   [[ $pct =~ ^[0-9]+$ ]] || pct=0
   [[ $w =~ ^[1-9][0-9]*$ ]] || w=10
-  (( pct > 100 )) && pct=100
-  n=$(( pct * w / 100 ))
+  ((pct > 100)) && pct=100
+  n=$((pct * w / 100))
   if ui_utf8; then
     filled='█' empty='░'
   else
     filled='#' empty='-'
   fi
-  for (( i = 0; i < w; i++ )); do
-    if (( i < n )); then bar+="$filled"; else bar+="$empty"; fi
+  for ((i = 0; i < w; i++)); do
+    if ((i < n)); then bar+="$filled"; else bar+="$empty"; fi
   done
   printf '[%s]' "$bar"
 }
 
 ui_backtitle() {
   local bar pct=0
-  if (( ${TUI_STEP:-0} > 0 && ${TUI_STEPS:-0} > 0 )); then
+  if ((${TUI_STEP:-0} > 0 && ${TUI_STEPS:-0} > 0)); then
     # Completed steps: step 11/11 (the install itself) is 91%, not 100%.
-    pct=$(( (TUI_STEP - 1) * 100 / TUI_STEPS ))
+    pct=$(((TUI_STEP - 1) * 100 / TUI_STEPS))
     bar=$(ui_bar "$pct" 10)
     printf '%s · %s %d/%d · %s' "$APP_TITLE" "$bar" "$TUI_STEP" "$TUI_STEPS" "$TUI_STEP_NAME"
   else
@@ -118,10 +128,10 @@ ui_mute_console() {
   read -ra f <<<"${stat##*) }"
   nr=${f[4]:-0}
   [[ $nr =~ ^[0-9]+$ ]] || return 0
-  (( (nr >> 8 & 0xfff) == 4 && (nr & 0xff | nr >> 12 & 0xfff00) >= 1 \
-     && (nr & 0xff | nr >> 12 & 0xfff00) <= 63 )) || return 0
+  (((nr >> 8 & 0xfff) == 4 && (nr & 0xff | nr >> 12 & 0xfff00) >= 1
+    && (nr & 0xff | nr >> 12 & 0xfff00) <= 63)) || return 0
   read -r lvl _ </proc/sys/kernel/printk || return 0
-  [[ $lvl =~ ^[0-9]+$ ]] && (( lvl > 1 )) || return 0
+  [[ $lvl =~ ^[0-9]+$ ]] && ((lvl > 1)) || return 0
   printf '1\n' >/proc/sys/kernel/printk 2>/dev/null && UI_PRINTK_SAVED=$lvl
   return 0
 }
@@ -194,24 +204,28 @@ die() { # message [exit-code]
   trap - ERR
   # After start_log, stderr is the log file: record the error there, then
   # restore the console so the operator actually sees why it stopped.
-  if (( LOGGING )); then
+  if ((LOGGING)); then
     printf 'ERR %s\n' "$msg" >>"$LOG"
     stop_log
   fi
   printf '%sERR%s %s\n' "$cR" "$c0" "$msg" >&2
   # Unattended runs must exit, not wait on a dialog nobody will answer.
-  if [[ $UI != plain ]] && (( ! NONINTERACTIVE )); then
+  if [[ $UI != plain ]] && ((! NONINTERACTIVE)); then
     ui_critical "$msg
 
 Full log: $LOG" || true
-    if (( was_logging )); then
-      { printf 'FAILED: %s\n\n--- last output ---\n' "$msg"
-        tail -n "$H" "$LOG" 2>/dev/null; } >"$LOG.fail"
+    if ((was_logging)); then
+      {
+        printf 'FAILED: %s\n\n--- last output ---\n' "$msg"
+        tail -n "$H" "$LOG" 2>/dev/null
+      } >"$LOG.fail"
       TUI_TITLE="Failure log — $APP_TITLE"
       TUI_NEWT="$NEWT_COLORS_ERROR"
       TUI_DIALOGRC="${DIALOG_RC_ERROR:-$DIALOG_RC}"
       tui --textbox "$LOG.fail" "$H" "$W" || true
-      TUI_TITLE=""; TUI_NEWT=""; TUI_DIALOGRC=""
+      TUI_TITLE=""
+      TUI_NEWT=""
+      TUI_DIALOGRC=""
     fi
   fi
   printf 'full log: %s\n' "$LOG" >&2
@@ -226,10 +240,10 @@ Full log: $LOG" || true
 on_exit() {
   local rc=$1
   ui_restore_console
-  if (( rc != 0 && ! ${T14S_DIED:-0} )); then
+  if ((rc != 0 && ! ${T14S_DIED:-0})); then
     # Operator interrupt (INT/TERM): report and exit, no dialog to dismiss.
-    if (( rc == 130 || rc == 143 )); then
-      NONINTERACTIVE=1 die "interrupted (signal $(( rc - 128 )))" "$rc"
+    if ((rc == 130 || rc == 143)); then
+      NONINTERACTIVE=1 die "interrupted (signal $((rc - 128)))" "$rc"
     fi
     die "stopped unexpectedly (exit $rc): a command inside a helper failed — see the log" "$rc"
   fi
@@ -238,27 +252,34 @@ on_exit() {
 # ERR/EXIT traps are installed by install.sh after globals (not here).
 
 bootstrap_ui() {
-  if [[ -n ${T14S_UI:-} ]]; then          # explicit override
+  if [[ -n ${T14S_UI:-} ]]; then # explicit override
     case $T14S_UI in
       plain | dialog | whiptail) UI=$T14S_UI ;;
-      *) warn "T14S_UI=$T14S_UI unsupported (plain|dialog|whiptail); using plain"; UI=plain ;;
+      *)
+        warn "T14S_UI=$T14S_UI unsupported (plain|dialog|whiptail); using plain"
+        UI=plain
+        ;;
     esac
     if [[ $UI != plain ]] && ! command -v "$UI" >/dev/null 2>&1; then
       local _ui_pkg=$UI
       # Arch packages whiptail inside libnewt, not a 'whiptail' package.
       [[ $UI == whiptail ]] && _ui_pkg=libnewt
-      (( DRYRUN )) || pacman -Sy --needed --noconfirm "$_ui_pkg" >/dev/null 2>&1 || true
+      ((DRYRUN)) || pacman -Sy --needed --noconfirm "$_ui_pkg" >/dev/null 2>&1 || true
       command -v "$UI" >/dev/null 2>&1 || UI=plain
     fi
   else
     [[ -n ${TERM:-} && -r /dev/tty ]] || return 0
     # Prefer dialog: --progressbox / --separate-output checklist / richer textbox.
-    if command -v dialog >/dev/null 2>&1; then UI=dialog
-    elif command -v whiptail >/dev/null 2>&1; then UI=whiptail
-    elif (( DRYRUN )); then :
+    if command -v dialog >/dev/null 2>&1; then
+      UI=dialog
+    elif command -v whiptail >/dev/null 2>&1; then
+      UI=whiptail
+    elif ((DRYRUN)); then
+      :
     elif command -v pacman >/dev/null 2>&1 \
       && pacman -Sy --needed --noconfirm dialog >/dev/null 2>&1 \
-      && command -v dialog >/dev/null 2>&1; then UI=dialog
+      && command -v dialog >/dev/null 2>&1; then
+      UI=dialog
     fi
     [[ $UI == plain ]] && warn "no TUI backend (dialog/whiptail) — plain prompts"
     [[ $UI == whiptail ]] && warn "whiptail: no progressbox — long steps stream to the console"

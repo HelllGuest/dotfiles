@@ -26,7 +26,7 @@ _luks_wipe() {
   run_progress "$desc" "$@" iflag=count_bytes count="$size"
   rc=$?
   set -e
-  (( rc == 0 )) || die "LUKS wipe failed (dd exit $rc)"
+  ((rc == 0)) || die "LUKS wipe failed (dd exit $rc)"
 }
 
 # Release leftover mounts/swap/cryptroot on the confirmed target only.
@@ -74,7 +74,7 @@ do_filesystems_and_mount() {
       for sv in @ @home @snapshots @var_log @var_cache @tmp; do
         btrfs subvolume create "/mnt/$sv" >/dev/null
       done
-      chattr +C /mnt/@tmp 2>/dev/null || true   # nodatacow inheritance
+      chattr +C /mnt/@tmp 2>/dev/null || true # nodatacow inheritance
       umount /mnt
 
       local CO
@@ -86,9 +86,9 @@ do_filesystems_and_mount() {
       esac
       mount -o "$CO,subvol=@" "$rdev" /mnt
       mkdir -p /mnt/{home,.snapshots,var/log,var/cache,tmp,boot}
-      mount -o "$CO,subvol=@home"      "$rdev" /mnt/home
+      mount -o "$CO,subvol=@home" "$rdev" /mnt/home
       mount -o "$CO,subvol=@snapshots" "$rdev" /mnt/.snapshots
-      mount -o "$CO,subvol=@var_log"   "$rdev" /mnt/var/log
+      mount -o "$CO,subvol=@var_log" "$rdev" /mnt/var/log
       mount -o "$CO,subvol=@var_cache" "$rdev" /mnt/var/cache
       mount -o "noatime,nodatacow,nosuid,nodev,subvol=@tmp" "$rdev" /mnt/tmp
       chmod 1777 /mnt/tmp
@@ -119,8 +119,9 @@ do_filesystems_and_mount() {
   udevadm settle 2>/dev/null || true
   mount -t vfat "$EFI_PART" /mnt/boot
   local esp_mb
-  esp_mb=$(df -Pm /mnt/boot | awk 'NR==2{print $2}'); esp_mb=${esp_mb:-0}
-  (( esp_mb >= 1024 )) || warn "ESP is ${esp_mb}MB — dual-kernel UKIs want >=1024MB; install may fill it"
+  esp_mb=$(df -Pm /mnt/boot | awk 'NR==2{print $2}')
+  esp_mb=${esp_mb:-0}
+  ((esp_mb >= 1024)) || warn "ESP is ${esp_mb}MB — dual-kernel UKIs want >=1024MB; install may fill it"
   step "cleaning prior Arch boot artifacts on ESP (CLEAN_ESP_ARCH=$CLEAN_ESP_ARCH)"
   clean_esp_arch_files /mnt/boot
   ok "filesystems mounted (${ROOT_FS:-btrfs}, ESP ${esp_mb}MB)"

@@ -266,8 +266,8 @@ grep -q '3\.5 Kit skills first' <(stageb_source "$ROOT") \
 grep -q '3\.5h Hub mirror after AI' <(stageb_source "$ROOT") \
   || fail "install.sh missing post-AI sync block (3.5h)"
 # Headroom merges into agent dirs that sync-agent-skills mkdir -p creates.
-(($(grep -n -m1 'Agent skills pre-sync' <(stageb_source "$ROOT") | cut -d: -f1) < \
-$(grep -n -m1 'Headroom setup' <(stageb_source "$ROOT") | cut -d: -f1))) \
+(($(grep -n -m1 'Agent skills pre-sync' <(stageb_source "$ROOT") | cut -d: -f1)
+  < $(grep -n -m1 'Headroom setup' <(stageb_source "$ROOT") | cut -d: -f1))) \
   || fail "install.sh must run sync-agent-skills before headroom-setup"
 grep -q 'install-coding-agents.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must call install-coding-agents.sh"

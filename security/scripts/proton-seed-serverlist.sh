@@ -26,13 +26,15 @@ API_HOST="api.protonvpn.ch"
 APPVER="linux-vpn-gui@5.2.4+x86-64"
 UA="ProtonVPN/5.2.4 (Linux; org.gnome.platform/50)"
 
-log()  { printf '[proton-seed] %s\n' "$*"; }
-die()  { printf '[proton-seed] ERROR: %s\n' "$*" >&2; exit 1; }
+log() { printf '[proton-seed] %s\n' "$*"; }
+die() {
+  printf '[proton-seed] ERROR: %s\n' "$*" >&2; exit 1
+}
 
-command -v curl       >/dev/null || die "curl not found"
-command -v jq         >/dev/null || die "jq not found"
-command -v secret-tool>/dev/null || die "secret-tool not found (libsecret)"
-command -v base32     >/dev/null || die "base32 not found (coreutils)"
+command -v curl >/dev/null || die "curl not found"
+command -v jq >/dev/null || die "jq not found"
+command -v secret-tool >/dev/null || die "secret-tool not found (libsecret)"
+command -v base32 >/dev/null || die "base32 not found (coreutils)"
 
 if [[ "${1:-}" == "--kill" ]]; then
   log "killing stuck app"
@@ -49,11 +51,11 @@ SECRET="$(secret-tool search --all xdg:schema org.freedesktop.Secret.Generic 2>/
   | awk '/^secret = \{/{sub(/^secret = /,""); print; exit}' || true)"
 [[ -n "$SECRET" ]] || die "no Proton session in keyring — log in via the app once first"
 
-UID_TOKEN="$(jq -r '.UID'         <<<"$SECRET")"
-ACCESS="$(jq -r '.AccessToken'    <<<"$SECRET")"
+UID_TOKEN="$(jq -r '.UID' <<<"$SECRET")"
+ACCESS="$(jq -r '.AccessToken' <<<"$SECRET")"
 TIER="$(jq -r '.vpn.vpninfo.VPN.MaxTier // 2' <<<"$SECRET")"
 [[ -n "$UID_TOKEN" && "$UID_TOKEN" != null ]] || die "could not parse UID from keyring secret"
-[[ -n "$ACCESS"   && "$ACCESS"   != null ]] || die "could not parse AccessToken from keyring secret"
+[[ -n "$ACCESS" && "$ACCESS" != null ]] || die "could not parse AccessToken from keyring secret"
 log "session ok (tier=$TIER)"
 
 # 2. Resolve Proton alternative-routing host via DoH.
@@ -73,7 +75,8 @@ log "alt host: $ALT ${ALT_IP:+($ALT_IP)}"
 # 3. Download the server list through the alt front.
 #    -k: the AWS front presents a non-matching cert (Proton pins separately),
 #    so standard verification must be skipped for this request only.
-TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
+TMP="$(mktemp)"
+trap 'rm -f "$TMP"' EXIT
 log "downloading server list via alt route"
 HTTP="$(curl -sSk --compressed --max-time 180 \
   -H "x-pm-uid: $UID_TOKEN" \
@@ -97,7 +100,7 @@ jq --argjson tier "$TIER" --argjson now "$NOW" '
     LastModifiedTime: "Thu, 01 Jan 1970 00:00:00 GMT",
     ExpirationTime: ($now + 10800),
     LoadsExpirationTime: ($now + 900)
-  }' "$TMP" > "$CACHE_FILE"
+  }' "$TMP" >"$CACHE_FILE"
 chmod 644 "$CACHE_FILE"
 log "wrote cache: $CACHE_FILE ($(du -h "$CACHE_FILE" | cut -f1))"
 

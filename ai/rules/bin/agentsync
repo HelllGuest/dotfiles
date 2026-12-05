@@ -36,7 +36,7 @@ link_bridge() {
       echo "WARN: $path exists; add first line: @AGENTS.md" >&2
     fi
   else
-    printf '%s\n' '@AGENTS.md' > "$path"
+    printf '%s\n' '@AGENTS.md' >"$path"
     echo "wrote $path (@AGENTS.md)"
   fi
 }

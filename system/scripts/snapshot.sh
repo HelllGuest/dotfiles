@@ -102,8 +102,12 @@ cmd_rollback() {
   while (($#)); do
     case $1 in
       --apply) apply=1 ;;
-      -h|--help) usage; exit 0 ;;
-      -*) echo "error: unknown rollback option '$1'" >&2; exit 2 ;;
+      -h | --help)
+        usage; exit 0
+        ;;
+      -*)
+        echo "error: unknown rollback option '$1'" >&2; exit 2
+        ;;
       *)
         if [[ -z $id ]]; then
           id=$1
@@ -124,7 +128,7 @@ cmd_rollback() {
     exit 2
   fi
 
-  if (( ! apply )); then
+  if ((! apply)); then
     echo "[dry-run] sudo snapper -c $CFG rollback $id"
     echo "Pass --apply to execute rollback, then reboot into the rolled-back snapshot."
     return 0
@@ -135,10 +139,26 @@ cmd_rollback() {
 }
 
 case ${1:-} in
-  create) shift; cmd_create "$@" ;;
-  list) shift; cmd_list "$@" ;;
-  status) shift; cmd_status "$@" ;;
-  rollback) shift; cmd_rollback "$@" ;;
-  -h|--help) usage; exit 0 ;;
-  *) usage >&2; exit 2 ;;
+  create)
+    shift
+    cmd_create "$@"
+    ;;
+  list)
+    shift
+    cmd_list "$@"
+    ;;
+  status)
+    shift
+    cmd_status "$@"
+    ;;
+  rollback)
+    shift
+    cmd_rollback "$@"
+    ;;
+  -h | --help)
+    usage; exit 0
+    ;;
+  *)
+    usage >&2; exit 2
+    ;;
 esac

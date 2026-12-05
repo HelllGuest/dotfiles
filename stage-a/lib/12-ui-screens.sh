@@ -35,9 +35,9 @@ msg_height() {
   # Visible lines: wc -l counts newlines, so add the final unterminated line.
   pad=$(_msg_pad)
   lines=$(printf '%s\n' "$text" | wc -l)
-  need=$(( lines + pad ))
-  (( need < MH )) && need=$MH
-  (( need > ${XH:-$H} )) && need=${XH:-$H}
+  need=$((lines + pad))
+  ((need < MH)) && need=$MH
+  ((need > ${XH:-$H})) && need=${XH:-$H}
   printf '%s' "$need"
 }
 
@@ -47,13 +47,25 @@ msg_overflows() {
   local lines pad
   pad=$(_msg_pad)
   lines=$(printf '%s\n' "$1" | wc -l)
-  (( lines + pad > ${XH:-$H} ))
+  ((lines + pad > ${XH:-$H}))
 }
 
 # ── tty prompt primitives (plain fallback) ──────────────────
-ask()       { local p="$1" d="${2:-}" v; read -r  -p "$p" v </dev/tty || true; printf '%s' "${v:-$d}"; }
-ask_secret(){ local p="$1" v; read -rs -p "$p" v </dev/tty || true; printf '\n' >&2; printf '%s' "$v"; }
-plain_pause(){ read -rsn1 -p ' [enter] ' </dev/tty || true; printf '\n' >&2; }
+ask() {
+  local p="$1" d="${2:-}" v
+  read -r -p "$p" v </dev/tty || true
+  printf '%s' "${v:-$d}"
+}
+ask_secret() {
+  local p="$1" v
+  read -rs -p "$p" v </dev/tty || true
+  printf '\n' >&2
+  printf '%s' "$v"
+}
+plain_pause() {
+  read -rsn1 -p ' [enter] ' </dev/tty || true
+  printf '\n' >&2
+}
 
 # ── semantic UI: every screen uses these ────────────────────
 # dialog preferred: --progressbox / --textbox / --checklist.
@@ -67,9 +79,13 @@ plain_pause(){ read -rsn1 -p ' [enter] ' </dev/tty || true; printf '\n' >&2; }
 ui_msg() {
   local sev=$1; shift
   local text folded title badge plain_c body newt drc h show
-  ui_geometry  # console font/size may have changed since the last step
+  ui_geometry # console font/size may have changed since the last step
   text=$*
-  folded=$(ui_fold "$text"; printf x); folded=${folded%x}
+  folded=$(
+    ui_fold "$text"
+    printf x
+  )
+  folded=${folded%x}
   # dialog --colors needs literal \Z sequences (single-quoted; $'..' strips \Z).
   case $sev in
     info)
@@ -123,9 +139,9 @@ ui_msg() {
   esac
 
   # NONINTERACTIVE: print and continue — no keypress or msgbox nobody answers.
-  if [[ $UI == plain ]] || (( NONINTERACTIVE )); then
+  if [[ $UI == plain ]] || ((NONINTERACTIVE)); then
     printf '\n%s[%s]%s\n%s\n' "$plain_c" "$badge" "$c0" "$folded" >&2
-    (( NONINTERACTIVE )) || plain_pause
+    ((NONINTERACTIVE)) || plain_pause
     return 0
   fi
 
@@ -154,12 +170,11 @@ ui_msg() {
   TUI_DIALOGRC=""
 }
 
-ui_info()     { ui_msg info "$@"; }
-ui_warn()     { ui_msg warn "$@"; }
-ui_error()    { ui_msg error "$@"; }
+ui_info() { ui_msg info "$@"; }
+ui_warn() { ui_msg warn "$@"; }
+ui_error() { ui_msg error "$@"; }
 ui_critical() { ui_msg critical "$@"; }
-ui_ok()       { ui_msg ok "$@"; }
-
+ui_ok() { ui_msg ok "$@"; }
 
 ui_view_log() {
   touch "$LOG" 2>/dev/null || true
@@ -172,7 +187,10 @@ Path: $LOG"
   if [[ $UI == plain ]]; then
     printf '\n── log: %s (q to quit less) ──\n' "$LOG" >/dev/tty
     less -R "$LOG" </dev/tty >/dev/tty 2>/dev/null \
-      || { tail -n 80 "$LOG" >/dev/tty; plain_pause; }
+      || {
+        tail -n 80 "$LOG" >/dev/tty
+        plain_pause
+      }
     return 0
   fi
   # Both dialog and whiptail support --textbox (scrollable file viewer).
@@ -188,7 +206,7 @@ Path: $LOG"
 # (its summary already waited for Enter and prints the log path).
 ui_offer_log() {
   local prompt=${1:-Installer finished} choice
-  (( ${NONINTERACTIVE:-0} )) && return 0
+  ((${NONINTERACTIVE:-0})) && return 0
   [[ $UI == plain ]] && return 0
   while true; do
     # ui_menu always appends [log] / [help]; no terminal -> it fails -> exit.
@@ -219,8 +237,12 @@ ui_console_help() {
 # Handle special nav tags; return 0 if consumed (caller should re-prompt).
 ui_nav_special() {
   case "$1" in
-    log) ui_view_log; return 0 ;;
-    help) ui_console_help; return 0 ;;
+    log)
+      ui_view_log; return 0
+      ;;
+    help)
+      ui_console_help; return 0
+      ;;
     *) return 1 ;;
   esac
 }
@@ -233,7 +255,11 @@ ui_yesno() { # text [default] [severity]
   local text=$1 def=${2:-yes} sev=${3:-}
   local folded old_title old_newt old_drc btn_role
   ui_geometry
-  folded=$(ui_fold "$text"; printf x); folded=${folded%x}
+  folded=$(
+    ui_fold "$text"
+    printf x
+  )
+  folded=${folded%x}
   old_title=$TUI_TITLE old_newt=$TUI_NEWT old_drc=$TUI_DIALOGRC
   btn_role=yesno
   case $sev in
@@ -277,11 +303,14 @@ ui_yesno() { # text [default] [severity]
     printf '%s%s\n' "$tag" "$folded" >&2
     read -r -p "$suf" v </dev/tty || true
     v=${v:-$def}
-    TUI_TITLE=$old_title; TUI_NEWT=$old_newt; TUI_DIALOGRC=$old_drc
+    TUI_TITLE=$old_title
+    TUI_NEWT=$old_newt
+    TUI_DIALOGRC=$old_drc
     [[ ${v,,} == y* ]]
     return
   fi
-  local extra=(); [[ $def == no ]] && extra=(--defaultno)
+  local extra=()
+  [[ $def == no ]] && extra=(--defaultno)
   if [[ $UI == whiptail ]] && msg_overflows "$folded"; then
     extra+=(--scrolltext)
     folded=$'[ arrows scroll · Tab, then Enter to answer ]\n'"$folded"
@@ -289,23 +318,25 @@ ui_yesno() { # text [default] [severity]
   _tui_btns "$btn_role"
   local rc=0
   tui "${extra[@]}" "${_btns[@]}" --yesno "$folded" "$(msg_height "$folded")" "$MW" || rc=$?
-  TUI_TITLE=$old_title; TUI_NEWT=$old_newt; TUI_DIALOGRC=$old_drc
+  TUI_TITLE=$old_title
+  TUI_NEWT=$old_newt
+  TUI_DIALOGRC=$old_drc
   return "$rc"
 }
 
 ui_input() { # prompt [default]
   if [[ $UI == plain ]]; then
     local p="$1" v
-    if (( ${WIZARD_CAN_BACK:-0} )); then p="$p (<< = back)"; fi
+    if ((${WIZARD_CAN_BACK:-0})); then p="$p (<< = back)"; fi
     v="$(ask "$p: " "${2:-}")"
-    if (( ${WIZARD_CAN_BACK:-0} )) && [[ $v == '<<' || ${v,,} == ':back' ]]; then
+    if ((${WIZARD_CAN_BACK:-0})) && [[ $v == '<<' || ${v,,} == ':back' ]]; then
       return "${T14S_RC_BACK:-10}"
     fi
     printf '%s' "$v"
     return 0
   fi
   ui_geometry
-  if (( ${WIZARD_CAN_BACK:-0} )); then
+  if ((${WIZARD_CAN_BACK:-0})); then
     _tui_btns nav_back
     tui "${_btns[@]}" --inputbox "$1" 10 "$MW" "${2:-}" || return "${T14S_RC_BACK:-10}"
   else
@@ -317,16 +348,16 @@ ui_input() { # prompt [default]
 ui_password() { # prompt
   if [[ $UI == plain ]]; then
     local p="$1" v
-    if (( ${WIZARD_CAN_BACK:-0} )); then p="$p (<< = back)"; fi
+    if ((${WIZARD_CAN_BACK:-0})); then p="$p (<< = back)"; fi
     v="$(ask_secret "$p: ")"
-    if (( ${WIZARD_CAN_BACK:-0} )) && [[ $v == '<<' || ${v,,} == ':back' ]]; then
+    if ((${WIZARD_CAN_BACK:-0})) && [[ $v == '<<' || ${v,,} == ':back' ]]; then
       return "${T14S_RC_BACK:-10}"
     fi
     printf '%s' "$v"
     return 0
   fi
   ui_geometry
-  if (( ${WIZARD_CAN_BACK:-0} )); then
+  if ((${WIZARD_CAN_BACK:-0})); then
     _tui_btns nav_back
     tui "${_btns[@]}" --passwordbox "$1" 10 "$MW" || return "${T14S_RC_BACK:-10}"
   else
@@ -339,15 +370,17 @@ ui_password() { # prompt
 # whiptail shows only H - list - 6 prompt rows and cuts the rest (the key hint
 # under every prompt was never visible); dialog shrinks its list by itself.
 list_height() {
-  local line rows=0 tw=$(( W - 6 )) lh
-  [[ $UI == whiptail ]] || { printf '%s' "$LH"; return 0; }
-  (( tw < 20 )) && tw=20
+  local line rows=0 tw=$((W - 6)) lh
+  [[ $UI == whiptail ]] || {
+    printf '%s' "$LH"; return 0
+  }
+  ((tw < 20)) && tw=20
   while IFS= read -r line; do
-    rows=$(( rows + (${#line} > 0 ? (${#line} + tw - 1) / tw : 1) ))
+    rows=$((rows + (${#line} > 0 ? (${#line} + tw - 1) / tw : 1)))
   done <<<"$1"
-  lh=$(( H - 8 - rows ))
-  (( lh > LH )) && lh=$LH
-  (( lh < 3 )) && lh=3
+  lh=$((H - 8 - rows))
+  ((lh > LH)) && lh=$LH
+  ((lh < 3)) && lh=3
   printf '%s' "$lh"
 }
 
@@ -356,7 +389,7 @@ list_height() {
 ui_menu() {
   local prompt=$1; shift
   local args=("$@") choice nav_extra=()
-  if (( ${WIZARD_CAN_BACK:-0} )); then
+  if ((${WIZARD_CAN_BACK:-0})); then
     nav_extra=(back "Back to previous step")
   fi
   while true; do
@@ -374,30 +407,35 @@ $TUI_HINT_MENU" \
     else
       local tags=() descs=() t d i=0
       printf '\n%s\n' "$prompt" >&2
-      while (( $# >= 2 )); do
-        t=$1 d=$2; shift 2; tags+=("$t") descs+=("$d"); i=$((i + 1))
+      while (($# >= 2)); do
+        t=$1 d=$2; shift 2
+        tags+=("$t") descs+=("$d")
+        i=$((i + 1))
         printf '  %d) %s [%s]\n' "$i" "$d" "$t" >&2
       done
-      if (( ${WIZARD_CAN_BACK:-0} )); then
-        tags+=(back); descs+=("Back to previous step"); i=$((i + 1))
+      if ((${WIZARD_CAN_BACK:-0})); then
+        tags+=(back)
+        descs+=("Back to previous step")
+        i=$((i + 1))
         printf '  %d) Back to previous step [back]\n' "$i" >&2
       fi
-      tags+=(log help); descs+=("View install log" "Console / log tips")
+      tags+=(log help)
+      descs+=("View install log" "Console / log tips")
       i=$((i + 2))
       printf '  %d) View install log [log]\n' "$((i - 1))" >&2
       printf '  %d) Console / log tips [help]\n' "$i" >&2
       local pick
       read -r -p "choose 1-$i (empty=1): " pick </dev/tty || true
       [[ -z $pick ]] && pick=1
-      if (( ${WIZARD_CAN_BACK:-0} )) && [[ ${pick,,} == b || ${pick,,} == back ]]; then
+      if ((${WIZARD_CAN_BACK:-0})) && [[ ${pick,,} == b || ${pick,,} == back ]]; then
         choice=back
-      elif [[ $pick =~ ^[0-9]+$ ]] && (( pick >= 1 && pick <= i )); then
+      elif [[ $pick =~ ^[0-9]+$ ]] && ((pick >= 1 && pick <= i)); then
         choice="${tags[pick - 1]}"
       else
         choice=$pick
       fi
     fi
-    if [[ $choice == back ]] && (( ${WIZARD_CAN_BACK:-0} )); then
+    if [[ $choice == back ]] && ((${WIZARD_CAN_BACK:-0})); then
       return "${T14S_RC_BACK:-10}"
     fi
     ui_nav_special "$choice" && continue
@@ -410,7 +448,7 @@ $TUI_HINT_MENU" \
 ui_radio() {
   local prompt=$1; shift
   local args=("$@") choice nav_extra=()
-  if (( ${WIZARD_CAN_BACK:-0} )); then
+  if ((${WIZARD_CAN_BACK:-0})); then
     nav_extra=(back "Back to previous step" off)
   fi
   while true; do
@@ -428,25 +466,28 @@ $TUI_HINT_RADIO" \
     else
       local tags=() descs=() def='' t d s i=0
       printf '\n%s\n' "$prompt" >&2
-      while (( $# >= 3 )); do
-        t=$1 d=$2 s=$3; shift 3; tags+=("$t") descs+=("$d"); i=$((i + 1))
+      while (($# >= 3)); do
+        t=$1 d=$2 s=$3; shift 3
+        tags+=("$t") descs+=("$d")
+        i=$((i + 1))
         [[ $s == on ]] && def=$t
         printf '  %d) %s [%s]\n' "$i" "$d" "$t" >&2
       done
-      if (( ${WIZARD_CAN_BACK:-0} )); then
+      if ((${WIZARD_CAN_BACK:-0})); then
         printf '  B) Back to previous step\n' >&2
       fi
       printf '  L) View install log\n  H) Console / log tips\n' >&2
       local pick
       read -r -p "choose 1-$i / L / H (default $def): " pick </dev/tty || true
       case "${pick,,}" in
-        b|back)
-          if (( ${WIZARD_CAN_BACK:-0} )); then choice=back; else choice=$def; fi ;;
+        b | back)
+          if ((${WIZARD_CAN_BACK:-0})); then choice=back; else choice=$def; fi
+          ;;
         l) choice=log ;;
         h) choice=help ;;
         '') choice=$def ;;
         *)
-          if [[ $pick =~ ^[0-9]+$ ]] && (( pick >= 1 && pick <= i )); then
+          if [[ $pick =~ ^[0-9]+$ ]] && ((pick >= 1 && pick <= i)); then
             choice="${tags[pick - 1]}"
           else
             choice=$def
@@ -454,7 +495,7 @@ $TUI_HINT_RADIO" \
           ;;
       esac
     fi
-    if [[ $choice == back ]] && (( ${WIZARD_CAN_BACK:-0} )); then
+    if [[ $choice == back ]] && ((${WIZARD_CAN_BACK:-0})); then
       return "${T14S_RC_BACK:-10}"
     fi
     ui_nav_special "$choice" && continue
@@ -469,7 +510,7 @@ $TUI_HINT_RADIO" \
 ui_checklist() {
   local prompt=$1; shift
   local args=("$@") out raw nav_extra=()
-  if (( ${WIZARD_CAN_BACK:-0} )); then
+  if ((${WIZARD_CAN_BACK:-0})); then
     nav_extra=(back "Back to previous step" off)
   fi
   while true; do
@@ -499,14 +540,17 @@ $TUI_HINT_CHECK" \
       local tags=() descs=() states=() t d s i=0
       printf '\n%s\n' "$prompt" >&2
       printf '(numbers toggle; empty line=Next; L=log H=help%s)\n' \
-        "$( (( ${WIZARD_CAN_BACK:-0} )) && printf ' B=back' )" >&2
-      while (( $# >= 3 )); do
+        "$( ((${WIZARD_CAN_BACK:-0})) && printf ' B=back')" >&2
+      while (($# >= 3)); do
         t=$1 d=$2 s=$3; shift 3
-        tags+=("$t"); descs+=("$d"); states+=("$s"); i=$((i + 1))
+        tags+=("$t")
+        descs+=("$d")
+        states+=("$s")
+        i=$((i + 1))
       done
       while true; do
         local j
-        for (( j=0; j<i; j++ )); do
+        for ((j = 0; j < i; j++)); do
           printf '  %d) [%s] %s\n' "$((j + 1))" \
             "$([[ ${states[j]} == on ]] && echo x || echo ' ')" "${descs[j]}" >&2
         done
@@ -514,12 +558,17 @@ $TUI_HINT_CHECK" \
         read -r -p "toggle # / Enter=Next / L=log / H=help: " pick </dev/tty || true
         case "${pick,,}" in
           '') break ;;
-          b|back)
-            if (( ${WIZARD_CAN_BACK:-0} )); then return "${T14S_RC_BACK:-10}"; fi ;;
-          l) ui_view_log; continue ;;
-          h) ui_console_help; continue ;;
+          b | back)
+            if ((${WIZARD_CAN_BACK:-0})); then return "${T14S_RC_BACK:-10}"; fi
+            ;;
+          l)
+            ui_view_log; continue
+            ;;
+          h)
+            ui_console_help; continue
+            ;;
           *)
-            if [[ $pick =~ ^[0-9]+$ ]] && (( pick >= 1 && pick <= i )); then
+            if [[ $pick =~ ^[0-9]+$ ]] && ((pick >= 1 && pick <= i)); then
               if [[ ${states[pick - 1]} == on ]]; then
                 states[pick - 1]=off
               else
@@ -530,11 +579,11 @@ $TUI_HINT_CHECK" \
         esac
       done
       out=""
-      for (( j=0; j<i; j++ )); do
+      for ((j = 0; j < i; j++)); do
         [[ ${states[j]} == on ]] && out+="${tags[j]}"$'\n'
       done
     fi
-    if (( ${WIZARD_CAN_BACK:-0} )) && printf '%s\n' "$out" | grep -qx back; then
+    if ((${WIZARD_CAN_BACK:-0})) && printf '%s\n' "$out" | grep -qx back; then
       return "${T14S_RC_BACK:-10}"
     fi
     # log/help alone → open viewer and re-prompt. Mixed with real tags → strip nav.
@@ -555,5 +604,12 @@ $TUI_HINT_CHECK" \
   done
 }
 
-ui_infobox() { [[ $UI == plain ]] && return 0; ui_geometry; tui --infobox "$1" "$(msg_height "$1")" "$MW"; }
-step() { say "$*"; ui_infobox "$*"; }
+ui_infobox() {
+  [[ $UI == plain ]] && return 0
+  ui_geometry
+  tui --infobox "$1" "$(msg_height "$1")" "$MW"
+}
+step() {
+  say "$*"
+  ui_infobox "$*"
+}

@@ -15,7 +15,9 @@ RTK_ARCH="$(uname -m)"
 RTK_INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/rtk"
 RTK_BIN_LINK="${HOME}/.local/bin/rtk"
 
-die() { echo "error: $*" >&2; exit 1; }
+die() {
+  echo "error: $*" >&2; exit 1
+}
 say() { printf '>> %s\n' "$*"; }
 
 [[ "$RTK_ARCH" == "x86_64" ]] || die "unsupported arch '$RTK_ARCH' (x86_64 musl pin only)"

@@ -4,7 +4,7 @@ set -euo pipefail
 chromium="${PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:-/usr/bin/chromium}"
 extra=()
 case "${1:-}" in
-  -h|--help|-V|--version) ;;
+  -h | --help | -V | --version) ;;
   *)
     [[ -x "$chromium" ]] && extra+=(--executable-path "$chromium")
     [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && extra+=(--headless)

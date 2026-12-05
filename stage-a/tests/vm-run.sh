@@ -21,23 +21,32 @@ VM_BOOTSTRAP=${VM_BOOTSTRAP:-tests/vm-bootstrap.sh}
 QEMU_IMG=${QEMU_IMG:-/usr/bin/qemu-img}
 [[ -x $QEMU_IMG ]] || QEMU_IMG=qemu-img
 
-say(){ printf '\e[1;34m>>\e[0m %s\n' "$*"; }
-die(){ printf '\e[1;31mERR\e[0m %s\n' "$*" >&2; exit 1; }
+say() { printf '\e[1;34m>>\e[0m %s\n' "$*"; }
+die() {
+  printf '\e[1;31mERR\e[0m %s\n' "$*" >&2; exit 1
+}
 
 command -v qemu-system-x86_64 >/dev/null || die "need qemu-system-x86_64"
 [[ -e /dev/kvm ]] || die "need /dev/kvm"
 [[ -x $ROOT/install.sh ]] || die "missing $ROOT/install.sh"
 [[ $VM_BOOTSTRAP =~ ^tests/[A-Za-z0-9._-]+\.sh$ && -x $ROOT/$VM_BOOTSTRAP ]] || die "missing or invalid VM_BOOTSTRAP $VM_BOOTSTRAP"
 
-ovmf_code=""; ovmf_vars_src=""
+ovmf_code=""
+ovmf_vars_src=""
 if [[ -f $ROOT/../provision/lib/vm-common.sh ]]; then
   # shellcheck source=../../provision/lib/vm-common.sh
   source "$ROOT/../provision/lib/vm-common.sh"
-  vm_find_ovmf && { ovmf_code="$OVMF_CODE"; ovmf_vars_src="$OVMF_VARS_SRC"; }
+  vm_find_ovmf && {
+    ovmf_code="$OVMF_CODE"
+    ovmf_vars_src="$OVMF_VARS_SRC"
+  }
 else
   for c in /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/edk2/x64/OVMF_CODE.fd \
-           /usr/share/OVMF/OVMF_CODE.4m.fd; do
-    [[ -f $c ]] && { ovmf_code="$c"; ovmf_vars_src="${c/CODE/VARS}"; break; }
+    /usr/share/OVMF/OVMF_CODE.4m.fd; do
+    [[ -f $c ]] && {
+      ovmf_code="$c"
+      ovmf_vars_src="${c/CODE/VARS}"; break
+    }
   done
 fi
 [[ -n $ovmf_code && -f $ovmf_vars_src ]] || die "need edk2-ovmf (OVMF_CODE + VARS)"
@@ -148,7 +157,7 @@ for _ in $(seq 1 180); do
   kill -0 "$QEMU_PID" 2>/dev/null || die "qemu died before login (see $WORK/qemu-stderr.log)"
   sleep 2
 done
-(( ok_login == 1 )) || die "never saw archiso login prompt"
+((ok_login == 1)) || die "never saw archiso login prompt"
 
 say "logging in over serial and starting bootstrap"
 # Arch ISO: user root, empty password. Use CR for getty.
@@ -172,12 +181,22 @@ say "logging in over serial and starting bootstrap"
 say "waiting for installer to finish (up to 90 min)"
 deadline=$((SECONDS + 5400))
 result=""
-while (( SECONDS < deadline )); do
-  if grep -a -q 'T14S_VM_RESULT=PASS' "$QEMU_LOG"; then result=PASS; break; fi
-  if grep -a -q 'T14S_VM_RESULT=FAIL' "$QEMU_LOG"; then result=FAIL; break; fi
-  if grep -a -q 'T14S_VM_DONE=0' "$QEMU_LOG"; then result=PASS; break; fi
-  if grep -a -qE 'T14S_VM_DONE=[1-9]' "$QEMU_LOG"; then result=FAIL; break; fi
-  kill -0 "$QEMU_PID" 2>/dev/null || { result=DEAD; break; }
+while ((SECONDS < deadline)); do
+  if grep -a -q 'T14S_VM_RESULT=PASS' "$QEMU_LOG"; then
+    result=PASS; break
+  fi
+  if grep -a -q 'T14S_VM_RESULT=FAIL' "$QEMU_LOG"; then
+    result=FAIL; break
+  fi
+  if grep -a -q 'T14S_VM_DONE=0' "$QEMU_LOG"; then
+    result=PASS; break
+  fi
+  if grep -a -qE 'T14S_VM_DONE=[1-9]' "$QEMU_LOG"; then
+    result=FAIL; break
+  fi
+  kill -0 "$QEMU_PID" 2>/dev/null || {
+    result=DEAD; break
+  }
   sleep 15
 done
 

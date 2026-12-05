@@ -11,7 +11,7 @@ OUT="${GSETTINGS_OUT:-$REPO_ROOT/desktop/gnome/dconf/user.conf}"
 echo "Backing up GNOME settings to $OUT..."
 tmp="$(mktemp)"
 trap 'rm -f -- "$tmp"' EXIT
-dconf dump / > "$tmp"
+dconf dump / >"$tmp"
 python3 - "$tmp" <<'PY'
 import configparser
 import sys

@@ -23,7 +23,7 @@ fi
 bootctl install
 # inform: coexisting loaders systemd-boot will auto-detect (Windows, other Linux)
 find /boot/EFI -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sed 's,^,   loader dir: ,' || true
-cat > /boot/loader/loader.conf <<EOF
+cat >/boot/loader/loader.conf <<EOF
 default arch-linux-lts.efi
 timeout 3
 editor no

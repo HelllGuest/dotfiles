@@ -26,13 +26,15 @@ if ! [[ "$START" =~ ^[0-9]+$ && "$END" =~ ^[0-9]+$ ]]; then
   echo "error: CHARGE_START/END must be integers" >&2
   exit 1
 fi
-if (( START < 0 || START > 99 || END < 1 || END > 100 || START >= END )); then
+if ((START < 0 || START > 99 || END < 1 || END > 100 || START >= END)); then
   echo "error: need 0 <= START < END <= 100 (got ${START}/${END})" >&2
   exit 1
 fi
 
 if [[ "${CHARGE_NOSUDO:-}" == 1 ]]; then
-  _sudo() { echo "error: sudo disabled (CHARGE_NOSUDO=1)" >&2; return 1; }
+  _sudo() {
+    echo "error: sudo disabled (CHARGE_NOSUDO=1)" >&2; return 1
+  }
 elif [[ -n "${SUDO_ASKPASS:-}" ]]; then
   _sudo() { sudo -A "$@"; }
 else
@@ -123,7 +125,7 @@ _cleanup_legacy_t14s_path() {
     fi
     _sudo rmdir --ignore-fail-on-non-empty -- "$legacy_dir" 2>/dev/null || true
   fi
-  if (( removed == 1 )); then
+  if ((removed == 1)); then
     say "removed legacy ${legacy_bin}"
   fi
   return 0
@@ -165,7 +167,7 @@ _install_late_service() {
   fi
   if command -v systemctl >/dev/null 2>&1; then
     _sudo systemctl daemon-reload 2>/dev/null || true
-    if (( seed == 1 )); then
+    if ((seed == 1)); then
       if _sudo systemctl enable thinkpad-charge-thresholds.service 2>/dev/null \
         && _sudo systemctl start --no-block thinkpad-charge-thresholds.service 2>/dev/null; then
         say "enabled thinkpad-charge-thresholds.service (start --no-block; BAT* may appear later)"
@@ -220,8 +222,8 @@ for bat in "${PSY}"/BAT*; do
     fi
     wrote=1
   fi
-  if (( bat_ctrl == 1 )); then
-    if (( live_ok == 1 )); then
+  if ((bat_ctrl == 1)); then
+    if ((live_ok == 1)); then
       say "charge ${name} → ${START}–${END}"
     else
       warn "charge ${name}: tmpfiles queued; live sysfs write failed"
@@ -231,7 +233,7 @@ done
 shopt -u nullglob
 
 _seed=0
-if (( wrote == 0 )); then
+if ((wrote == 0)); then
   # Plain skip unless ThinkPad DMI (late thinkpad_acpi race only).
   if ! _want_late_service || ! _may_seed_without_bat; then
     say "no BAT*/charge_control_* sysfs — skip (not a ThinkPad battery host?)"
@@ -260,7 +262,7 @@ if _want_late_service; then
   _install_late_service "$_seed" || warn "late-boot charge service not fully installed"
 fi
 
-if (( live_fail == 1 )); then
+if ((live_fail == 1)); then
   warn "tmpfiles persisted; one or more live sysfs writes failed (check sudo)"
   exit 1
 fi

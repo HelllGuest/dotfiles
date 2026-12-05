@@ -5,8 +5,15 @@
 # ── logging around the destructive phase ────────────────────
 # stdout/stderr go to $LOG so the TUI stays clean — but long jobs (pacstrap)
 # must still show live progress (dialog --progressbox or TTY tee).
-start_log() { LOGGING=1; exec 8>&1 9>&2; exec >>"$LOG" 2>&1; }
-stop_log()  { exec >&8 2>&9; LOGGING=0; }
+start_log() {
+  LOGGING=1
+  exec 8>&1 9>&2
+  exec >>"$LOG" 2>&1
+}
+stop_log() {
+  exec >&8 2>&9
+  LOGGING=0
+}
 
 # Plain-console header for a long step (label + where to follow the log).
 progress_banner() {
@@ -94,39 +101,43 @@ progress_filter() {
     new=-1
     if [[ $clean =~ ^@@STAGE\ ([0-9]+)\ ([0-9]+)\ (.*)$ ]]; then
       lo=${BASH_REMATCH[1]} hi=${BASH_REMATCH[2]} stage=${BASH_REMATCH[3]}
-      detail="" total=0 dl=0 pct=$lo   # stages are sequential: jump to band start
-      if [[ $mode == text ]]; then printf '>> [%s%%] %s\n' "$lo" "$stage"; continue; fi
+      detail="" total=0 dl=0 pct=$lo # stages are sequential: jump to band start
+      if [[ $mode == text ]]; then
+        printf '>> [%s%%] %s\n' "$lo" "$stage"; continue
+      fi
     elif [[ $clean =~ ^Packages?\ \(([0-9]+)\) ]]; then
       total=${BASH_REMATCH[1]} dl=0
       detail="resolving ${total} packages"
     elif [[ $clean == *" downloading..." ]]; then
-      dl=$(( dl + 1 ))
-      if (( total > 0 )); then
-        (( dl > total )) && dl=$total
-        new=$(( lo + (hi - lo) * 40 * dl / (100 * total) ))
+      dl=$((dl + 1))
+      if ((total > 0)); then
+        ((dl > total)) && dl=$total
+        new=$((lo + (hi - lo) * 40 * dl / (100 * total)))
         detail="downloading packages (${dl}/${total})"
       else
         detail="downloading packages (${dl})"
       fi
     elif [[ $clean =~ ^\(\ *([0-9]+)/([0-9]+)\)\ (.+)$ ]]; then
       cur=${BASH_REMATCH[1]} tot=${BASH_REMATCH[2]} what=${BASH_REMATCH[3]}
-      (( tot > 0 )) || tot=1
+      ((tot > 0)) || tot=1
       case $what in
-        installing\ *|upgrading\ *|reinstalling\ *) blo=50 bhi=95 ;;
-        checking\ *|loading\ *) blo=40 bhi=50 ;;
+        installing\ * | upgrading\ * | reinstalling\ *) blo=50 bhi=95 ;;
+        checking\ * | loading\ *) blo=40 bhi=50 ;;
         *) blo=95 bhi=100 ;;
       esac
-      new=$(( lo + (hi - lo) * (blo + (bhi - blo) * cur / tot) / 100 ))
+      new=$((lo + (hi - lo) * (blo + (bhi - blo) * cur / tot) / 100))
       detail="${what%%...*} (${cur}/${tot})"
     elif [[ $clean =~ ^\>\>\ (.+)$ ]]; then
       detail=${BASH_REMATCH[1]}
     fi
-    if [[ $mode == text ]]; then printf '%s\n' "$line"; continue; fi
-    if (( new > pct )); then pct=$new; fi
-    if (( pct > 99 )); then pct=99; fi
+    if [[ $mode == text ]]; then
+      printf '%s\n' "$line"; continue
+    fi
+    if ((new > pct)); then pct=$new; fi
+    if ((pct > 99)); then pct=99; fi
     # No ui_bar here: dialog/whiptail --gauge already draws the fill.
     printf 'XXX\n%s\n%s\n\n%s\n%s\n\n%s\nXXX\n' "$pct" "$desc" \
-      "${stage:-working…}" "${detail:0:$(( W - 8 ))}" "$hint"
+      "${stage:-working…}" "${detail:0:$((W - 8))}" "$hint"
   done
   return 0
 }
@@ -140,7 +151,7 @@ run_gauge() {
   ui_geometry
   say "$desc"
   set +e
-  if [[ ( $UI == dialog || $UI == whiptail ) && -w /dev/tty ]]; then
+  if [[ ($UI == dialog || $UI == whiptail) && -w /dev/tty ]]; then
     TUI_KEEP_STDIN=1
     "$@" 2>&1 | progress_filter "$lo" "$hi" gauge "$desc" "$hint" \
       | tui --gauge "${desc}

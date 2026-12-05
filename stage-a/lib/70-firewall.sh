@@ -33,15 +33,15 @@ configure_firewalld() {
   mkdir -p "$(dirname "$conf")"
   if [[ ! -f $conf ]]; then
     printf '%s\n' '# seeded by Stage A' 'DefaultZone=drop' 'FirewallBackend=nftables' \
-      > "$conf"
+      >"$conf"
   else
     sed -i 's/^FirewallBackend=.*/FirewallBackend=nftables/' "$conf" || true
     grep -q '^FirewallBackend=' "$conf" \
-      || echo 'FirewallBackend=nftables' >> "$conf"
+      || echo 'FirewallBackend=nftables' >>"$conf"
     if grep -q '^DefaultZone=' "$conf"; then
       sed -i 's/^DefaultZone=.*/DefaultZone=drop/' "$conf"
     else
-      echo 'DefaultZone=drop' >> "$conf"
+      echo 'DefaultZone=drop' >>"$conf"
     fi
   fi
 

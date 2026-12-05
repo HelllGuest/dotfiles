@@ -8,7 +8,9 @@
 #   bash /path/to/dotfiles/labs/scripts/lab-mcp.sh adb
 set -euo pipefail
 
-die() { echo "ERR $*" >&2; exit 1; }
+die() {
+  echo "ERR $*" >&2; exit 1
+}
 
 # Shared with the lab-* shell wrappers: never mount home, its ancestors,
 # hidden config dirs, the dotfiles repo or the samples dir as /work.

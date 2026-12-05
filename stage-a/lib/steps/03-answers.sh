@@ -37,7 +37,7 @@ if [[ -n $PASS_FILE ]]; then
     die "T14S_PASS_FILE not readable: $PASS_FILE"
   fi
 fi
-if (( NONINTERACTIVE )); then
+if ((NONINTERACTIVE)); then
   [[ -n $PASS_FILE && $SECRETS_FROM_FILE == 1 ]] \
     || die "NONINTERACTIVE requires T14S_PASS_FILE (mode 0600; no env passwords)"
   [[ -n ${USER_PASS:-} && -n ${ROOT_PASS:-} ]] \

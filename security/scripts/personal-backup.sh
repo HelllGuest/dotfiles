@@ -69,14 +69,18 @@ is_age_archive() {
 decrypt_file() {
   local archive=$1 dst=$2
   if is_age_archive "$archive"; then
-    command -v age >/dev/null 2>&1 || { echo "error: age required to decrypt $archive" >&2; return 1; }
+    command -v age >/dev/null 2>&1 || {
+      echo "error: age required to decrypt $archive" >&2; return 1
+    }
     if [[ -n ${DOTFILES_AGE_IDENTITY:-} ]]; then
       age -d -i "$DOTFILES_AGE_IDENTITY" -o "$dst" "$archive"
     else
       age -d -o "$dst" "$archive"
     fi
   else
-    command -v openssl >/dev/null 2>&1 || { echo "error: openssl required to decrypt $archive" >&2; return 1; }
+    command -v openssl >/dev/null 2>&1 || {
+      echo "error: openssl required to decrypt $archive" >&2; return 1
+    }
     local pass_args=()
     [[ -n ${DOTFILES_SECRETS_PASS:-} ]] && pass_args=(-pass env:DOTFILES_SECRETS_PASS)
     openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${pass_args[@]}" -in "$archive" -out "$dst"
@@ -142,10 +146,12 @@ cmd_backup() {
     read -r -a items <<<"$DOTFILES_BACKUP_ITEMS"
   fi
   for item in "${items[@]}"; do
-    [[ $item == /* || $item =~ (^|/)\.\.(/|$) ]] && { echo "error: backup item must be relative to \$HOME: $item" >&2; exit 2; }
+    [[ $item == /* || $item =~ (^|/)\.\.(/|$) ]] && {
+      echo "error: backup item must be relative to \$HOME: $item" >&2; exit 2
+    }
     [[ -e "$HOME/$item" ]] && present+=("$item")
   done
-  if (( ${#present[@]} == 0 )); then
+  if ((${#present[@]} == 0)); then
     echo "error: none of the configured personal items exist under $HOME" >&2
     exit 1
   fi
@@ -164,7 +170,9 @@ cmd_backup() {
 
 cmd_verify() {
   local archive="${1:-}"
-  [[ -n $archive && -f $archive ]] || { echo "error: missing archive '$archive'" >&2; exit 2; }
+  [[ -n $archive && -f $archive ]] || {
+    echo "error: missing archive '$archive'" >&2; exit 2
+  }
   TMP_DIR="$(mktemp -d)"
   chmod 700 "$TMP_DIR"
   local tar_tmp="$TMP_DIR/payload.tar.gz"
@@ -177,15 +185,23 @@ cmd_restore() {
   local archive="" dry_run=0 force=0
   while (($#)); do
     case $1 in
-      -n|--dry-run) dry_run=1 ;;
-      -f|--force) force=1 ;;
-      -h|--help) usage; exit 0 ;;
-      -*) echo "error: unknown restore option '$1'" >&2; exit 2 ;;
-      *) [[ -z $archive ]] && archive=$1 || { echo "error: unexpected arg '$1'" >&2; exit 2; } ;;
+      -n | --dry-run) dry_run=1 ;;
+      -f | --force) force=1 ;;
+      -h | --help)
+        usage; exit 0
+        ;;
+      -*)
+        echo "error: unknown restore option '$1'" >&2; exit 2
+        ;;
+      *) [[ -z $archive ]] && archive=$1 || {
+        echo "error: unexpected arg '$1'" >&2; exit 2
+      } ;;
     esac
     shift
   done
-  [[ -n $archive && -f $archive ]] || { echo "error: missing archive '$archive'" >&2; exit 2; }
+  [[ -n $archive && -f $archive ]] || {
+    echo "error: missing archive '$archive'" >&2; exit 2
+  }
 
   TMP_DIR="$(mktemp -d)"
   chmod 700 "$TMP_DIR"
@@ -198,16 +214,16 @@ cmd_restore() {
     mapfile -t conflicts <<<"$audit_out"
   fi
 
-  if (( dry_run )); then
+  if ((dry_run)); then
     echo "[dry-run] would restore into $HOME:"
     tar -tzf "$tar_tmp" | sed 's/^/  /'
-    if (( ${#conflicts[@]} > 0 )); then
+    if ((${#conflicts[@]} > 0)); then
       echo "[dry-run] existing files (require --force): ${conflicts[*]}"
     fi
     return 0
   fi
 
-  if (( ${#conflicts[@]} > 0 && ! force )); then
+  if ((${#conflicts[@]} > 0 && ! force)); then
     echo "error: refusing to overwrite existing files without --force: ${conflicts[*]}" >&2
     exit 1
   fi
@@ -221,9 +237,22 @@ cmd_restore() {
 }
 
 case ${1:-} in
-  backup) shift; cmd_backup "$@" ;;
-  restore) shift; cmd_restore "$@" ;;
-  verify) shift; cmd_verify "$@" ;;
-  -h|--help) usage; exit 0 ;;
-  *) usage >&2; exit 2 ;;
+  backup)
+    shift
+    cmd_backup "$@"
+    ;;
+  restore)
+    shift
+    cmd_restore "$@"
+    ;;
+  verify)
+    shift
+    cmd_verify "$@"
+    ;;
+  -h | --help)
+    usage; exit 0
+    ;;
+  *)
+    usage >&2; exit 2
+    ;;
 esac

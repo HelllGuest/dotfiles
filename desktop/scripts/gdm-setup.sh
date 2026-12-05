@@ -13,22 +13,22 @@ source "$REPO_ROOT/provision/lib/dmi.sh"
 echo "→ Configuring GDM..."
 
 if ! pacman -Qi gdm >/dev/null 2>&1; then
-    echo "Installing gdm..."
-    sudo pacman -S --needed --noconfirm gdm
+  echo "Installing gdm..."
+  sudo pacman -S --needed --noconfirm gdm
 fi
 
 if [[ ! -d "$GDM_SRC" ]]; then
-    echo "Missing GDM stow source: $GDM_SRC" >&2
-    exit 1
+  echo "Missing GDM stow source: $GDM_SRC" >&2
+  exit 1
 fi
 
 if [[ -f /etc/gdm/custom.conf && ! -L /etc/gdm/custom.conf ]]; then
-    sudo cp -a /etc/gdm/custom.conf "/etc/gdm/custom.conf.bak.$(date +%Y%m%d)" 2>/dev/null || true
+  sudo cp -a /etc/gdm/custom.conf "/etc/gdm/custom.conf.bak.$(date +%Y%m%d)" 2>/dev/null || true
 fi
 
 echo "→ Removing old stow symlinks (if any)..."
 if command -v stow >/dev/null 2>&1; then
-    sudo stow -d "$STOW_DIR" -t / -D gdm 2>/dev/null || true
+  sudo stow -d "$STOW_DIR" -t / -D gdm 2>/dev/null || true
 fi
 
 echo "→ Installing GDM config into /etc (root-owned)..."
@@ -37,19 +37,19 @@ echo "→ Installing GDM config into /etc (root-owned)..."
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 while IFS= read -r -d '' src; do
-    rel="${src#"$GDM_SRC"/}"
-    cp "$src" "$tmp"
-    if [[ "$rel" == "systemd/system/gdm.service.d/override.conf" ]] \
-      && { is_thinkpad_t14s || [[ -d /sys/module/amdgpu ]]; }; then
-        sed -i 's/^Environment=LIBVA_DRIVER_NAME=.*/Environment=LIBVA_DRIVER_NAME=radeonsi/' "$tmp"
-    fi
-    sudo install -D -m 0644 -o root -g root "$tmp" "/etc/$rel"
+  rel="${src#"$GDM_SRC"/}"
+  cp "$src" "$tmp"
+  if [[ "$rel" == "systemd/system/gdm.service.d/override.conf" ]] \
+    && { is_thinkpad_t14s || [[ -d /sys/module/amdgpu ]]; }; then
+    sed -i 's/^Environment=LIBVA_DRIVER_NAME=.*/Environment=LIBVA_DRIVER_NAME=radeonsi/' "$tmp"
+  fi
+  sudo install -D -m 0644 -o root -g root "$tmp" "/etc/$rel"
 done < <(find "$GDM_SRC" -type f -print0)
 # Repair parent dirs an older `rsync -a` handed to the repo owner, with the repo's
 # mode (700 under umask 077). Non-recursive; only adds read/traverse, drops go-w.
 while IFS= read -r -d '' dir; do
-    sudo chown root:root "/etc${dir#"$GDM_SRC"}"
-    sudo chmod u+rwx,go+rx,go-w "/etc${dir#"$GDM_SRC"}"
+  sudo chown root:root "/etc${dir#"$GDM_SRC"}"
+  sudo chmod u+rwx,go+rx,go-w "/etc${dir#"$GDM_SRC"}"
 done < <(find "$GDM_SRC" -type d -print0)
 
 echo "→ Compiling GDM dconf database..."
@@ -62,14 +62,14 @@ sudo systemctl daemon-reload
 sudo systemctl enable gdm.service 2>/dev/null || true
 
 if grep -q 'WaylandEnable=true' /etc/gdm/custom.conf 2>/dev/null; then
-    echo "✓ WaylandEnable=true"
+  echo "✓ WaylandEnable=true"
 else
-    echo "⚠ WaylandEnable not set in /etc/gdm/custom.conf"
+  echo "⚠ WaylandEnable not set in /etc/gdm/custom.conf"
 fi
 
 if [ -L /etc/dconf/profile/gdm ] && readlink /etc/dconf/profile/gdm | grep -q "$HOME"; then
-    echo "⚠ GDM dconf profile still symlinks into $HOME — deploy failed?" >&2
-    exit 1
+  echo "⚠ GDM dconf profile still symlinks into $HOME — deploy failed?" >&2
+  exit 1
 fi
 
 echo ""

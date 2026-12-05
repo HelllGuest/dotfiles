@@ -12,8 +12,8 @@ pick_jdk21() {
     ver="${cand##*/java-}"
     ver="${ver%%-*}"
     [[ "$ver" =~ ^[0-9]+$ ]] || continue
-    (( ver >= 21 )) || continue
-    if (( ver > best_ver )); then
+    ((ver >= 21)) || continue
+    if ((ver > best_ver)); then
       best=$cand
       best_ver=$ver
     fi

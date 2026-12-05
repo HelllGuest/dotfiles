@@ -6,7 +6,7 @@
 
 # ── 1. choose disk ──────────────────────────────────────────
 ui_step 4 Disk
-if (( NONINTERACTIVE )); then
+if ((NONINTERACTIVE)); then
   [[ -n ${DISK:-} && -b ${DISK:-} && $(disk_type "$DISK") == disk ]] \
     || die "NONINTERACTIVE needs DISK=<whole-disk block device> in answers"
   ok "using DISK from answers: $DISK"
@@ -24,28 +24,35 @@ else
 
     _rc=0
     DISK="$(ui_menu "Select the target disk. AUTO wipes it entirely." "${menu_args[@]}")" || _rc=$?
-    if (( _rc == ${T14S_RC_BACK:-10} )); then
-      unset -v _rc; WIZARD_BACK=1; return 0
-    elif (( _rc != 0 )); then
+    if ((_rc == ${T14S_RC_BACK:-10})); then
+      unset -v _rc
+      WIZARD_BACK=1; return 0
+    elif ((_rc != 0)); then
       die "no disk selected"
     fi
     unset -v _rc
     if [[ $DISK == manual ]]; then
       _rc=0
       DISK="$(WIZARD_CAN_BACK=1 ui_input "Target disk (e.g. /dev/nvme0n1)" "")" || _rc=$?
-      if (( _rc == ${T14S_RC_BACK:-10} )); then unset -v _rc; continue; fi
-      if (( _rc != 0 )); then die "no disk selected"; fi
+      if ((_rc == ${T14S_RC_BACK:-10})); then
+        unset -v _rc; continue
+      fi
+      if ((_rc != 0)); then die "no disk selected"; fi
       unset -v _rc
     fi
-    [[ -b $DISK ]] || { ui_error "Not a block device: ${DISK:-<empty>}"; continue; }
-    [[ $(disk_type "$DISK") == disk ]] || { ui_error "$DISK is not a whole disk."; continue; }
+    [[ -b $DISK ]] || {
+      ui_error "Not a block device: ${DISK:-<empty>}"; continue
+    }
+    [[ $(disk_type "$DISK") == disk ]] || {
+      ui_error "$DISK is not a whole disk."; continue
+    }
     break
   done
 fi
 DISK="$(readlink -f -- "$DISK" 2>/dev/null || printf '%s' "$DISK")"
 
 # SMART health hint before any wipe (skip in Quick VM or when smartctl absent).
-if (( ! ${QUICK_VM:-0} )) && command -v smartctl >/dev/null 2>&1; then
+if ((! ${QUICK_VM:-0})) && command -v smartctl >/dev/null 2>&1; then
   _smart="$(smartctl -H "$DISK" 2>/dev/null | grep -i 'result' | head -1 || true)"
   if [[ -n $_smart ]]; then
     ui_info "SMART health for $DISK:
@@ -54,6 +61,6 @@ $_smart
 Full report later: smartctl -a $DISK"
   fi
   unset -v _smart
-elif (( ! ${QUICK_VM:-0} )); then
+elif ((! ${QUICK_VM:-0})); then
   warn "smartctl not on ISO — pacstrap will not include it unless you add smartmontools"
 fi

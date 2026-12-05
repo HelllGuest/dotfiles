@@ -17,12 +17,13 @@ if [[ $MODE == auto ]]; then
     step "partitioning $DISK (GPT: ${ESP_MB}MB ESP + LUKS)"
     sgdisk --zap-all "$DISK" >/dev/null
     sgdisk -n1:0:+"${ESP_MB}"M -t1:ef00 -c1:EFI "$DISK" >/dev/null
-    sgdisk -n2:0:0     -t2:8309 -c2:cryptroot "$DISK" >/dev/null
+    sgdisk -n2:0:0 -t2:8309 -c2:cryptroot "$DISK" >/dev/null
   else
     step "partitioning $DISK (GPT: ${ESP_MB}MB ESP + root)"
     sgdisk --zap-all "$DISK" >/dev/null
     sgdisk -n1:0:+"${ESP_MB}"M -t1:ef00 -c1:EFI "$DISK" >/dev/null
-    sgdisk -n2:0:0     -t2:8304 -c2:archroot "$DISK" >/dev/null
+    sgdisk -n2:0:0 -t2:8304 -c2:archroot "$DISK" >/dev/null
   fi
-  partprobe "$DISK"; udevadm settle 2>/dev/null || sleep 2
+  partprobe "$DISK"
+  udevadm settle 2>/dev/null || sleep 2
 fi

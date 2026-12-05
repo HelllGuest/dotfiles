@@ -54,7 +54,7 @@ is_thinkpad_t14s() {
 
 is_laptop_chassis() {
   case "$(dmi_field chassis_type)" in
-    8|9|10|11|14|31|32) return 0 ;;
+    8 | 9 | 10 | 11 | 14 | 31 | 32) return 0 ;;
   esac
   return 1
 }

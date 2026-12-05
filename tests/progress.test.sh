@@ -234,8 +234,8 @@ if cfg_run '' CONFIGURE_UI=plain; then
       || fail "OLLAMA skipped off a P15 must report that no module ran (rc=$cfg_rc)"
   fi
   cfg_run '\n' CONFIGURE_UI=plain CONFIGURE_ONCE=1
-  [[ $cfg_rc == 0 && $cfg_ran == firewalld-lab-zones && $cfg_out != *'Stage B main menu'* &&
-    $cfg_out != *'Selected modules finished.'* ]] \
+  [[ $cfg_rc == 0 && $cfg_ran == firewalld-lab-zones && $cfg_out != *'Stage B main menu'*
+    && $cfg_out != *'Selected modules finished.'* ]] \
     || fail "CONFIGURE_ONCE=1: one checklist, no menu, no extra prompt (rc=$cfg_rc)"
   printf '#!/bin/sh\nexit 3\n' >"$CT/security/scripts/firewalld-lab-zones.sh"
   cfg_run '1\n\n3\n' CONFIGURE_UI=plain

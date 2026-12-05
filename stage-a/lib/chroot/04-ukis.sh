@@ -22,7 +22,7 @@ if yn_on "${CLEAN_ESP_ARCH}"; then
   rm -rf /boot/EFI/arch /boot/EFI/Arch /boot/EFI/ARCH 2>/dev/null || true
 fi
 mkdir -p /boot/EFI/Linux
-cat > /etc/mkinitcpio.d/linux-lts.preset <<EOF
+cat >/etc/mkinitcpio.d/linux-lts.preset <<EOF
 # ALL_kver is REQUIRED — mkinitcpio reads the kernel version from this vmlinuz.
 ALL_config="/etc/mkinitcpio.conf"
 ALL_kver="/boot/vmlinuz-linux-lts"
@@ -33,7 +33,7 @@ fallback_uki="/boot/EFI/Linux/arch-linux-lts-fallback.efi"
 fallback_options="-S autodetect"
 EOF
 if yn_on "${INSTALL_LINUX_HARDENED:-N}"; then
-  cat > /etc/mkinitcpio.d/linux-hardened.preset <<EOF
+  cat >/etc/mkinitcpio.d/linux-hardened.preset <<EOF
 ALL_config="/etc/mkinitcpio.conf"
 ALL_kver="/boot/vmlinuz-linux-hardened"
 PRESETS=('default' 'fallback')
@@ -44,7 +44,7 @@ fallback_options="-S autodetect"
 EOF
 fi
 if yn_on "${INSTALL_LINUX_STABLE:-N}"; then
-  cat > /etc/mkinitcpio.d/linux.preset <<EOF
+  cat >/etc/mkinitcpio.d/linux.preset <<EOF
 ALL_config="/etc/mkinitcpio.conf"
 ALL_kver="/boot/vmlinuz-linux"
 PRESETS=('default' 'fallback')
@@ -55,7 +55,7 @@ fallback_options="-S autodetect"
 EOF
 fi
 if yn_on "${INSTALL_LINUX_ZEN:-N}"; then
-  cat > /etc/mkinitcpio.d/linux-zen.preset <<EOF
+  cat >/etc/mkinitcpio.d/linux-zen.preset <<EOF
 ALL_config="/etc/mkinitcpio.conf"
 ALL_kver="/boot/vmlinuz-linux-zen"
 PRESETS=('default' 'fallback')
@@ -70,16 +70,16 @@ mkinitcpio -P
 # drop redundant non-UKI initramfs left by the pacstrap install hook — UKI-only
 # presets won't regenerate them, so this frees ESP space permanently.
 rm -f /boot/initramfs-linux-lts.img /boot/initramfs-linux-lts-fallback.img \
-      /boot/initramfs-linux-hardened.img /boot/initramfs-linux-hardened-fallback.img \
-      /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img \
-      /boot/initramfs-linux-zen.img /boot/initramfs-linux-zen-fallback.img
+  /boot/initramfs-linux-hardened.img /boot/initramfs-linux-hardened-fallback.img \
+  /boot/initramfs-linux.img /boot/initramfs-linux-fallback.img \
+  /boot/initramfs-linux-zen.img /boot/initramfs-linux-zen-fallback.img
 # ESP free-space gate after UKI build (dual UKIs need headroom for updates).
 _esp_free_mb="$(df -Pm /boot 2>/dev/null | awk 'NR==2{print $4}')"
 if [[ ${_esp_free_mb:-} =~ ^[0-9]+$ ]]; then
-  if (( _esp_free_mb < 64 )); then
+  if ((_esp_free_mb < 64)); then
     echo "ERROR: ESP nearly full after UKI build (${_esp_free_mb}MB free). Enlarge ESP or drop optional kernels." >&2
     exit 1
-  elif (( _esp_free_mb < 200 )); then
+  elif ((_esp_free_mb < 200)); then
     say "WARN: ESP low after UKI build (${_esp_free_mb}MB free) — leave room for kernel updates"
   else
     say "ESP free after UKI build: ${_esp_free_mb}MB"
