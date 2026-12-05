@@ -62,8 +62,8 @@ jobs:
           # Pinned (runner-image ShellCheck changes warnings between versions).
           # Bump SHELLCHECK_VERSION and SHELLCHECK_SHA256 together; digest of the
           # release's shellcheck-<version>.linux.x86_64.tar.xz asset.
-          SHELLCHECK_VERSION=v0.12.0
-          SHELLCHECK_SHA256=28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+          SHELLCHECK_VERSION=v0.11.0
+          SHELLCHECK_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
           bin="$RUNNER_TEMP/bin"
           tarball="$RUNNER_TEMP/shellcheck.tar.xz"
           mkdir -p "$bin"
@@ -74,8 +74,7 @@ jobs:
           echo "$bin" >>"$GITHUB_PATH"
           export PATH="$bin:$PATH"
           shellcheck --version
-          # SC2336/SC2337 are new in 0.12 (cp -r, pipefail+grep -q); reviewed, cleanup separate.
-          shellcheck -x -S warning -s bash -e SC2336,SC2337 \
+          shellcheck -x -S warning -s bash \
             install.sh stow-only.sh uninstall.sh t14s-arch-install/install.sh \
             scripts/*.sh scripts/check.d/*.sh \
             provision/scripts/*.sh provision/lib/*.sh provision/steps/*.sh \
@@ -99,7 +98,7 @@ jobs:
           # Pinned (distro shfmt formats differently across versions). Bump
           # .shfmt-version and SHFMT_SHA256 together; digest from the release's
           # shfmt_<version>_linux_amd64 asset.
-          SHFMT_SHA256=f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41
+          SHFMT_SHA256=76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
           ver="$(<.shfmt-version)"
           [[ $ver =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad .shfmt-version: $ver" >&2; exit 1; }
           bin="$RUNNER_TEMP/bin"
@@ -158,9 +157,9 @@ jobs:
             cd stage-a
             bash tests/host-check.test.sh
             bash tests/smoke.test.sh
-            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC2336,SC2337 install.sh
-            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154,SC2336,SC2337 lib/*.sh lib/steps/*.sh lib/chroot/*.sh
-            shellcheck -S warning -e SC2336,SC2337 tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
+            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034 install.sh
+            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154 lib/*.sh lib/steps/*.sh lib/chroot/*.sh
+            shellcheck -S warning tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
           )
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

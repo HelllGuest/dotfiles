@@ -11,5 +11,5 @@
 6430ddac65956c20f2f86c1414c62e91d3a0afdd
 # style(install): apply shfmt to touched shell scripts
 28a797f89a0572c160007ea349f414e759a9cb34
-# style: apply shfmt 3.15 to branch shell files
-b032a91a33dd66bbc5b563533fabea83d48d6737
+# style: restore shfmt 3.14 formatting
+f2787b61a863df468d4809d82ddf43b7a2a4fba9
