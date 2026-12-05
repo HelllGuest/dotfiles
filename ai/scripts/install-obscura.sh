@@ -6,7 +6,7 @@
 # Docs: https://docs.obscura.sh/
 #
 # Env:
-#   OBSCURA_VERSION   release tag (default: v0.2.7 pinned)
+#   OBSCURA_VERSION   release tag (default: v0.2.8 pinned)
 #   OBSCURA_SHA256    expected archive digest (required if version/variant not in map)
 #   OBSCURA_VARIANT   archive suffix: "" | stealth | no-render | no-render-stealth
 #                     default: stealth (render + stealth)
@@ -24,7 +24,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OBSCURA_BIN_DIR="${OBSCURA_BIN_DIR:-$HOME/.local/bin}"
 OBSCURA_VARIANT="${OBSCURA_VARIANT:-stealth}"
 # Pin by default; bump tag + digests together from GitHub release asset digests.
-OBSCURA_VERSION="${OBSCURA_VERSION:-v0.2.7}"
+OBSCURA_VERSION="${OBSCURA_VERSION:-v0.2.8}"
 OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 
 die() {
@@ -58,18 +58,18 @@ esac
 tag="$OBSCURA_VERSION"
 [[ "$tag" == v* ]] || tag="v$tag"
 
-# Digests for pinned v0.2.7 linux assets (GitHub release). Override with OBSCURA_SHA256.
+# Digests for pinned v0.2.8 linux assets (GitHub release). Override with OBSCURA_SHA256.
 obscura_expected_sha() {
   local key="$1"
   case "$key" in
-    x86_64-linux) echo 11b53d27cd743e00e196e216920e7f3f794cf378e3f1792b8d25d3beabaf9cad ;;
-    x86_64-linux-stealth) echo 1d6514beacef9fe75671f4bf7a66d3a7bceef9bde39f8156d1ca4a701eb1e216 ;;
-    x86_64-linux-no-render) echo d64c8521b95bb7cd0efb479b29c88bb5cd297949f6ccf2b7cca82f40e8d26948 ;;
-    x86_64-linux-no-render-stealth) echo d6137f391e0bb5332dc06489eb6df37da5efa25870a6bcc90a89ecf3abfa85cb ;;
-    aarch64-linux) echo 4ee0aeeb38fa8bb2cb004ba104abe1c79f1bdfd02f51672c694e8234a5ae0e5c ;;
-    aarch64-linux-stealth) echo f51167d7ae98be6c6327d3e7e015e74430e190ea6846589e3c131e10641a52b7 ;;
-    aarch64-linux-no-render) echo f3cc7010c1f9ffb0d374a12cb0cbfb4744bf05232352a76a3845d98019160601 ;;
-    aarch64-linux-no-render-stealth) echo 9ab81a83db31be4da8f6690ee1b2e564092ca5ce28033f00eea2d6e0074902e9 ;;
+    x86_64-linux) echo f651a7f478affbc386d2b1a64b8583893b7d81760fb00de7b1ce75a7f8c244ec ;;
+    x86_64-linux-stealth) echo d0238212da6f6951928826c992071d0cf77f6fd6f7061899758799dbbd25c245 ;;
+    x86_64-linux-no-render) echo e83dbb78f09245b89cca32a06a238c801d6405901539ab6b6c57a0c08e9a13bf ;;
+    x86_64-linux-no-render-stealth) echo 0779a1ad44ba25b0ccc7ba5288a77411ccd21f38aa35dfa8c534a0767ac78ac2 ;;
+    aarch64-linux) echo 8992da970524571f6d41973b66f0f868098db78078e9268118e2d903608a905f ;;
+    aarch64-linux-stealth) echo 667d7a11227ab740ade0cc8859cb0005bfd750b0c586212bed3fb9bca7518991 ;;
+    aarch64-linux-no-render) echo b6118ee6bb285cb41752da5bb6c2d21e9d304a22f41b39908e5d9be069bbb66d ;;
+    aarch64-linux-no-render-stealth) echo a5ec390a9ec1b54e5b8b497c6a1b6609087a318c21b5cc3b4df9bb8276092cce ;;
     *) echo "" ;;
   esac
 }
@@ -78,8 +78,8 @@ asset="obscura-${arch_tag}${suffix}.tar.gz"
 url="https://github.com/h4ckf0r0day/obscura/releases/download/${tag}/${asset}"
 expected_sha="${OBSCURA_SHA256:-}"
 if [[ -z "$expected_sha" ]]; then
-  if [[ "$tag" != "v0.2.7" ]]; then
-    die "OBSCURA_SHA256 required when OBSCURA_VERSION is not v0.2.7 (got $tag)"
+  if [[ "$tag" != "v0.2.8" ]]; then
+    die "OBSCURA_SHA256 required when OBSCURA_VERSION is not v0.2.8 (got $tag)"
   fi
   expected_sha="$(obscura_expected_sha "${arch_tag}${suffix}")"
   [[ -n "$expected_sha" ]] || die "no pinned SHA for ${arch_tag}${suffix}; set OBSCURA_SHA256"

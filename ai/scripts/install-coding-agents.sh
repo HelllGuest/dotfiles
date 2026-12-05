@@ -10,11 +10,11 @@
 # Env:
 #   OPENCODE_NPM_SPEC         default opencode-ai@1.19.6
 #   INSTALL_GEMINI_CLI=1      opt-in: install pinned @google/gemini-cli
-#   GEMINI_NPM_SPEC           default @google/gemini-cli@0.71.1
+#   GEMINI_NPM_SPEC           default @google/gemini-cli@0.72.0
 #   INSTALL_GEMINI_EXTENSIONS=1  opt-in: install official security + flutter Gemini CLI extensions
-#   REA_AGENTS_VERSION        default 6.10.1 (MCP npx pin; match labs/lab-re)
+#   REA_AGENTS_VERSION        default 7.0.0 (MCP npx pin; match labs/lab-re)
 #   SKIP_CAVEMAN_OPENCODE=1   skip caveman --only opencode
-#   CAVEMAN_TAG               forwarded to install-caveman pins (default v4.2.0)
+#   CAVEMAN_TAG               forwarded to install-caveman pins (default v5.1.0)
 #
 # Usage:
 #   bash ai/scripts/install-coding-agents.sh
@@ -25,8 +25,8 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OPENCODE_NPM_SPEC="${OPENCODE_NPM_SPEC:-opencode-ai@1.19.6}"
-GEMINI_NPM_SPEC="${GEMINI_NPM_SPEC:-@google/gemini-cli@0.71.1}"
-REA_AGENTS_VERSION="${REA_AGENTS_VERSION:-6.10.1}"
+GEMINI_NPM_SPEC="${GEMINI_NPM_SPEC:-@google/gemini-cli@0.72.0}"
+REA_AGENTS_VERSION="${REA_AGENTS_VERSION:-7.0.0}"
 OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 JADX_JAR="${XDG_DATA_HOME:-$HOME/.local/share}/rea/jadx-headless-mcp-0.8.0-all.jar"
 GHIDRA_INSTALL_DIR="${GHIDRA_INSTALL_DIR:-/opt/ghidra}"
@@ -54,8 +54,8 @@ install_caveman_opencode() {
   done
   local tmp tag sha got caveman_dir
   caveman_dir="${XDG_DATA_HOME:-$HOME/.local/share}/caveman"
-  tag="${CAVEMAN_TAG:-v4.2.0}"
-  sha="${CAVEMAN_INSTALL_SHA256:-ee97bd7e6a6dad90f464b0a86b401e0d467f18db8e46178979823c2f23233740}"
+  tag="${CAVEMAN_TAG:-v5.1.0}"
+  sha="${CAVEMAN_INSTALL_SHA256:-6d99df3d55efc8aff16b19da320e36b9a1a45852c4038fe8a4253a30d615238a}"
   if [[ -f "$caveman_dir/installer/install.js" ]]; then
     CAVEMAN_REF="$tag" node "$caveman_dir/installer/install.js" --only opencode --non-interactive --force \
       || warn "caveman opencode local install failed"

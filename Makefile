@@ -31,7 +31,9 @@ lint: ## Run bash -n and ShellCheck on all scripts
 	@while IFS= read -r -d '' f; do bash -n "$$f"; done < <(find scripts system ai desktop security provision builds labs -type f -name '*.sh' -print0)
 	@bash -n install.sh stow-only.sh uninstall.sh t14s-arch-install/install.sh
 	@while IFS= read -r -d '' f; do bash -n "$$f"; done < <(find profiles -type f -name '*.sh' -print0 2>/dev/null || true)
-	@shellcheck -x -S warning -s bash \
+	# SC2336/SC2337 are new in ShellCheck 0.12 (cp -r and pipefail+grep -q);
+	# the existing patterns were reviewed and a cleanup is tracked separately.
+	@shellcheck -x -S warning -s bash -e SC2336,SC2337 \
 		install.sh stow-only.sh uninstall.sh t14s-arch-install/install.sh \
 		scripts/*.sh scripts/check.d/*.sh \
 		provision/scripts/*.sh provision/lib/*.sh provision/steps/*.sh \
@@ -79,9 +81,9 @@ test-stage-a: ## Run Stage A (stage-a/) tests and ShellCheck
 	@cd stage-a && \
 		bash tests/host-check.test.sh && \
 		bash tests/smoke.test.sh && \
-		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034 install.sh && \
-		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154 lib/*.sh lib/steps/*.sh lib/chroot/*.sh && \
-		shellcheck -S warning tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
+		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC2336,SC2337 install.sh && \
+		shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154,SC2336,SC2337 lib/*.sh lib/steps/*.sh lib/chroot/*.sh && \
+		shellcheck -S warning -e SC2336,SC2337 tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
 
 check: ## Run Stage B health check (scripts/check.sh --post)
 	@bash scripts/check.sh --post

@@ -5,12 +5,12 @@
 # ~/.headroom/bin, which Headroom purges on init/wrap).
 #
 # Env:
-#   RTK_VERSION   default v1.2.1
+#   RTK_VERSION   default v1.3.0
 #   RTK_SHA256    expected SHA-256 for rtk-x86_64-unknown-linux-musl.tar.gz
 set -euo pipefail
 
-RTK_VERSION="${RTK_VERSION:-v1.2.1}"
-RTK_SHA256="${RTK_SHA256:-75f64525711be935657a6b228d929c24bd9d1ab7d640ea374a8b913e5b5bac05}"
+RTK_VERSION="${RTK_VERSION:-v1.3.0}"
+RTK_SHA256="${RTK_SHA256:-cdef84131115926a1a9c42aa4ec24cdadfac430d757f90424d3c07876aa83163}"
 RTK_ARCH="$(uname -m)"
 RTK_INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/rtk"
 RTK_BIN_LINK="${HOME}/.local/bin/rtk"

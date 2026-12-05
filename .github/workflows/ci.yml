@@ -62,8 +62,8 @@ jobs:
           # Pinned (runner-image ShellCheck changes warnings between versions).
           # Bump SHELLCHECK_VERSION and SHELLCHECK_SHA256 together; digest of the
           # release's shellcheck-<version>.linux.x86_64.tar.xz asset.
-          SHELLCHECK_VERSION=v0.11.0
-          SHELLCHECK_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+          SHELLCHECK_VERSION=v0.12.0
+          SHELLCHECK_SHA256=28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
           bin="$RUNNER_TEMP/bin"
           tarball="$RUNNER_TEMP/shellcheck.tar.xz"
           mkdir -p "$bin"
@@ -74,7 +74,8 @@ jobs:
           echo "$bin" >>"$GITHUB_PATH"
           export PATH="$bin:$PATH"
           shellcheck --version
-          shellcheck -x -S warning -s bash \
+          # SC2336/SC2337 are new in 0.12 (cp -r, pipefail+grep -q); reviewed, cleanup separate.
+          shellcheck -x -S warning -s bash -e SC2336,SC2337 \
             install.sh stow-only.sh uninstall.sh t14s-arch-install/install.sh \
             scripts/*.sh scripts/check.d/*.sh \
             provision/scripts/*.sh provision/lib/*.sh provision/steps/*.sh \
@@ -157,12 +158,12 @@ jobs:
             cd stage-a
             bash tests/host-check.test.sh
             bash tests/smoke.test.sh
-            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034 install.sh
-            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154 lib/*.sh lib/steps/*.sh lib/chroot/*.sh
-            shellcheck -S warning tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
+            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC2336,SC2337 install.sh
+            shellcheck -S warning -e SC2015,SC2086,SC2162,SC2034,SC1090,SC1091,SC2154,SC2336,SC2337 lib/*.sh lib/steps/*.sh lib/chroot/*.sh
+            shellcheck -S warning -e SC2336,SC2337 tests/lib/*.sh tests/host-check.sh tests/host-check.test.sh tests/vm-run.sh tests/vm-bootstrap.sh tests/vm-dual-bootstrap.sh
           )
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
 

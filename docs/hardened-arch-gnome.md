@@ -1210,7 +1210,7 @@ Installed or wired by `./install.sh`; documented once in the README:
 *(Post-boot — run from `~/dotfiles` after Phase 27.)*
 
 ```bash
-# preferred RE stack (JDK21 + Ghidra + jadx + rizin + rea-agents@6.10.1):
+# preferred RE stack (JDK21 + Ghidra + jadx + rizin + rea-agents@7.0.0):
 lab-re --check && lab-re
 # optional host cargo CLI when pacman ghidra is installed:
 bash ai/scripts/install-ghidra-cli.sh

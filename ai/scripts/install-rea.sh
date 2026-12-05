@@ -31,7 +31,7 @@ JADX_VER="0.8.0"
 JADX_SHA256="4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372"
 JADX_URL="https://github.com/1013503897/jadx-headless-mcp/releases/download/v${JADX_VER}/jadx-headless-mcp-${JADX_VER}-all.jar"
 # Keep in sync with ai/scripts/install-coding-agents.sh (REA_AGENTS_VERSION)
-REA_AGENTS_VERSION="${REA_AGENTS_VERSION:-6.10.1}"
+REA_AGENTS_VERSION="${REA_AGENTS_VERSION:-7.0.0}"
 REA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/rea"
 JADX_JAR="${REA_DIR}/jadx-headless-mcp-${JADX_VER}-all.jar"
 GHIDRA_INSTALL_DIR="${GHIDRA_INSTALL_DIR:-/opt/ghidra}"

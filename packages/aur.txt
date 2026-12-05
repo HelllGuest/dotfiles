@@ -1,6 +1,5 @@
 blesh-git
 forgit
-gnome-shell-extension-just-perfection-desktop
 vscodium-bin
 flutter-bin
 cursor-bin

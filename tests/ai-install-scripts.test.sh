@@ -37,9 +37,9 @@ done
 grep -q 'cloudflare/skills' "$ROOT/packages/agent-skills.txt" \
   || fail "agent-skills manifest missing cloudflare pack"
 
-grep -q 'CAVEMAN_TAG:-v4.2.0' "$ROOT/ai/scripts/install-caveman.sh" \
+grep -q 'CAVEMAN_TAG:-v5.1.0' "$ROOT/ai/scripts/install-caveman.sh" \
   || fail "caveman tag pin missing"
-grep -q 'ee97bd7e6a6dad90f464b0a86b401e0d467f18db8e46178979823c2f23233740' \
+grep -q '6d99df3d55efc8aff16b19da320e36b9a1a45852c4038fe8a4253a30d615238a' \
   "$ROOT/ai/scripts/install-caveman.sh" || fail "caveman SHA-256 pin missing"
 grep -q 'SKIP_SKILL_SYNC' "$ROOT/ai/scripts/install-caveman.sh" \
   || fail "caveman SKIP_SKILL_SYNC missing"
@@ -60,9 +60,9 @@ grep -q 'install-ponytail.sh' <(stageb_source "$ROOT") \
   || fail "install.sh must call install-ponytail.sh"
 grep -q 'claude mcp add -s user obscura' "$ROOT/ai/scripts/install-obscura.sh" \
   || fail "install-obscura.sh must register obscura at Claude user scope (-s user)"
-grep -q 'OBSCURA_VERSION:-v0.2.7' "$ROOT/ai/scripts/install-obscura.sh" \
+grep -q 'OBSCURA_VERSION:-v0.2.8' "$ROOT/ai/scripts/install-obscura.sh" \
   || fail "install-obscura.sh must pin OBSCURA_VERSION"
-grep -q '1d6514beacef9fe75671f4bf7a66d3a7bceef9bde39f8156d1ca4a701eb1e216' \
+grep -q 'd0238212da6f6951928826c992071d0cf77f6fd6f7061899758799dbbd25c245' \
   "$ROOT/ai/scripts/install-obscura.sh" || fail "install-obscura.sh missing stealth x86_64 SHA-256 pin"
 grep -q 'sha256sum' "$ROOT/ai/scripts/install-obscura.sh" \
   || fail "install-obscura.sh must verify SHA-256 before install"
@@ -460,7 +460,7 @@ grep -q 'pacman.txt' "$ROOT/CONTRIBUTING.md" \
   || fail "CONTRIBUTING profiles must mention pacman-then-profile"
 
 # Finding fixes: REA pin parity, install order, soft-link sync
-grep -q 'REA_AGENTS_VERSION:-6.10.1' "$ROOT/ai/scripts/install-rea.sh" \
+grep -q 'REA_AGENTS_VERSION:-7.0.0' "$ROOT/ai/scripts/install-rea.sh" \
   || fail "install-rea must pin REA_AGENTS_VERSION like coding-agents / lab-re"
 grep -q 'rea-agents@latest' "$ROOT/ai/scripts/install-rea.sh" \
   && fail "install-rea must not use rea-agents@latest"

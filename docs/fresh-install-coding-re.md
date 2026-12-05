@@ -47,7 +47,7 @@ Sanity check: `bash ~/dotfiles/scripts/check.sh --all`, `fnm current`, `podman i
 
 ### AI Reverse Engineering (MCP & Skills)
 
-Prefer containerized REA inside `lab-re` (`rea-agents@6.10.1` + JDK 21 + Ghidra + jadx + rizin). Host `ai/scripts/install-rea.sh` is optional (needs JDK ≥ 21). RE skills (`packages/agent-skills-re.txt`: `leanrea`, `reverse-engineering`, `android-reverse-engineering`, `ghidra-iterative-re`, `firmware-*`, `ghidra-cli-host`) install via `bash ai/scripts/install-re-skills.sh`.
+Prefer containerized REA inside `lab-re` (`rea-agents@7.0.0` + JDK 21 + Ghidra + jadx + rizin). Host `ai/scripts/install-rea.sh` is optional (needs JDK ≥ 21). RE skills (`packages/agent-skills-re.txt`: `leanrea`, `reverse-engineering`, `android-reverse-engineering`, `ghidra-iterative-re`, `firmware-*`, `ghidra-cli-host`) install via `bash ai/scripts/install-re-skills.sh`.
 
 ```bash
 lab-re --check && lab-re
