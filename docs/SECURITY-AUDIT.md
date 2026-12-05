@@ -146,7 +146,12 @@ audit, no secrets were printed, and no destructive host commands ran.
 > btrfs root via `findmnt` with an `EXIT` unmount trap, and `vpn-location-sync.sh`
 > writes a neutral `0.0` placeholder on lookup failure. As of 2026-11-25,
 > `stage-a/` (formerly `t14s-arch-install/`) is merged into this monorepo and CI runs ShellCheck plus
-> the Stage A test suite (`host-check.test.sh` and `smoke.test.sh`).
+> the Stage A test suite (`host-check.test.sh` and `smoke.test.sh`). As of 2026-12-05, package
+> installs share `install_pkgs` (`-Syu`, per-package retry, final missing check);
+> `git-setup.sh` installs `pinentry` (the `pinentry-gnome3` package name never existed); a failed
+> font/GNOME/Neovim/firewalld step returns nonzero instead of printing success, a missing extension
+> is an error while an installed-but-not-yet-loaded one is a re-login warning, and `check.sh` covers
+> `pinentry-gnome3`, `gcc`, `make` and `tree-sitter`.
 
 ## Actions for the operator
 

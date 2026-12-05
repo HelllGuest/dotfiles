@@ -12,7 +12,21 @@
 if section_picked zsh; then
   ZSH_PACKAGES=(zsh git stow fzf eza bat zoxide starship atuin fastfetch btop vivid)
   ZSH_STOW_PACKAGES=(zsh starship atuin fastfetch btop)
-  run_step "zsh packages" sudo pacman -S --needed --noconfirm "${ZSH_PACKAGES[@]}"
+  # shellcheck source=provision/lib/pkg-lists.sh
+  source provision/lib/pkg-lists.sh
+  advance_progress "zsh packages"
+  # install_pkgs is a shell function: run_step's generic "re-run: install_pkgs …"
+  # hint is not runnable, so name the actual installer invocation instead.
+  install_pkgs "${ZSH_PACKAGES[@]}" \
+    || fail_step "zsh packages failed — re-run: ./install.sh --zsh"
+  # Same -Syu caveat as 10-packages.sh: a kernel upgrade removes the running
+  # modules, and 25-zram.sh below loads one.
+  if [ ! -d "${DOTFILES_MODULES_ROOT:-}/usr/lib/modules/$(uname -r)" ]; then
+    fail_step "Kernel upgraded during this run (running $(uname -r) has no modules left): reboot, then re-run ./install.sh"
+  fi
+  # A batch that lost zoxide must not leave the section looking green: the zsh
+  # config hooks it for `cd`/`j`.
+  need_cmd zoxide "zoxide (zsh cd hook)" "zsh packages step"
   advance_progress "zsh configs"
   if need_cmd stow "zsh configs" "zsh packages step"; then
     # Only the Stage A seeds: /etc/skel has no file these packages replace,

@@ -106,6 +106,12 @@ exec zsh
 reboot                                    # required on P15 so UKI loads nvidia_drm.modeset
 ```
 
+Reduced presets/sections do not install the base package list: the **Dotfiles & desktop**
+(stow, desktop, dev, check) and **AI & RE stack** (ai, check) presets assume `packages`
+already ran. Use the full install, the **core** preset, or `--only packages` for
+`packages/pacman.txt` (which includes `zoxide` and the other shell tools); `--zsh`
+installs its own shell toolset.
+
 #### Script execution order (fresh machine)
 
 ```text
@@ -128,7 +134,7 @@ reject EUID==0 → parse flags (--all/--minimal/--zsh/--no-ai/--gui/--tui/--plai
 → privacy-hardener.sh → ops-hygiene.sh → firewalld-tailscale.sh → check.sh → validate-configs.sh
 ```
 
-Nothing fails silently: every failed step or missing prerequisite is recorded and `./install.sh` exits 1 at the end.
+Nothing fails silently: every failed step or missing prerequisite is recorded and `./install.sh` exits 1 at the end. Package scripts share `install_pkgs` (`provision/lib/pkg-lists.sh`): `-Syu`, a per-package retry that keeps going after a failed target, and a final check for anything still missing. Because a standalone script that uses it runs `-Syu`, it can upgrade the kernel; reboot before using module-loading features if it does. A failed font, GNOME, Neovim, firewalld, or missing-extension step returns nonzero instead of printing success.
 
 * **GPU filtering:** `pacman.txt` skips Intel GPU packages on T14s AMD and installs NVIDIA packages only when `has_nvidia_gpu` detects a PCI `10de` display device (Optimus config lives in `profiles/thinkpad-p15.sh`).
 * **Config only (no root):** `./stow-only.sh` (stows `$HOME` packages and enables `tmp-semgrep-cleanup.timer`; skips `/etc`, `zram`, `gdm`).
@@ -195,7 +201,7 @@ GNOME_EXT_FETCH=1 bash desktop/scripts/install-extensions.sh
 # or single extension: bash desktop/scripts/fetch-gnome-extensions.sh --only dash2dock-lite@icedman.github.com
 ```
 
-Downloads and SHA-256-verifies all 11 EGO zips (Caffeine, Blur My Shell, Dash2Dock Animated, and the Full pack) with GNOME 51 metadata patches where needed. Log out and back in on Wayland after installing.
+Downloads and SHA-256-verifies all 11 EGO zips (Caffeine, Blur My Shell, Dash2Dock Animated, and the Full pack) with GNOME 51 metadata patches where needed. Log out and back in on Wayland after installing. `install-extensions.sh` exits nonzero only when a listed extension is **not installed**; an extension unpacked in the current session is reported as a re-login warning, so log out/in and re-run it (the enabled state is kept by `gsettings`).
 
 #### How to: `git-setup.sh` (identity / hooks)
 
@@ -271,6 +277,8 @@ sudo firewall-cmd --permanent --zone=lab-malware --list-all
 # target: DROP; masquerade: no; interfaces: virbr-malware; sources: 192.168.200.0/24
 ```
 
+`firewalld-tailscale.sh` (run by `./install.sh` only when both `tailscale` and `firewall-cmd` are present) exits nonzero if firewalld is inactive or a rule command fails; bring firewalld up with this script first.
+
 `virbr-malware` sets `zone="lab-malware"` and `<dns enable="no"/>` (DHCP only, advertises `192.168.200.1` for INetSim; override bind IP with `LAB_CAPTURE_BIND`; Alpine detonation guest password defaults to `DETONATE_LINUX_PASS=detonate`; no ICMP). Lab wrappers (`lab-triage`, `lab-re`, `lab-android`, `lab-web`, `lab-detonate`, `lab-mcp`) refuse mounting `$HOME`, dotfiles, `/srv/lab/samples`, system paths, or socket dirs as `/work` and fall back to `/srv/lab/out` — `cd` into a project dir first. Run `bash labs/scripts/labs-setup.sh` once before the wrappers: it creates `/srv/lab/{samples,out}` and the Podman images. Until then `lab-*` exits with `/srv/lab/samples missing` (or a missing `localhost/lab-*:latest`); the first `lab-android` start also seeds the Flutter/SDK volumes over the network. Full RE & disposable Kali guide: [docs/fresh-install-coding-re.md](docs/fresh-install-coding-re.md).
 
 #### How to: Stage B on a Stage A qcow2
@@ -305,6 +313,9 @@ The guest gets `$WORK/stageb-src`: the repo's tracked and unignored files only (
 | `s2idle [deep]` after BIOS or kernel changes | BIOS Sleep set to Linux/S3 or cmdline drift | BIOS Sleep = Windows and Linux; `bash system/scripts/system-setup.sh`; reboot |
 | Charge thresholds reset on boot | Missing tmpfiles or late-boot unit | `bash system/scripts/thinkpad-charge-thresholds.sh` |
 | `check.sh`: Chrome/Brave policies ✗ | `/etc` policy files missing or stale | `bash security/scripts/browser-hardening.sh` |
+| `check.sh`: `pinentry-gnome3 is missing` | GPG pinentry absent (older `git-setup.sh` asked for a nonexistent package) | `sudo pacman -S pinentry && bash desktop/scripts/git-setup.sh` |
+| `firewalld-tailscale.sh`: firewalld inactive/missing | Firewall not configured before the Tailscale rules | `sudo systemctl enable --now firewalld && bash security/scripts/firewalld-lab-zones.sh`, then re-run `./install.sh`/`make check` |
+| `install-extensions.sh`: installed but not loaded (log out/in) | Extension was unpacked in the current Shell session | Log out and back in (Wayland), then `bash desktop/scripts/install-extensions.sh`; only a genuinely missing extension is an error |
 | `virbr-malware` under `libvirt` / `INVALID_ZONE` | Lab zones not configured before `labs-setup.sh` | `bash security/scripts/firewalld-lab-zones.sh` |
 | `lab: refusing to mount /home/… as /work` | Expected safety guardrail (`labs/lib/lab-workdir.sh`) | `cd ~/path/to/project` before running `lab-*` |
 | `lab-*`: `/srv/lab/samples missing` or `localhost/lab-*:latest` not found | Lab host dirs/images never built on this host | `bash labs/scripts/labs-setup.sh` (sudo, multi-GB builds) |

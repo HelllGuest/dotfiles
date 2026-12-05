@@ -291,8 +291,8 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
       full "Full install — all standard sections" \
       core "Core system (packages, profile, stow, shell, dev, check)" \
       zsh "Minimal shell (zsh, plugins, prompt & CLI rice configs)" \
-      desktop "Dotfiles & desktop (stow, desktop, dev, check)" \
-      ai "AI & RE stack (ai, check)" \
+      desktop "Dotfiles & desktop (stow, desktop, dev, check; packages assumed)" \
+      ai "AI & RE stack (ai, check; packages assumed)" \
       configure "Stage B modules (configure.sh: firewalld, labs, rice)" \
       check "Health check & config validation only" \
       quit "Quit")

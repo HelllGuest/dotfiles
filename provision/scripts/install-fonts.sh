@@ -1,9 +1,15 @@
 #!/bin/bash
 
 # install-fonts.sh
-# Top Nerd Fonts for terminals, Starship, and editors.
+# Top Nerd Fonts for terminals, Starship, and editors. Fails (nonzero) when the
+# package batch or the Nerd Font verification fails; no "installed" success on
+# a swallowed pacman error.
 
 set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
 
 echo "Installing fonts..."
 
@@ -34,13 +40,21 @@ UI_FONTS=(
   noto-fonts-emoji
 )
 
-sudo pacman -S --needed --noconfirm \
-  "${NERD_FONTS[@]}" \
-  "${UI_FONTS[@]}" \
-  || echo "Sudo failed. Fonts not installed."
+if ! install_pkgs "${NERD_FONTS[@]}" "${UI_FONTS[@]}"; then
+  echo "✗ fonts not installed (see pacman above)" >&2
+  exit 1
+fi
 
 fc-cache -fv
-echo "Fonts installed and cache updated."
+# grep -c (not -q): -q closes the pipe early and pipefail would read that as a
+# failed pipeline even when fonts exist.
+_nerd_count="$(fc-list : family 2>/dev/null | grep -ci 'Nerd Font' || true)"
+if [ "${_nerd_count:-0}" -eq 0 ]; then
+  echo "✗ no Nerd Fonts found after install" >&2
+  exit 1
+fi
+unset _nerd_count
+echo "✓ fonts installed and cache updated"
 
 echo ""
 echo "Installed Nerd Fonts:"

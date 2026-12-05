@@ -2,7 +2,8 @@
 # Hardening & safety tests for previously untested scripts:
 # minimal-stow.sh, zram-setup.sh, tmp-to-disk.sh, rebuild-v3.sh, post-update.sh,
 # restore-gsettings.sh, install-photogimp.sh, fetch-gnome-extensions.sh,
-# install-dash2dock.sh, install-extensions.sh, location-setup.sh.
+# install-dash2dock.sh, install-extensions.sh, firewalld-tailscale.sh,
+# location-setup.sh.
 set -euo pipefail
 # Scripts resolve XDG_*_HOME before $HOME: drop the session's values so a
 # fake HOME is honored (otherwise they write into the real ~/.config).
@@ -319,6 +320,60 @@ printf '#!/bin/sh\nexit 0\n' >"$_ibin/gsettings"
 chmod +x "$_ibin/"*
 PATH="$_ibin:$PATH" bash "$IE" >/dev/null \
   || fail "install-extensions.sh must not crash on empty gsettings output"
+
+# Behavioral: an installed extension the running Shell does not know yet needs
+# a re-login (warning, exit 0); a missing extension is a failure.
+_ie_repo="$T/ie_repo"
+mkdir -p "$_ie_repo/desktop/scripts" "$_ie_repo/desktop/gnome" "$_ie_repo/data"
+cp "$IE" "$_ie_repo/desktop/scripts/install-extensions.sh"
+printf '%s\n' 'test@uuid' >"$_ie_repo/desktop/gnome/extensions.txt"
+printf '#!/bin/sh\nexit 2\n' >"$_ibin/gnome-extensions"
+printf '#!/bin/sh\nexit 0\n' >"$_ibin/gsettings"
+chmod +x "$_ibin/gnome-extensions" "$_ibin/gsettings"
+mkdir -p "$_ie_repo/data/gnome-shell/extensions/test@uuid"
+PATH="$_ibin:$PATH" XDG_DATA_HOME="$_ie_repo/data" \
+  bash "$_ie_repo/desktop/scripts/install-extensions.sh" >"$T/ie_relogin.out" 2>&1 \
+  || fail "install-extensions.sh must exit 0 when an installed extension needs a re-login"
+grep -q 'log out/in' "$T/ie_relogin.out" \
+  || fail "install-extensions.sh must say to log out/in for an unloaded extension"
+rm -rf "$_ie_repo/data/gnome-shell/extensions/test@uuid"
+if PATH="$_ibin:$PATH" XDG_DATA_HOME="$_ie_repo/data" \
+  bash "$_ie_repo/desktop/scripts/install-extensions.sh" >"$T/ie_missing.out" 2>&1; then
+  fail "install-extensions.sh must exit 1 when a listed extension is not installed"
+fi
+grep -q 'not installed: test@uuid' "$T/ie_missing.out" \
+  || fail "install-extensions.sh must name the missing extension"
+
+# Behavioral: firewalld-tailscale.sh fails on missing/inactive firewalld and on
+# a failed rule command, instead of printing success.
+_FW="$ROOT/security/scripts/firewalld-tailscale.sh"
+_fwbin="$T/fwbin"
+mkdir -p "$_fwbin" "$T/fw_missing"
+printf '#!/bin/sh\nexec "$@"\n' >"$_fwbin/sudo"
+printf '#!/bin/sh\n[ "$1" = is-active ] && exit "${FW_ACTIVE:-0}"\nexit 0\n' >"$_fwbin/systemctl"
+printf '#!/bin/sh\n[ "${FW_FAIL_ON:-}" = "$1" ] && exit 1\nexit 0\n' >"$_fwbin/firewall-cmd"
+cp "$_fwbin/sudo" "$_fwbin/systemctl" "$T/fw_missing/"
+chmod +x "$_fwbin/"* "$T/fw_missing/"*
+if PATH="$T/fw_missing" "$BASH" "$_FW" >"$T/fw_missing.out" 2>&1; then
+  fail "firewalld-tailscale.sh must fail when firewall-cmd is missing"
+fi
+grep -q 'firewall-cmd missing' "$T/fw_missing.out" \
+  || fail "firewalld-tailscale.sh must report the missing firewall-cmd"
+if PATH="$_fwbin" FW_ACTIVE=1 "$BASH" "$_FW" >"$T/fw_inactive.out" 2>&1; then
+  fail "firewalld-tailscale.sh must fail when firewalld is inactive"
+fi
+grep -q 'firewalld inactive' "$T/fw_inactive.out" \
+  || fail "firewalld-tailscale.sh must report inactive firewalld"
+if PATH="$_fwbin" FW_FAIL_ON=--reload "$BASH" "$_FW" >"$T/fw_fail.out" 2>&1; then
+  fail "firewalld-tailscale.sh must fail when a firewall-cmd rule fails"
+fi
+if grep -q '✓ Tailscale firewalld rules applied' "$T/fw_fail.out"; then
+  fail "firewalld-tailscale.sh must not print success after a failed rule"
+fi
+PATH="$_fwbin" "$BASH" "$_FW" >"$T/fw_ok.out" 2>&1 \
+  || fail "firewalld-tailscale.sh must succeed with active firewalld"
+grep -q '✓ Tailscale firewalld rules applied' "$T/fw_ok.out" \
+  || fail "firewalld-tailscale.sh must print success on a clean run"
 
 # --- 9. location-setup.sh + vpn-location-sync.sh trap --------------------------
 LS="$ROOT/security/scripts/location-setup.sh"

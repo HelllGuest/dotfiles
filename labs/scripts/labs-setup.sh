@@ -3,10 +3,16 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
 LAB_ROOT="${LAB_ROOT:-/srv/lab}"
 
 echo "→ Ensuring podman + bubblewrap..."
-sudo pacman -S --needed --noconfirm podman podman-compose bubblewrap buildah
+install_pkgs podman podman-compose bubblewrap buildah \
+  || {
+    echo "✗ lab host packages not installed" >&2
+    exit 1
+  }
 
 echo "→ Creating $LAB_ROOT/{samples,out}..."
 sudo install -d -m 0755 -o root -g root "$LAB_ROOT"

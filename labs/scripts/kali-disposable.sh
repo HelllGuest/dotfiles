@@ -36,6 +36,8 @@ _kali_cleanup() { ((${#_KALI_TMP[@]})) && rm -rf -- "${_KALI_TMP[@]}" || true; }
 trap _kali_cleanup EXIT
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
 VM_NAME="${KALI_VM_NAME:-kali-disposable}"
 VM_DIR="${KALI_VM_DIR:-/var/lib/libvirt/images/kali-disposable}"
 BASE_IMG="$VM_DIR/kali-base.qcow2"
@@ -155,9 +157,9 @@ uri() {
 
 cmd_setup_host() {
   echo "→ installing host virt stack..."
-  sudo_do pacman -S --needed --noconfirm \
-    libvirt qemu-desktop edk2-ovmf dnsmasq iptables-nft virt-manager \
-    virt-install libguestfs
+  install_pkgs libvirt qemu-desktop edk2-ovmf dnsmasq iptables-nft virt-manager \
+    virt-install libguestfs \
+    || die "host virt packages not installed (see pacman above)"
   sudo_do systemctl enable --now libvirtd.service
   sudo_do systemctl enable --now virtnetworkd.service 2>/dev/null || true
   # default NAT network

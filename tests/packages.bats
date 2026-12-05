@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
-# Package lists: no AUR entry that lives in the official repos; opt-in services
-# that nothing enables are reported by check.sh.
+# Package lists and install_pkgs: no AUR entry that lives in the official repos;
+# opt-in services that nothing enables are reported by check.sh.
 
 setup() {
   ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
@@ -93,4 +93,68 @@ aur_check() {
   # then the firewall binding.
   grep -qF 'tailscaled not enabled — sudo systemctl enable --now tailscaled && sudo tailscale up, then bash security/scripts/firewalld-tailscale.sh' \
     "$ROOT/scripts/check.sh" "$ROOT"/scripts/check.d/*.sh
+}
+
+# install_pkgs (pkg-lists.sh) under stub pacman/sudo: -Syu is atomic and refuses
+# a badpkg target; -S installs one package; -Q checks the installed list.
+install_pkgs_env() {
+  local T=$BATS_TEST_TMPDIR
+  mkdir -p "$T/ip/bin"
+  cat >"$T/ip/bin/pacman" <<'STUB'
+#!/usr/bin/env bash
+set -e
+case $1 in
+  -Q)
+    grep -qx -- "$2" "$IP_INSTALLED"
+    ;;
+  -Syu | -S)
+    op=$1
+    shift
+    while [[ $# -gt 0 && $1 != -- ]]; do shift; done
+    shift
+    printf '%s %s\n' "$op" "$*" >>"$IP_LOG"
+    bad=0
+    for p in "$@"; do [[ $p == badpkg ]] && bad=1; done
+    if ((bad)); then exit 1; fi
+    printf '%s\n' "$@" >>"$IP_INSTALLED"
+    ;;
+  *) exit 1 ;;
+esac
+STUB
+  chmod +x "$T/ip/bin/pacman"
+  printf '#!/usr/bin/env bash\nexec "$@"\n' >"$T/ip/bin/sudo"
+  chmod +x "$T/ip/bin/sudo"
+  : >"$T/ip/installed"
+  : >"$T/ip/log"
+}
+
+install_pkgs_run() {
+  local T=$BATS_TEST_TMPDIR
+  PATH="$T/ip/bin:$PATH" IP_INSTALLED="$T/ip/installed" IP_LOG="$T/ip/log" \
+    bash -c 'source "$1"; shift; install_pkgs "$@"' _ \
+    "$ROOT/provision/lib/pkg-lists.sh" "$@"
+}
+
+@test "install_pkgs installs the batch" {
+  install_pkgs_env
+  run install_pkgs_run good1 good2
+  echo "$output"
+  [[ $status -eq 0 ]]
+  grep -qx good1 "$BATS_TEST_TMPDIR/ip/installed"
+  grep -qx good2 "$BATS_TEST_TMPDIR/ip/installed"
+  grep -q '^-Syu good1 good2$' "$BATS_TEST_TMPDIR/ip/log"
+}
+
+@test "install_pkgs keeps retrying after a failed target" {
+  install_pkgs_env
+  # badpkg comes first: a retry loop that returns early would never try good1.
+  run install_pkgs_run badpkg good1
+  echo "$output"
+  [[ $status -ne 0 ]]
+  [[ $output == *'still missing: badpkg'* ]]
+  grep -qx good1 "$BATS_TEST_TMPDIR/ip/installed"
+  run grep -qx badpkg "$BATS_TEST_TMPDIR/ip/installed"
+  [[ $status -ne 0 ]]
+  grep -q '^-S badpkg$' "$BATS_TEST_TMPDIR/ip/log"
+  grep -q '^-S good1$' "$BATS_TEST_TMPDIR/ip/log"
 }

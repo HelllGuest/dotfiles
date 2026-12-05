@@ -44,10 +44,20 @@ check_block() { extract_range "$CHK" '^echo "--- Install completeness ---"$' '^u
   [[ $status -eq 1 ]]
 }
 
-@test "install.sh installs pacman.txt with -Syu and keeps sudo alive" {
-  # A stale sync db aborts the batch without -y.
-  grep -q 'pacman -Syu --needed --noconfirm -- "\${pkgs\[@\]}"' <(stageb_source "$ROOT")
+@test "install.sh installs pacman.txt with install_pkgs and keeps sudo alive" {
+  # install_pkgs owns -Syu + per-package retry; the step must call it.
+  grep -q 'install_pkgs "\${pkgs\[@\]}"' <(stageb_source "$ROOT")
+  grep -q 'pacman -Syu --needed --noconfirm -- "\${pkgs\[@\]}"' "$ROOT/provision/lib/pkg-lists.sh"
   grep -q 'sudo -n -v' <(stageb_source "$ROOT")
+}
+
+@test "git-setup installs the pinentry package, not pinentry-gnome3" {
+  # pinentry-gnome3 is a file in the pinentry package; asking pacman for it
+  # aborts the whole batch.
+  grep -q 'install_pkgs git git-delta pinentry' "$ROOT/desktop/scripts/git-setup.sh"
+  grep -q 'for _c in git delta pinentry-gnome3' "$ROOT/desktop/scripts/git-setup.sh"
+  run grep -q 'install_pkgs .*pinentry-gnome3' "$ROOT/desktop/scripts/git-setup.sh"
+  [[ $status -eq 1 ]]
 }
 
 @test "run_step and need_cmd record failures and continue" {
@@ -180,13 +190,14 @@ EOF
   printf '#!/bin/sh\necho "$*" >>"%s/sh/usermod.log"\n' "$T" >"$T/sh/bin/usermod"
   printf '#!/bin/sh\n"$@"\n' >"$T/sh/bin/sudo"
   printf '#!/bin/sh\n' >"$T/sh/bin/zsh"
+  printf '#!/bin/sh\n' >"$T/sh/bin/zoxide"
   chmod +x "$T/sh/bin/"*
 }
-login_shell() { # LOGIN_SHELL, /etc/shells content
+login_shell() { # LOGIN_SHELL, /etc/shells content, [INSTALL_SECTIONS]
   local blk
   blk="$(<"$ROOT/provision/steps/22-login-shell.sh")"
   printf '%s\n' "$2" >"$T/sh/etc/shells"
-  LOGIN_SHELL="$1" USER=u PATH="$T/sh/bin:$T/core" bash -c "$helpers
+  LOGIN_SHELL="$1" USER=u PATH="$T/sh/bin:$T/core" INSTALL_SECTIONS="${3:-}" bash -c "$helpers
 ${blk//\/etc\/shells/$T/sh/etc/shells}
 echo FAILED=\$INSTALL_FAILED" 2>&1
 }
@@ -213,15 +224,38 @@ echo FAILED=\$INSTALL_FAILED" 2>&1
   [[ ${lines[-1]} == FAILED=1 ]]
 }
 
+@test "login shell: missing zoxide is a recorded failure, not a silent skip" {
+  setup_login_shell
+  rm -f "$T/sh/bin/zoxide"
+  run login_shell /bin/bash "$T/sh/bin/zsh"
+  echo "$output"
+  [[ ${lines[-1]} == FAILED=1 ]]
+  grep -q 'zoxide (shell config) not installed' <<<"$output"
+}
+
+@test "login shell: --zsh does not report zoxide twice (15-zsh owns it)" {
+  setup_login_shell
+  rm -f "$T/sh/bin/zoxide"
+  run login_shell /bin/bash "$T/sh/bin/zsh" zsh
+  echo "$output"
+  [[ ${lines[-1]} == FAILED=0 ]]
+  [[ $output != *'zoxide (shell config)'* ]]
+}
+
 # 15-zsh.sh under stub sudo/stow (log their args), with a fake HOME. LEFT= lists
 # step variables still set afterwards (none should be).
-zsh_step() { # INSTALL_SECTIONS
+zsh_step() { # INSTALL_SECTIONS [no-zoxide]
   mkdir -p "$T/home"
-  core mkdir
+  core mkdir uname
+  mkdir -p "$T/modules/usr/lib/modules/$(uname -r)"
   printf '#!/bin/sh\necho "sudo $*" >>"%s/calls.log"\n' "$T" >"$T/bin/sudo"
   printf '#!/bin/sh\necho "stow $*" >>"%s/calls.log"\n' "$T" >"$T/bin/stow"
   chmod +x "$T/bin/sudo" "$T/bin/stow"
-  (cd "$ROOT" && INSTALL_SECTIONS="$1" HOME="$T/home" PATH="$SP" bash -c "$helpers"'
+  # The stubbed pacman installs nothing, so stand in for an installed zoxide.
+  [[ ${2:-} == no-zoxide ]] || printf '#!/bin/sh\n' >"$T/bin/zoxide"
+  chmod +x "$T/bin/zoxide" 2>/dev/null || true
+  (cd "$ROOT" && INSTALL_SECTIONS="$1" HOME="$T/home" PATH="$SP" \
+    DOTFILES_MODULES_ROOT="$T/modules" bash -c "$helpers"'
 progress_line() { :; }
 source provision/steps/15-zsh.sh
 echo "FAILED=$INSTALL_FAILED TICKS=$INSTALL_STEP/$(count_progress_steps provision/steps/15-zsh.sh) LEFT=${ZSH_PACKAGES+set}${ZSH_STOW_PACKAGES+set}"' 2>&1)
@@ -231,7 +265,7 @@ echo "FAILED=$INSTALL_FAILED TICKS=$INSTALL_STEP/$(count_progress_steps provisio
   run zsh_step zsh
   echo "$output"
   [[ ${lines[-1]} == 'FAILED=0 TICKS=2/2 LEFT=' ]]
-  grep -qx 'sudo pacman -S --needed --noconfirm zsh git stow fzf eza bat zoxide starship atuin fastfetch btop vivid' "$T/calls.log"
+  grep -qx 'sudo pacman -Syu --needed --noconfirm -- zsh git stow fzf eza bat zoxide starship atuin fastfetch btop vivid' "$T/calls.log"
   [[ $(grep -c '^stow ' "$T/calls.log") == 5 ]]
   local p
   for p in zsh starship atuin fastfetch btop; do
@@ -239,13 +273,27 @@ echo "FAILED=$INSTALL_FAILED TICKS=$INSTALL_STEP/$(count_progress_steps provisio
   done
 }
 
+@test "zsh section: a missing zoxide is a recorded failure, not a silent skip" {
+  run zsh_step zsh no-zoxide
+  echo "$output"
+  [[ ${lines[-1]} == 'FAILED=1 TICKS=2/2 LEFT=' ]]
+  grep -q 'zoxide (zsh cd hook) not installed' <<<"$output"
+}
+
+@test "zsh section: the package failure hint is a runnable installer command" {
+  grep -q 're-run: ./install.sh --zsh' "$ROOT/provision/steps/15-zsh.sh"
+  run grep -q 'run_step "zsh packages"' "$ROOT/provision/steps/15-zsh.sh"
+  [[ $status -eq 1 ]]
+}
+
 @test "zsh section: real stow links the shell configs into an empty home" {
-  core stow perl readlink
-  mkdir -p "$T/home"
+  core stow perl readlink mkdir uname
+  mkdir -p "$T/home" "$T/modules/usr/lib/modules/$(uname -r)"
   printf '#!/bin/sh\n' >"$T/bin/sudo"
-  chmod +x "$T/bin/sudo"
+  printf '#!/bin/sh\n' >"$T/bin/zoxide"
+  chmod +x "$T/bin/sudo" "$T/bin/zoxide"
   cd "$ROOT"
-  INSTALL_SECTIONS=zsh HOME="$T/home" PATH="$SP" run bash -c "$helpers"'
+  INSTALL_SECTIONS=zsh HOME="$T/home" PATH="$SP" DOTFILES_MODULES_ROOT="$T/modules" run bash -c "$helpers"'
 progress_line() { :; }
 source provision/steps/15-zsh.sh
 echo "FAILED=$INSTALL_FAILED"'

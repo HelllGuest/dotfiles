@@ -16,8 +16,9 @@ if section_on hardening; then
     skip_progress "Ops hygiene"
   fi
 
-  # 4.5 Tailscale + firewalld (tailscale is in pacman.txt; need_cmd fails if missing)
-  if need_cmd tailscale "Tailscale firewalld rules"; then
+  # 4.5 Tailscale + firewalld (both are in pacman.txt; need_cmd fails if missing)
+  if need_cmd tailscale "Tailscale firewalld rules" \
+    && need_cmd firewall-cmd "Tailscale firewalld rules"; then
     run_step "Tailscale firewalld rules" bash security/scripts/firewalld-tailscale.sh
   fi
 fi

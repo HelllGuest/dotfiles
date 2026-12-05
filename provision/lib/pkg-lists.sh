@@ -92,3 +92,30 @@ missing_pkgs() {
     pacman -Q "$p" >/dev/null 2>&1 || echo "$p"
   done
 }
+
+# install_pkgs PKG…: install a package batch the way 10-packages.sh does:
+# -Syu first (a stale sync DB 404s rotated mirrors and aborts the transaction),
+# then retry each missing target on its own. A failing target must not stop the
+# rest: keep looping, then let the final missing check return nonzero. Uses
+# sudo -A when SUDO_ASKPASS is set (install-re-extras.sh).
+install_pkgs() {
+  local -a pkgs=("$@") missing=() sudo_cmd=(sudo)
+  local p
+  ((${#pkgs[@]})) || return 0
+  if [[ -n ${SUDO_ASKPASS:-} ]]; then sudo_cmd=(sudo -A); fi
+  if "${sudo_cmd[@]}" pacman -Syu --needed --noconfirm -- "${pkgs[@]}"; then
+    return 0
+  fi
+  echo "Batch failed — retrying one package at a time..."
+  mapfile -t missing < <(printf '%s\n' "${pkgs[@]}" | missing_pkgs)
+  for p in "${missing[@]}"; do
+    "${sudo_cmd[@]}" pacman -S --needed --noconfirm -- "$p" \
+      || echo "✗ pacman: could not install $p — sudo pacman -S $p" >&2
+  done
+  mapfile -t missing < <(printf '%s\n' "${pkgs[@]}" | missing_pkgs)
+  if ((${#missing[@]})); then
+    echo "✗ pacman: still missing: ${missing[*]}" >&2
+    return 1
+  fi
+  return 0
+}

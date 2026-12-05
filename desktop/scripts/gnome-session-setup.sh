@@ -8,9 +8,14 @@ STOW_DIR="$REPO_ROOT/stow"
 
 echo "→ GNOME session setup..."
 
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
+SESSION_FAILED=0
 PAC_PKGS=(gnome-shell-extensions gnome-tweaks inter-font)
-sudo pacman -S --needed --noconfirm "${PAC_PKGS[@]}" 2>/dev/null \
-  || pacman -S --needed --noconfirm "${PAC_PKGS[@]}" 2>/dev/null || true
+if ! install_pkgs "${PAC_PKGS[@]}"; then
+  echo "✗ GNOME packages not installed: ${PAC_PKGS[*]}" >&2
+  SESSION_FAILED=1
+fi
 
 mkdir -p "$HOME/.config"
 cd "$STOW_DIR" || exit 1
@@ -37,7 +42,10 @@ fi
 # SKIP_GNOME_EXTENSIONS=1: ./install.sh does this itself later, as recorded steps.
 if [[ ${SKIP_GNOME_EXTENSIONS:-0} != 1 && -f "$REPO_ROOT/desktop/scripts/install-extensions.sh" ]]; then
   echo "→ Fetching/enabling GNOME extensions..."
-  GNOME_EXT_FETCH=1 bash "$REPO_ROOT/desktop/scripts/install-extensions.sh" || true
+  if ! GNOME_EXT_FETCH=1 bash "$REPO_ROOT/desktop/scripts/install-extensions.sh"; then
+    echo "✗ GNOME extension enable failed" >&2
+    SESSION_FAILED=1
+  fi
 fi
 
 if [[ -f "$REPO_ROOT/desktop/gnome/dconf/extensions.conf" ]]; then
@@ -51,6 +59,10 @@ systemctl --user disable --now yoga-tablet-mode.service 2>/dev/null || true
 
 fc-cache -fv &>/dev/null || true
 
+if ((SESSION_FAILED)); then
+  echo "✗ GNOME session setup finished with failures (see above)" >&2
+  exit 1
+fi
 echo ""
 echo "✓ GNOME session configured."
 echo "  Log out/in (or restart GNOME Shell) to reload extensions."

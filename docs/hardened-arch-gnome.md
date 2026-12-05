@@ -947,7 +947,9 @@ bash security/scripts/firewalld-tailscale.sh
 #   sudo firewall-cmd --reload
 ```
 
-`./install.sh` runs this when `tailscale` is on PATH. Official lock-down guide
+`./install.sh` runs this when both `tailscale` and `firewall-cmd` are on PATH;
+the script exits nonzero if firewalld is inactive or a rule command fails, so
+configure firewalld/lab zones first (above). Official lock-down guide
 (Ubuntu/UFW wording; map to firewalld above):
 [Secure Ubuntu with UFW](https://tailscale.com/docs/how-to/secure-ubuntu-server-with-ufw).
 

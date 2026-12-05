@@ -31,11 +31,9 @@ mapfile -t PKGS < <(
 [[ ${#PKGS[@]} -gt 0 ]] || die "no packages in $RE_EXTRA_FILE"
 
 say "pacman -S --needed: ${PKGS[*]}"
-if [[ -n "${SUDO_ASKPASS:-}" ]]; then
-  sudo -A pacman -S --needed --noconfirm "${PKGS[@]}"
-else
-  sudo pacman -S --needed --noconfirm "${PKGS[@]}"
-fi
+# shellcheck source=../lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
+install_pkgs "${PKGS[@]}" || die "RE extras not installed (see pacman above)"
 
 say "optional AUR (paru): imhex-bin android-apktool-bin"
 

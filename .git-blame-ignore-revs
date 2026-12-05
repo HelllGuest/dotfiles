@@ -9,3 +9,5 @@
 6b5ec2452dc2959887d0fc612dfa67daa24b2228
 # style(vm): apply shfmt to vm-stageb-run.sh and vm-stageb-guest.sh
 6430ddac65956c20f2f86c1414c62e91d3a0afdd
+# style(install): apply shfmt to touched shell scripts
+28a797f89a0572c160007ea349f414e759a9cb34

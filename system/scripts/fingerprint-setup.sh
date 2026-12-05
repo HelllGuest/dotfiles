@@ -5,8 +5,16 @@
 
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
+
 echo "→ Installing fprintd..."
-sudo pacman -S --needed --noconfirm fprintd libfprint
+install_pkgs fprintd libfprint \
+  || {
+    echo "✗ fprintd/libfprint not installed" >&2
+    exit 1
+  }
 
 echo "→ Checking device..."
 if ! fprintd-list "$USER" 2>/dev/null | grep -q "finger"; then

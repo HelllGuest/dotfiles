@@ -22,18 +22,13 @@ if section_on packages; then
     fi
   fi
   if [ "${#pkgs[@]}" -gt 0 ]; then
-    # -Syu: installing from a stale sync db is a partial upgrade on Arch and
-    # 404s on rotated mirrors (one bad target aborts the whole batch).
-    if ! sudo pacman -Syu --needed --noconfirm -- "${pkgs[@]}"; then
-      echo "Batch install failed — retrying one package at a time..."
-      mapfile -t missing < <(printf '%s\n' "${pkgs[@]}" | missing_pkgs)
-      for p in "${missing[@]}"; do
-        sudo pacman -S --needed --noconfirm -- "$p" \
-          || fail_step "pacman: could not install $p — sudo pacman -S $p"
-      done
+    # -Syu + per-package retry live in install_pkgs (pkg-lists.sh); one failed
+    # target does not stop the rest, and any still-missing package fails here.
+    if ! install_pkgs "${pkgs[@]}"; then
+      fail_step "pacman packages failed — re-run: ./install.sh --only packages"
     fi
   fi
-  unset pkgs missing p
+  unset pkgs
   # A kernel upgrade removes the running kernel's modules: later steps that
   # load one (fuse-overlayfs for podman, zram, libvirt) fail until a reboot.
   if [ ! -d "${DOTFILES_MODULES_ROOT:-}/usr/lib/modules/$(uname -r)" ]; then

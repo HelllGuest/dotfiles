@@ -4,6 +4,8 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
 cd "$REPO_ROOT"
 
 RICE_FAILED=0
@@ -13,7 +15,7 @@ fail_rice() {
 }
 
 echo "→ Host packages for rice / notifications..."
-if ! sudo pacman -S --needed --noconfirm libnotify btop fastfetch htop starship \
+if ! install_pkgs libnotify btop fastfetch htop starship \
   gnome-text-editor gnome-console kitty ghostty alacritty contour; then
   fail_rice "pacman rice packages failed"
 fi

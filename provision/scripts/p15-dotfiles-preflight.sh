@@ -8,6 +8,10 @@
 
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# shellcheck source=../lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
+
 ok() { printf 'PASS: %s\n' "$*"; }
 warn() { printf 'WARN: %s\n' "$*" >&2; }
 fail() {
@@ -97,7 +101,8 @@ fi
 
 if ((${#need_pkgs[@]})); then
   echo "Installing missing packages: ${need_pkgs[*]}"
-  sudo pacman -S --needed --noconfirm "${need_pkgs[@]}"
+  install_pkgs "${need_pkgs[@]}" \
+    || fail "could not install: ${need_pkgs[*]} (run: sudo pacman -S ${need_pkgs[*]})"
 fi
 
 # Disk / EFI / LUKS sanity

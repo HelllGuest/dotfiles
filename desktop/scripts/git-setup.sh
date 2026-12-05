@@ -28,8 +28,22 @@ if [[ "${GIT_SETUP_NONINTERACTIVE:-}" != "1" && ! -t 0 ]]; then
   echo "  (stdin not a TTY → GIT_SETUP_NONINTERACTIVE=1)"
 fi
 
-sudo pacman -S --needed --noconfirm git git-delta pinentry-gnome3 2>/dev/null \
-  || pacman -S --needed --noconfirm git git-delta pinentry-gnome3 2>/dev/null || true
+# pinentry-gnome3 is a file in the pinentry package, not a package name; the
+# old batch aborted on the unknown target and `|| true` hid it.
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
+if ! install_pkgs git git-delta pinentry; then
+  echo "✗ git dependencies not installed (need git, git-delta, pinentry)" >&2
+  exit 1
+fi
+for _c in git delta pinentry-gnome3; do
+  command -v "$_c" >/dev/null 2>&1 \
+    || {
+      echo "✗ $_c missing after install" >&2
+      exit 1
+    }
+done
+unset _c
 
 if [[ ! -f /usr/lib/git-core/git-credential-libsecret ]]; then
   if [[ -d /usr/share/git/credential/libsecret ]]; then

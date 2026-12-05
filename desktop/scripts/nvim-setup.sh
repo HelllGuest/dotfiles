@@ -22,8 +22,12 @@ if [[ "$NVIM_MINOR" -lt "$MIN_NEOVIM_MINOR" ]]; then
 fi
 echo "  ✓ Neovim $NVIM_VER"
 
-sudo pacman -S --needed --noconfirm git gcc make ripgrep fd tree-sitter-cli 2>/dev/null \
-  || pacman -S --needed --noconfirm git gcc make ripgrep fd tree-sitter-cli 2>/dev/null || true
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
+if ! install_pkgs git gcc make ripgrep fd tree-sitter-cli; then
+  echo "✗ Neovim dependencies not installed" >&2
+  exit 1
+fi
 
 mkdir -p "$HOME/.config"
 cd "$STOW_DIR" || exit 1
@@ -41,7 +45,8 @@ nvim --headless "+Lazy! sync" +qa 2>&1 | tail -8 || {
 }
 
 echo "→ Installing Treesitter parsers..."
-nvim --headless "+lua require('nvim-treesitter').install({'lua','vim','vimdoc','bash','markdown','markdown_inline','json','python','typescript','tsx','javascript','go','rust','toml','yaml','css','html','dockerfile','gitcommit','gitignore'}):wait(300000)" +qa 2>&1 | tail -5 || true
+nvim --headless "+lua require('nvim-treesitter').install({'lua','vim','vimdoc','bash','markdown','markdown_inline','json','python','typescript','tsx','javascript','go','rust','toml','yaml','css','html','dockerfile','gitcommit','gitignore'}):wait(300000)" +qa 2>&1 | tail -5 \
+  || echo "⚠ Treesitter parsers did not all install (re-run: nvim, :TSUpdate)" >&2
 
 echo "  Mason finishes LSP/DAP tools on first interactive nvim launch (:Mason)."
 echo ""

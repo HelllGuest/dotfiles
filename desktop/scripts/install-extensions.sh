@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# install-extensions.sh — fetch missing zips (optional) then enable desktop/gnome/extensions.txt
+# install-extensions.sh — fetch missing zips (optional) then enable desktop/gnome/extensions.txt.
+# Exits nonzero when a listed extension is not installed; one that is installed
+# but unknown to the running Shell (unpacked this session) is a re-login warning.
 
 set -euo pipefail
 
@@ -24,11 +26,24 @@ fi
 
 echo "Enabling GNOME extensions..."
 
+failed=0
+needs_relogin=0
 while read -r extension; do
   [[ -z "$extension" || "$extension" =~ ^# ]] && continue
   echo "  $extension"
-  gnome-extensions enable "$extension" 2>/dev/null \
-    || echo "    ⚠ not installed or incompatible"
+  if ! gnome-extensions enable "$extension" 2>/dev/null; then
+    # The running Shell only knows extensions present at startup; one unpacked
+    # in this session is installed but needs a re-login, not a failure.
+    if [[ -d "${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$extension" ||
+      -d "/usr/share/gnome-shell/extensions/$extension" ||
+      -d "/usr/local/share/gnome-shell/extensions/$extension" ]]; then
+      echo "    ⚠ installed but not loaded in this session (log out/in): $extension" >&2
+      needs_relogin=1
+    else
+      echo "    ✗ not installed: $extension" >&2
+      failed=1
+    fi
+  fi
 done <"$EXT_FILE"
 
 # Drop stale UUIDs that break enabled-extensions (guarded for headless/empty output).
@@ -54,5 +69,12 @@ gv = "[" + ", ".join(repr(x) for x in lst) + "]"
 subprocess.check_call(["gsettings", "set", "org.gnome.shell", "enabled-extensions", gv])
 PY
 
+if ((failed)); then
+  echo "✗ some extensions are not installed (see above)" >&2
+  exit 1
+fi
+if ((needs_relogin)); then
+  echo "○ reload the GNOME session (log out/in), then re-run this script" >&2
+fi
 echo "✓ Extension enable pass complete."
 echo "  Wayland: log out → log in to clear OUT OF DATE and load metadata patches."

@@ -11,9 +11,15 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../lib/lab-malware-zone.sh
 source "$REPO_ROOT/security/lib/lab-malware-zone.sh"
+# shellcheck source=../../provision/lib/pkg-lists.sh
+source "$REPO_ROOT/provision/lib/pkg-lists.sh"
 
 echo "→ Ensuring firewalld + CLI monitors..."
-sudo pacman -S --needed --noconfirm firewalld htop btop fastfetch
+install_pkgs firewalld htop btop fastfetch \
+  || {
+    echo "✗ firewalld packages not installed" >&2
+    exit 1
+  }
 
 # Hygiene: never let a leftover ufw package fight nftables.
 if pacman -Q ufw >/dev/null 2>&1; then
@@ -51,11 +57,19 @@ sudo firewall-cmd --set-default-zone=drop || true
 # libvirt virtual networks (default + virbr-malware DHCP).
 if ! sudo firewall-cmd --permanent --get-zones 2>/dev/null | grep -qw libvirt; then
   echo "→ Installing libvirt + dnsmasq (firewalld libvirt zone + virbr-malware DHCP)..."
-  sudo pacman -S --needed --noconfirm libvirt dnsmasq
+  install_pkgs libvirt dnsmasq \
+    || {
+      echo "✗ libvirt/dnsmasq not installed" >&2
+      exit 1
+    }
   sudo firewall-cmd --reload || true
 elif ! command -v dnsmasq >/dev/null 2>&1; then
   echo "→ Installing dnsmasq (required for libvirt virbr-malware DHCP)..."
-  sudo pacman -S --needed --noconfirm dnsmasq
+  install_pkgs dnsmasq \
+    || {
+      echo "✗ dnsmasq not installed" >&2
+      exit 1
+    }
 fi
 
 if command -v virsh >/dev/null 2>&1; then

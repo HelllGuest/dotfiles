@@ -9,7 +9,13 @@ fi
 
 echo "No AUR helper (yay/paru) — bootstrapping paru..."
 
-sudo pacman -S --needed --noconfirm base-devel git
+# shellcheck source=../lib/pkg-lists.sh
+source "$(cd "$(dirname "$0")/.." && pwd)/lib/pkg-lists.sh"
+install_pkgs base-devel git \
+  || {
+    echo "✗ base-devel/git not installed" >&2
+    exit 1
+  }
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
