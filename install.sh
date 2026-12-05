@@ -89,7 +89,7 @@ shell      zsh login shell, Node 22 (fnm), atuin history, zram
 zsh        Minimal shell: zsh + its tools, plugins, prompt & CLI rice configs [opt-in]
 desktop    GNOME session, location, Console, GDM, theme, terminal rice, extensions
 dev        Git global config + Neovim plugins/treesitter
-ai         AI & RE stack (skills, Headroom, agents, ghidra-cli, Obscura, Ollama)
+ai         AI & RE stack (skills, Headroom, agents, ghidra-cli, Obscura/BLA, Ollama)
 apps       Optional apps (PhotoGIMP, foxcage)
 configure  Stage B configurator (firewalld, labs, detonate, rice) [opt-in]
 hardening  Privacy hardener, ops hygiene, Tailscale firewalld
@@ -312,7 +312,7 @@ elif [[ $INSTALL_MODE == menu || ($INSTALL_MODE == auto && ((-t 0 && -t 1) || $I
           zsh "Minimal shell: zsh + its tools, plugins, prompt & CLI rice configs" off \
           desktop "GNOME session, location, Console, GDM, theme, terminal rice, extensions" on \
           dev "Git global config + Neovim plugins/treesitter" on \
-          ai "AI & RE stack (skills, Headroom, agents, ghidra-cli, Obscura, Ollama)" on \
+          ai "AI & RE stack (skills, Headroom, agents, ghidra-cli, Obscura/BLA, Ollama)" on \
           apps "Optional apps (PhotoGIMP, foxcage)" on \
           configure "Stage B configurator (firewalld, labs, detonate, rice)" off \
           hardening "Privacy hardener, ops hygiene, Tailscale firewalld" on \
