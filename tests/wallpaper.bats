@@ -317,6 +317,19 @@ login_img() {
   [[ $status -eq 0 && ! -e $u/wallpaper-rotate.timer && ! -e $u/wallpaper-rotate.service ]]
 }
 
+@test "rotate on/off leave hand-written units of the same name alone" {
+  img "$WALLPAPER_DIR/a.jpg"
+  local u="$HOME/.config/systemd/user"
+  mkdir -p "$u"
+  printf '[Timer]\nOnCalendar=daily\n' >"$u/wallpaper-rotate.timer"
+  wp rotate off
+  [[ $status -ne 0 && $output == *"not written by wallpaper rotate on"* ]]
+  wp rotate on 15min
+  [[ $status -ne 0 && ! -e $u/wallpaper-rotate.service ]]
+  grep -qx 'OnCalendar=daily' "$u/wallpaper-rotate.timer"
+  ! grep -q 'wallpaper-rotate' "$LOG"
+}
+
 @test "rotate on rejects a bad interval, an empty folder and unit-unsafe paths" {
   wp rotate on 5x
   [[ $status -ne 0 && $output == *"bad interval"* ]]

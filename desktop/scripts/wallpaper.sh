@@ -374,6 +374,18 @@ unit_path() {
   printf '%s' "${1//%/%%}"
 }
 
+# rotate_units_ours: die unless any existing rotate unit carries the header
+# rotate_on writes (uninstall.sh matches the same string), so a hand-written
+# unit of the same name is never overwritten or deleted.
+rotate_units_ours() {
+  local f
+  for f in "$ROTATE_SERVICE" "$ROTATE_TIMER"; do
+    if [[ -e $f || -L $f ]] && ! grep -qF 'desktop/scripts/wallpaper.sh' "$f" 2>/dev/null; then
+      die "$f was not written by wallpaper rotate on; leaving it alone"
+    fi
+  done
+}
+
 rotate_on() {
   local interval=${1:-30min} dir=${2:-$WALLPAPER_DIR} u_dir u_script
   [[ $interval =~ ^[1-9][0-9]*(s|min|h|d)$ ]] || die "bad interval: $interval (like 90s, 15min, 2h, 1d)"
@@ -382,6 +394,7 @@ rotate_on() {
   mapfile -d '' -t imgs < <(WALLPAPER_DIR=$dir list_images)
   ((${#imgs[@]})) || die "no images (${DESKTOP_EXTS[*]}) in $dir"
   need systemctl
+  rotate_units_ours
   u_dir="$(unit_path "$dir")"
   u_script="$(unit_path "$(readlink -f "${BASH_SOURCE[0]}")")"
   mkdir -p "$UNIT_DIR"
@@ -414,6 +427,7 @@ EOF
 }
 
 rotate_off() {
+  rotate_units_ours
   if command -v systemctl >/dev/null 2>&1; then
     systemctl --user disable --now wallpaper-rotate.timer 2>/dev/null || true
   fi

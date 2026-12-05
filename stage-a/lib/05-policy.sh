@@ -25,13 +25,9 @@ dmi_matches_p15_gen1() {
   printf '%s\n' "${1:-}" | grep -qiE "$STAGE_A_DMI_P15_GEN1_RE"
 }
 
-dmi_matches_p15() {
-  printf '%s\n' "${1:-}" | grep -qiE "$STAGE_A_DMI_P15_RE"
-}
-
 stage_a_validate_charge_window() {
   local s=${1:-$CHARGE_START} e=${2:-$CHARGE_END}
-  [[ $s =~ ^[0-9]+$ && $e =~ ^[0-9]+$ ]] && (( s >= 0 && s <= 99 && e >= 1 && e <= 100 && s < e ))
+  [[ $s =~ ^[0-9]+$ && $e =~ ^[0-9]+$ ]] && ((s >= 0 && s <= 99 && e >= 1 && e <= 100 && s < e))
 }
 
 # Resolve STAGE_A_BRANCH head on STAGE_A_REPO to a 40-hex commit SHA.

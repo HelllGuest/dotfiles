@@ -323,7 +323,7 @@ The guest gets `$WORK/stageb-src`: the repo's tracked and unignored files only (
 
 ## 🧹 Maintenance
 
-Run `make help` for all task targets (`make ci`, `make test`, `make test-fmt-stable`, `make lint`, `make fmt`, `make check`, `make drift`, `make fix`, `make update-full`, `make themes-gui`, `make snapshot`, `make rollback`, `make backup`, `make restore`, `make secrets-init`, `make uninstall-dry`, `make vm-a`, `make vm-b`, `make vm-clean`).
+Run `make help` for all task targets (`make ci`, `make ci-arch`, `make test`, `make test-fmt-stable`, `make lint`, `make fmt`, `make check`, `make drift`, `make fix`, `make update-full`, `make themes-gui`, `make snapshot`, `make rollback`, `make backup`, `make restore`, `make secrets-init`, `make uninstall-dry`, `make vm-a`, `make vm-b`, `make vm-clean`).
 
 | Task | Command |
 |------|---------|
@@ -352,4 +352,5 @@ lab-re --check && podman images | grep localhost/lab-
 ss -tlnp | grep -E ':8787|:11434'                            # localhost only (11434 on P15 only)
 gsettings get org.gnome.desktop.notifications show-in-lock-screen   # false
 make ci                                                      # lint, shfmt on changed files, unit tests, Stage A tests, docs lint
+make ci-arch                                                 # CI Arch-container smoke test (podman/docker)
 ```

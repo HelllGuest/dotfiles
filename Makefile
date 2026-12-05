@@ -1,4 +1,4 @@
-.PHONY: help ci lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable check check-all drift fix \
+.PHONY: help ci ci-arch lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable check check-all drift fix \
 	update update-full themes themes-gui uninstall uninstall-dry \
 	vm-a vm-b vm-desktop vm-dual vm-clean \
 	snapshot rollback backup restore secrets-init secrets-unlock
@@ -9,7 +9,7 @@ SHELL := /usr/bin/env bash
 help: ## Show available targets
 	@awk -F ':.*## ' '/^[a-zA-Z0-9_-]+:.*## / { printf "  %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-ci: lint fmt-check test test-stage-a test-fmt-stable lint-docs ## Run full local CI (mirrors .github/workflows/ci.yml; fmt base is FMT_BASE, CI uses the push/PR base)
+ci: lint fmt-check test test-stage-a test-fmt-stable lint-docs ## Run local CI (mirrors the ci.yml check job; arch-container job: make ci-arch; fmt base is FMT_BASE, CI uses the push/PR base)
 	@rc=0; git grep -nIE \
 		-e '-----BEGIN (RSA|EC|OPENSSH|DSA|PGP) PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9-]{20,}|sk-[A-Za-z0-9]{32,}' \
 		-- ':!.github/workflows/ci.yml' ':!Makefile' || rc=$$?; \
@@ -20,6 +20,12 @@ ci: lint fmt-check test test-stage-a test-fmt-stable lint-docs ## Run full local
 		desktop-file-validate stow/applications/.local/share/applications/*.desktop; \
 	fi
 	@echo "PASS: make ci"
+
+CONTAINER ?= $(shell command -v podman || command -v docker)
+
+ci-arch: ## Run the ci.yml arch-container smoke test locally (podman or docker; CONTAINER=...)
+	@[[ -n "$(CONTAINER)" ]] || { echo "FAIL: podman or docker required (or set CONTAINER=...)" >&2; exit 1; }
+	@"$(CONTAINER)" run --rm -v "$(CURDIR):/src:ro" archlinux:latest bash /src/scripts/ci-arch-smoke.sh /src
 
 lint: ## Run bash -n and ShellCheck on all scripts
 	@while IFS= read -r -d '' f; do bash -n "$$f"; done < <(find scripts system ai desktop security provision builds labs -type f -name '*.sh' -print0)
@@ -37,7 +43,7 @@ lint: ## Run bash -n and ShellCheck on all scripts
 		profiles/*.sh labs/*/*.sh \
 		ai/rules/install.sh ai/rules/bin/agentsync ai/rules/lib/*.sh \
 		ai/rules/git-hooks/* stow/git/.config/git/templates/hooks/* \
-		tests/*.bats
+		tests/*.bats tests/*.test.sh
 
 lint-docs: ## Run markdownlint on all repository markdown docs
 	@bash scripts/lint-docs.sh
