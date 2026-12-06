@@ -365,6 +365,26 @@ lab-mcp() {
 # from the stowed files each time, so repo updates still apply. Ghostty,
 # Alacritty, and Kitty load a gitignored theme.local.* link to their themes/
 # (Kitty also keeps a comment stub when unset so include is quiet).
+
+# Generated terminal/CLI palette helper (scripts/gen-themes.py).
+if [[ -n ${ZSH_VERSION:-} ]]; then
+    _rice_self="${(%):-%x}"
+else
+    _rice_self="${BASH_SOURCE[0]}"
+fi
+_rice_colors="${_rice_self%/*}/.rice-colors"
+if [[ -r $_rice_colors ]]; then
+    # shellcheck source=/dev/null
+    source "$_rice_colors"
+fi
+unset _rice_self _rice_colors
+if ! declare -F _rice_apply_palette >/dev/null 2>&1; then
+    _rice_apply_palette() {
+        export BAT_THEME=gruvbox-dark
+        export FZF_DEFAULT_OPTS="${_RICE_FZF_LAYOUT:-} --color=fg:#ebdbb2,bg:#282828,hl:#83a598,fg+:#ebdbb2,bg+:#504945,hl+:#8ec07c,info:#b8bb26,prompt:#8ec07c,pointer:#83a598,marker:#b8bb26,spinner:#fb4934,header:#928374"
+        _RICE_VIVID_THEME=gruvbox-dark
+    }
+fi
 _rice_state() { printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/theme"; }
 # Kitty has no optional include; a tiny stub avoids "missing include" on every start.
 _rice_kitty_local_stub() {
@@ -401,7 +421,7 @@ _rice_get() {
                 || { command rm -f -- "$st/$key"; return 1; }
             ;;
         contour)
-            [[ $v == gruvbox-dark || $v == secops ]] || { command rm -f -- "$st/$key"; return 1; }
+            [[ $v == gruvbox-dark || $v == gruvbox-light || $v == secops || $v == secops-light ]] || { command rm -f -- "$st/$key"; return 1; }
             ;;
     esac
     printf '%s' "$v"
@@ -448,11 +468,27 @@ _rice_starship_refresh() {
     fi
     return "$ret"
 }
+# Pick up a palette changed by another shell or by `theme-packs --rice` on the next prompt.
+# Compare mtimes first: no cat subprocess on the steady-state prompt.
+_rice_palette_refresh() {
+    local ret=$? st state stamp
+    st=$(_rice_state)
+    state="$st/starship"
+    stamp="$st/.applied.$$"
+    if [[ -e $state && (! -e $stamp || $state -nt $stamp) ]]; then
+        _rice_apply_cli
+    fi
+    return "$ret"
+}
 if [[ -n "${ZSH_VERSION:-}" ]]; then
     add-zsh-hook precmd _rice_starship_refresh
-elif [[ " ${PROMPT_COMMAND[*]:-} " != *_rice_starship_refresh* ]]; then
+    add-zsh-hook precmd _rice_palette_refresh
+else
     # Any element: bash-preexec and .bashrc move the string into an array.
-    PROMPT_COMMAND="_rice_starship_refresh${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+    [[ " ${PROMPT_COMMAND[*]:-} " == *_rice_starship_refresh* ]] \
+        || PROMPT_COMMAND="_rice_starship_refresh${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+    [[ " ${PROMPT_COMMAND[*]:-} " == *_rice_palette_refresh* ]] \
+        || PROMPT_COMMAND="_rice_palette_refresh;${PROMPT_COMMAND}"
 fi
 _rice_drop_stale_theme_locals
 # Seed quiet kitty stub when the dir is stowed but no local override exists yet.
@@ -469,22 +505,17 @@ _rice_starship
 _rice_apply_cli() {
     local pal lsc=""
     pal=$(_rice_get starship) || pal=gruvbox_dark
-    case $pal in
-        secops)
-            export BAT_THEME=Nord
-            export FZF_DEFAULT_OPTS="$_RICE_FZF_LAYOUT --color=fg:#ecfeff,bg:#090d16,hl:#38bdf8,fg+:#f8fafc,bg+:#1e293b,hl+:#7dd3fc,info:#34d399,prompt:#5eead4,pointer:#38bdf8,marker:#34d399,spinner:#fb7185,header:#64748b"
-            if command -v vivid >/dev/null 2>&1; then
-                lsc=$(vivid generate nord 2>/dev/null || true)
-            fi
-            ;;
-        *)
-            export BAT_THEME=gruvbox-dark
-            export FZF_DEFAULT_OPTS="$_RICE_FZF_LAYOUT --color=fg:#ebdbb2,bg:#282828,hl:#83a598,fg+:#ebdbb2,bg+:#3c3836,hl+:#8ec07c,info:#fabd2f,prompt:#fe8019,pointer:#fb4934,marker:#b8bb26,spinner:#fb4934,header:#928374"
-            if command -v vivid >/dev/null 2>&1; then
-                lsc=$(vivid generate gruvbox-dark 2>/dev/null || vivid generate gruvbox 2>/dev/null || true)
-            fi
-            ;;
-    esac
+    _rice_apply_palette "$pal"
+    _RICE_APPLIED_PALETTE=$pal
+    local st
+    st=$(_rice_state)
+    if [[ -e $st/starship ]]; then
+        command mkdir -p -- "$st" 2>/dev/null || true
+        printf '%s\n' "$pal" >|"$st/.applied.$$" 2>/dev/null || true
+    fi
+    if [[ -n ${_RICE_VIVID_THEME:-} ]] && command -v vivid >/dev/null 2>&1; then
+        lsc=$(vivid generate "$_RICE_VIVID_THEME" 2>/dev/null || true)
+    fi
     if [[ -n $lsc ]]; then
         export LS_COLORS="$lsc"
     elif [[ -z ${LS_COLORS:-} ]] && command -v dircolors >/dev/null 2>&1; then
@@ -520,9 +551,17 @@ _rice_gnome() {
             gsettings set org.gnome.desktop.interface accent-color yellow 2>/dev/null || true
             gsettings set org.gnome.TextEditor style-scheme gruvbox-dark 2>/dev/null || true
             ;;
+        gruvbox-light)
+            gsettings set org.gnome.desktop.interface accent-color yellow 2>/dev/null || true
+            gsettings set org.gnome.TextEditor style-scheme gruvbox-light 2>/dev/null || true
+            ;;
         secops)
             gsettings set org.gnome.desktop.interface accent-color teal 2>/dev/null || true
             gsettings set org.gnome.TextEditor style-scheme secops-dark 2>/dev/null || true
+            ;;
+        secops-light)
+            gsettings set org.gnome.desktop.interface accent-color teal 2>/dev/null || true
+            gsettings set org.gnome.TextEditor style-scheme secops-light 2>/dev/null || true
             ;;
         reset)
             gsettings set org.gnome.desktop.interface accent-color blue 2>/dev/null || true
@@ -562,7 +601,7 @@ btop() {
     fi
 }
 
-# htop: Black Night (5) for gruvbox, Nord (7) for secops — follows starship state.
+# htop: scheme follows the saved palette (generated helper), re-read on every run.
 htop() {
     local st src="${XDG_CONFIG_HOME:-$HOME/.config}/htop/htoprc" pal scheme=5
     st=$(_rice_state)
@@ -571,7 +610,7 @@ htop() {
         return
     fi
     pal=$(_rice_get starship) || pal=gruvbox_dark
-    [[ $pal == secops ]] && scheme=7
+    scheme=$(_rice_palette_htop "$pal" 2>/dev/null || echo 5)
     if mkdir -p "$st" && sed "s/^color_scheme=.*/color_scheme=${scheme}/" "$src" >|"$st/htoprc"; then
         HTOPRC="$st/htoprc" command htop "$@"
     else
@@ -579,7 +618,7 @@ htop() {
     fi
 }
 
-# bottom (btm): gruvbox or nord — follows starship state unless --theme/config passed.
+# bottom (btm): theme follows the saved palette (generated helper), re-read on every run.
 btm() {
     local a pal theme=gruvbox
     for a in "$@"; do
@@ -591,7 +630,7 @@ btm() {
         esac
     done
     pal=$(_rice_get starship) || pal=gruvbox_dark
-    [[ $pal == secops ]] && theme=nord
+    theme=$(_rice_palette_btm "$pal" 2>/dev/null || echo gruvbox)
     command btm --theme "$theme" "$@"
 }
 
@@ -631,21 +670,34 @@ ff-preset() {
 # Unified theme switcher: terminals + CLI (bat/fzf) + Contour + GNOME accent/TextEditor.
 # Usage: rice-theme [--dry|-n] [gruvbox|secops|reset]
 rice-theme() {
-    local cfg="${XDG_CONFIG_HOME:-$HOME/.config}" st dry=0 name="" a
+    local cfg="${XDG_CONFIG_HOME:-$HOME/.config}" st dry=0 name="" a desktop=0 list=0 json=0
     st=$(_rice_state)
     for a in "$@"; do
         case "$a" in
             --dry|-n) dry=1 ;;
-            gruvbox|secops|reset) name=$a ;;
+            --desktop) desktop=1 ;;
+            --list) list=1 ;;
+            --json) json=1 ;;
+            gruvbox|gruvbox-light|secops|secops-light|auto|reset) name=$a ;;
             -h|--help)
-                echo "usage: rice-theme [--dry|-n] [gruvbox|secops|reset]"
+                echo "usage: rice-theme [--dry|-n] [--desktop] [--list] [--json] [gruvbox|gruvbox-light|secops|secops-light|auto|reset]"
                 return 0
                 ;;
-            *) echo "rice-theme: unknown arg '$a' (use: gruvbox | secops | reset | --dry)" >&2; return 1 ;;
+            *) echo "rice-theme: unknown arg '$a' (use: gruvbox | gruvbox-light | secops | secops-light | auto | reset | --dry)" >&2; return 1 ;;
         esac
     done
+    if (( list )); then
+        printf '%s\n' \
+            "gruvbox        Gruvbox Dark" \
+            "gruvbox-light  Gruvbox Light" \
+            "secops         SecOps Frost" \
+            "secops-light   SecOps Frost Light" \
+            "auto           follow GNOME color-scheme" \
+            "reset          repo defaults"
+        return 0
+    fi
     if (( dry )) && [[ -z $name ]]; then
-        echo "rice-theme: --dry needs a theme (gruvbox|secops|reset)" >&2
+        echo "rice-theme: --dry needs a theme (gruvbox|gruvbox-light|secops|secops-light|auto|reset)" >&2
         return 1
     fi
     _rice_local_target() {
@@ -658,18 +710,58 @@ rice-theme() {
             echo default
         fi
     }
+    _rice_packs() {
+        local dir="${XDG_DATA_HOME:-$HOME/.local/share}/dotfiles/theme-packs/.installed"
+        [[ -d $dir ]] && command ls "$dir" 2>/dev/null | sort | paste -sd, -
+    }
+    _rice_json_escape() {
+        local s=$1
+        s=${s//\\/\\\\}
+        s=${s//\"/\\\"}
+        printf '%s' "$s"
+    }
     if [[ -z $name ]]; then
-        local kgx="n/a"
+        local kgx="n/a" pack cli
         if command -v gsettings >/dev/null 2>&1; then
             kgx=$(gsettings get org.gnome.Console theme 2>/dev/null | tr -d "'" || echo "?")
         fi
-        echo "themes: gruvbox | secops | reset · preview: rice-theme --dry <name>"
-        echo "active: starship=$(_rice_get starship || echo default) · btop=$(_rice_get btop || echo default) · fastfetch=$(_rice_get fastfetch || echo default) · nvim=$(_rice_get nvim || echo habamax) · contour=$(_rice_get contour || echo gruvbox-dark)"
+        pack=$(_rice_packs)
+        cli=$(_rice_get starship || echo default)
+        if (( json )); then
+            printf '{"theme":"%s","starship":"%s","btop":"%s","fastfetch":"%s","nvim":"%s","contour":"%s","gnome_pack":"%s","kgx":"%s"}\n' \
+                "$(_rice_json_escape "$cli")" "$(_rice_json_escape "$cli")" \
+                "$(_rice_json_escape "$(_rice_get btop || echo default)")" \
+                "$(_rice_json_escape "$(_rice_get fastfetch || echo default)")" \
+                "$(_rice_json_escape "$(_rice_get nvim || echo habamax)")" \
+                "$(_rice_json_escape "$(_rice_get contour || echo gruvbox-dark)")" \
+                "$(_rice_json_escape "${pack:-none}")" "$(_rice_json_escape "$kgx")"
+            return 0
+        fi
+        echo "themes: gruvbox | gruvbox-light | secops | secops-light | auto | reset · preview: rice-theme --dry <name>"
+        echo "active: starship=$cli · btop=$(_rice_get btop || echo default) · fastfetch=$(_rice_get fastfetch || echo default) · nvim=$(_rice_get nvim || echo habamax) · contour=$(_rice_get contour || echo gruvbox-dark)"
+        echo "gnome: pack=${pack:-stock Adwaita} · accent=$(gsettings get org.gnome.desktop.interface accent-color 2>/dev/null | tr -d "'" || echo "?") · editor=$(gsettings get org.gnome.TextEditor style-scheme 2>/dev/null | tr -d "'" || echo "?")"
         echo "locals: ghostty=$(_rice_local_target "$cfg/ghostty/theme.local.conf") · alacritty=$(_rice_local_target "$cfg/alacritty/theme.local.toml") · kitty=$(_rice_local_target "$cfg/kitty/theme.local.conf")"
         echo "cli: BAT_THEME=${BAT_THEME:-unset} · kgx=$kgx"
+        if [[ -n $pack ]]; then
+            case "$cli" in
+                gruvbox*) [[ $pack == *modular-gruvbox* ]] || echo "note: GNOME packs '$pack' active but CLI rice is '$cli' (rice-theme --desktop applies a matching pack)" ;;
+                secops*) [[ $pack == *modular-adwaita* ]] || echo "note: GNOME packs '$pack' active but CLI rice is '$cli' (rice-theme --desktop applies a matching pack)" ;;
+            esac
+        fi
         return 0
     fi
-    local sp bt nv cs
+    if [[ $name == auto ]]; then
+        local scheme base
+        scheme=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null | tr -d "'" || true)
+        base=$(_rice_get starship || echo gruvbox_dark)
+        if [[ $scheme == prefer-light ]]; then
+            [[ $base == secops* ]] && name=secops-light || name=gruvbox-light
+        else
+            [[ $base == secops* ]] && name=secops || name=gruvbox
+        fi
+        echo "rice-theme: auto ($scheme) → $name"
+    fi
+    local sp bt nv cs ff
     case "$name" in
         reset)
             if (( dry )); then
@@ -677,7 +769,7 @@ rice-theme() {
                 return 0
             fi
             rm -f -- "$st/fastfetch" "$st/starship" "$st/btop" "$st/nvim" "$st/contour" \
-                "$st/starship.toml" "$st/btop.conf" "$st/contour.yml" "$st/htoprc" \
+                "$st"/.applied.* "$st/starship.toml" "$st/btop.conf" "$st/contour.yml" "$st/htoprc" \
                 "$cfg/ghostty/theme.local.conf" "$cfg/alacritty/theme.local.toml" || return 1
             rm -f -- "$cfg/kitty/theme.local.conf"
             _rice_kitty_local_stub
@@ -687,11 +779,13 @@ rice-theme() {
             echo "✓ theme overrides removed: repo defaults (nvim habamax · contour gruvbox-dark · accent blue · editor gruvbox-dark)"
             return 0
             ;;
-        gruvbox) sp=gruvbox_dark; bt=gruvbox_dark; nv=rice_gruvbox; cs=gruvbox-dark ;;
-        secops)  sp=secops;       bt=secops;       nv=rice_secops;  cs=secops ;;
+        gruvbox)       sp=gruvbox_dark;  bt=gruvbox_dark;  nv=rice_gruvbox;       cs=gruvbox-dark;  ff=gruvbox ;;
+        gruvbox-light) sp=gruvbox_light; bt=gruvbox_light; nv=rice_gruvbox_light; cs=gruvbox-light; ff=gruvbox-light ;;
+        secops)        sp=secops;        bt=secops;        nv=rice_secops;        cs=secops;        ff=secops ;;
+        secops-light)  sp=secops_light;  bt=secops_light;  nv=rice_secops_light;  cs=secops-light;  ff=secops-light ;;
     esac
     local planned=()
-    [[ -f $cfg/fastfetch/$name.jsonc ]] && planned+=(fastfetch)
+    [[ -f $cfg/fastfetch/$ff.jsonc ]] && planned+=(fastfetch)
     [[ -f $cfg/btop/btop.conf && -f $cfg/btop/themes/$bt.theme ]] && planned+=(btop)
     [[ -f $cfg/starship.toml ]] && planned+=(starship)
     [[ -f $cfg/ghostty/themes/$name.conf ]] && planned+=(ghostty)
@@ -705,15 +799,16 @@ rice-theme() {
         return 1
     fi
     planned+=(cli gnome)
+    (( desktop )) && planned+=(desktop)
     if (( dry )); then
         echo "[dry-run] would set theme → $name (${planned[*]})"
-        echo "[dry-run] starship=$sp btop=$bt nvim=$nv contour=$cs · accent/gedit · bat/fzf"
+        echo "[dry-run] starship=$sp btop=$bt nvim=$nv contour=$cs fastfetch=$ff · accent/gedit · bat/fzf"
         return 0
     fi
     mkdir -p "$st" || return 1
     local updated=() rc=0
-    if [[ -f $cfg/fastfetch/$name.jsonc ]]; then
-        printf '%s\n' "$name" >|"$st/fastfetch" && updated+=(fastfetch) || rc=1
+    if [[ -f $cfg/fastfetch/$ff.jsonc ]]; then
+        printf '%s\n' "$ff" >|"$st/fastfetch" && updated+=(fastfetch) || rc=1
     fi
     if [[ -f $cfg/btop/btop.conf && -f $cfg/btop/themes/$bt.theme ]]; then
         printf '%s\n' "$bt" >|"$st/btop" && updated+=(btop) || rc=1
@@ -748,6 +843,19 @@ rice-theme() {
         fi
     fi
     _rice_gnome "$name" && updated+=(gnome)
+    if (( desktop )); then
+        local pack color
+        case "$name" in
+            gruvbox|gruvbox-light) pack=modular-gruvbox ;;
+            secops|secops-light) pack=modular-adwaita ;;
+        esac
+        color=dark
+        [[ $name == *-light ]] && color=light
+        echo "→ GNOME theme pack $pack ($color)"
+        bash "${DOTFILES_DIR:-${DOTFILES:-$HOME/dotfiles}}/desktop/scripts/theme-packs.sh" \
+            --install "$pack" --color "$color" -y || rc=1
+        updated+=(desktop)
+    fi
     echo "✓ theme → $name (${updated[*]}) [local override; repo clean; 'rice-theme reset' undoes]"
     echo "  hint: Ghostty Ctrl+Shift+, · Kitty Ctrl+Shift+F5 · Contour reopen · nvim restart"
     if [[ $name == gruvbox ]]; then

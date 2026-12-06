@@ -45,6 +45,7 @@ color_yellow = '#ebcb8b'
 color_green = '#a3be8c'
 color_purple = '#b48ead'
 
+# BEGIN GENERATED PALETTES (scripts/gen-themes.py)
 [palettes.gruvbox_dark]
 color_fg = '#ebdbb2'
 color_bg = '#282828'
@@ -54,14 +55,34 @@ color_yellow = '#fabd2f'
 color_green = '#b8bb26'
 color_purple = '#d3869b'
 
+[palettes.gruvbox_light]
+color_fg = '#3c3836'
+color_bg = '#fbf1c7'
+color_blue = '#076678'
+color_red = '#9d0006'
+color_yellow = '#b57614'
+color_green = '#79740e'
+color_purple = '#8f3f71'
+
 [palettes.secops]
-color_fg = '#e2e8f0'
-color_bg = '#0f172a'
-color_blue = '#38bdf8'
-color_red = '#fb7185'
-color_yellow = '#fbbf24'
-color_green = '#34d399'
-color_purple = '#a78bfa'
+color_fg = '#ecfeff'
+color_bg = '#090d16'
+color_blue = '#7dd3fc'
+color_red = '#fda4af'
+color_yellow = '#fde68a'
+color_green = '#6ee7b7'
+color_purple = '#a5b4fc'
+
+[palettes.secops_light]
+color_fg = '#0f172a'
+color_bg = '#f8fafc'
+color_blue = '#0ea5e9'
+color_red = '#f43f5e'
+color_yellow = '#f59e0b'
+color_green = '#10b981'
+color_purple = '#8b5cf6'
+
+# END GENERATED PALETTES
 
 [os]
 disabled = false

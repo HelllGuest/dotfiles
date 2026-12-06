@@ -1,4 +1,4 @@
-.PHONY: help ci ci-arch lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable terminals-check check check-all drift fix \
+.PHONY: help ci ci-arch lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable terminals-check themes-check check check-all drift fix \
 	update update-full themes themes-gui uninstall uninstall-dry \
 	vm-a vm-b vm-desktop vm-dual vm-clean \
 	snapshot rollback backup restore secrets-init secrets-unlock
@@ -85,6 +85,9 @@ test-stage-a: ## Run Stage A (stage-a/) tests and ShellCheck
 
 terminals-check: ## Validate the shared terminal baseline
 	@bash scripts/terminals-check.sh
+
+themes-check: ## Verify generated rice themes match themes/*.toml
+	@python3 scripts/gen-themes.py --check
 
 check: ## Run Stage B health check (scripts/check.sh --post)
 	@bash scripts/check.sh --post

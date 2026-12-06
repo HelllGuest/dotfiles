@@ -15,7 +15,7 @@
         "separator": "  ",
         "color": {
             "keys": "38;2;94;234;212",
-            "title": "38;2;226;232;240",
+            "title": "38;2;236;254;255",
             "separator": "38;2;71;85;105"
         },
         "key": {
@@ -32,7 +32,7 @@
             },
             "color": {
                 "elapsed": "auto",
-                "total": "38;2;51;65;85"
+                "total": "38;2;17;24;39"
             },
             "width": 12
         },
@@ -41,8 +41,8 @@
             "ndigits": 0,
             "color": {
                 "green": "38;2;94;234;212",
-                "yellow": "38;2;252;211;77",
-                "red": "38;2;248;113;113"
+                "yellow": "38;2;253;230;138",
+                "red": "38;2;253;164;175"
             }
         }
     },
@@ -50,7 +50,7 @@
         {
             "type": "title",
             "color": {
-                "user": "38;2;226;232;240",
+                "user": "38;2;236;254;255",
                 "at": "38;2;94;234;212",
                 "host": "38;2;125;211;252"
             }
@@ -126,24 +126,24 @@
         },
         {
             "type": "custom",
-            "format": "{#38;2;248;113;113}├── 󰆧 Labs & Detonation ───────────────────────────"
+            "format": "{#38;2;253;164;175}├── 󰆧 Labs & Detonation ───────────────────────────"
         },
         {
             "type": "command",
             "key": "│ 󰢩 Lab net",
-            "keyColor": "38;2;248;113;113",
+            "keyColor": "38;2;253;164;175",
             "text": "out=$(ip -br link show 2>/dev/null | awk '/^(virbr-malware|virbr-kali|virbr0)[[:space:]]/{s=s (s?\" · \":\"\") $1 \" \" $2} END{print s}'); printf '%s' \"${out:-none}\""
         },
         {
             "type": "command",
             "key": "│ 󰡨 Podman",
-            "keyColor": "38;2;248;113;113",
+            "keyColor": "38;2;253;164;175",
             "text": "if command -v podman >/dev/null 2>&1; then run=$(podman ps -q 2>/dev/null | wc -l); imgs=$(podman images --format '{{.Repository}}' 2>/dev/null | grep -c '^localhost/lab-' || true); printf '%s running · %s lab images' \"$run\" \"$imgs\"; else echo 'not installed'; fi"
         },
         {
             "type": "command",
             "key": "│ 󰉋 /srv/lab",
-            "keyColor": "38;2;248;113;113",
+            "keyColor": "38;2;253;164;175",
             "text": "if [ -d /srv/lab ]; then s=$(find /srv/lab/samples -mindepth 1 -maxdepth 1 2>/dev/null | wc -l); o=$(find /srv/lab/out -mindepth 1 -maxdepth 1 2>/dev/null | wc -l); printf 'samples:%s · out:%s' \"$s\" \"$o\"; else echo 'not initialized'; fi"
         },
         {

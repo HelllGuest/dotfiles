@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Standalone entrypoint for the zsh rice-theme function.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=/dev/null
+source "$ROOT/stow/zsh/.shell-functions"
+rice-theme "$@"

@@ -145,89 +145,66 @@ profiles:
             hover: underline
         hint_scrollback_lines: 1000
         option_as_alt: false
+# BEGIN GENERATED COLOR SCHEMES (scripts/gen-themes.py)
 color_schemes:
     default:
         default:
-            background: '#1A1716'
-            foreground: '#D0D0D0'
-            bright_foreground: '#FFFFFF'
-            dimmed_foreground: '#808080'
-        hyperlink_decoration:
-            normal: '#F0F000'
-            hover: '#FF0000'
-        vi_mode_highlight:
-            foreground: CellForeground
-            foreground_alpha: 1
-            background: '#FFA500'
-            background_alpha: 0.5
-        vi_mode_cursorline:
-            foreground: '#FFFFFF'
-            foreground_alpha: 0.2
-            background: '#808080'
-            background_alpha: 0.4
+            background: '#282828'
+            foreground: '#ebdbb2'
+            bright_foreground: '#ebdbb2'
+            dimmed_foreground: '#928374'
         selection:
             foreground: CellForeground
             foreground_alpha: 1
-            background: '#4040F0'
-            background_alpha: 0.5
-        search_highlight:
-            foreground: CellBackground
-            foreground_alpha: 1
-            background: CellForeground
-            background_alpha: 1
-        search_highlight_focused:
-            foreground: CellBackground
-            foreground_alpha: 1
-            background: CellForeground
-            background_alpha: 1
-        word_highlight_current:
-            foreground: CellForeground
-            foreground_alpha: 1
-            background: '#909090'
-            background_alpha: 0.6
-        word_highlight_other:
-            foreground: CellForeground
-            foreground_alpha: 1
-            background: '#909090'
-            background_alpha: 0.5
-        hint_label:
-            foreground: '#1A1716'
-            foreground_alpha: 1
-            background: '#FFCC00'
-            background_alpha: 1
-        hint_match:
-            foreground: CellForeground
-            foreground_alpha: 1
-            background: '#4488CC'
-            background_alpha: 0.35
-        indicator_statusline:
-            default:
-                foreground: '#FFFFFF'
-                background: '#0270C0'
-            inactive:
-                foreground: '#FFFFFF'
-                background: '#0270C0'
-        input_method_editor:
-            foreground: '#FFFFFF'
-            background: '#FF0000'
+            background: '#504945'
+            background_alpha: 0.7
         normal:
-            black:   '#000000'
-            red:     '#C63939'
-            green:   '#00A000'
-            yellow:  '#A0A000'
-            blue:    '#4D79FF'
-            magenta: '#FF66FF'
-            cyan:    '#00A0A0'
-            white:   '#C0C0C0'
+            black: '#282828'
+            red: '#cc241d'
+            green: '#98971a'
+            yellow: '#d79921'
+            blue: '#458588'
+            magenta: '#b16286'
+            cyan: '#689d6a'
+            white: '#a89984'
         bright:
-            black:   '#707070'
-            red:     '#FF0000'
-            green:   '#00FF00'
-            yellow:  '#FFFF00'
-            blue:    '#0000FF'
-            magenta: '#FF00FF'
-            cyan:    '#00FFFF'
-            white:   '#FFFFFF'
+            black: '#928374'
+            red: '#fb4934'
+            green: '#b8bb26'
+            yellow: '#fabd2f'
+            blue: '#83a598'
+            magenta: '#d3869b'
+            cyan: '#8ec07c'
+            white: '#ebdbb2'
+    gruvbox-light:
+        default:
+            background: '#fbf1c7'
+            foreground: '#3c3836'
+            bright_foreground: '#3c3836'
+            dimmed_foreground: '#a89984'
+        selection:
+            foreground: CellForeground
+            foreground_alpha: 1
+            background: '#d5c4a1'
+            background_alpha: 0.7
+        normal:
+            black: '#fbf1c7'
+            red: '#cc241d'
+            green: '#98971a'
+            yellow: '#d79921'
+            blue: '#458588'
+            magenta: '#b16286'
+            cyan: '#689d6a'
+            white: '#7c6f64'
+        bright:
+            black: '#928374'
+            red: '#9d0006'
+            green: '#79740e'
+            yellow: '#b57614'
+            blue: '#076678'
+            magenta: '#8f3f71'
+            cyan: '#427b58'
+            white: '#3c3836'
     secops:
         default:
             background: '#090d16'
@@ -240,23 +217,54 @@ color_schemes:
             background: '#1e293b'
             background_alpha: 0.7
         normal:
-            black:   '#090d16'
-            red:     '#fb7185'
-            green:   '#34d399'
-            yellow:  '#fbbf24'
-            blue:    '#38bdf8'
+            black: '#090d16'
+            red: '#fb7185'
+            green: '#34d399'
+            yellow: '#fbbf24'
+            blue: '#38bdf8'
             magenta: '#818cf8'
-            cyan:    '#5eead4'
-            white:   '#cbd5e1'
+            cyan: '#5eead4'
+            white: '#cbd5e1'
         bright:
-            black:   '#475569'
-            red:     '#fda4af'
-            green:   '#6ee7b7'
-            yellow:  '#fde68a'
-            blue:    '#7dd3fc'
+            black: '#475569'
+            red: '#fda4af'
+            green: '#6ee7b7'
+            yellow: '#fde68a'
+            blue: '#7dd3fc'
             magenta: '#a5b4fc'
-            cyan:    '#99f6e4'
-            white:   '#f8fafc'
+            cyan: '#99f6e4'
+            white: '#f8fafc'
+    secops-light:
+        default:
+            background: '#f8fafc'
+            foreground: '#0f172a'
+            bright_foreground: '#0f172a'
+            dimmed_foreground: '#64748b'
+        selection:
+            foreground: CellForeground
+            foreground_alpha: 1
+            background: '#cbd5e1'
+            background_alpha: 0.7
+        normal:
+            black: '#f8fafc'
+            red: '#e11d48'
+            green: '#059669'
+            yellow: '#d97706'
+            blue: '#0284c7'
+            magenta: '#7c3aed'
+            cyan: '#0891b2'
+            white: '#334155'
+        bright:
+            black: '#64748b'
+            red: '#f43f5e'
+            green: '#10b981'
+            yellow: '#f59e0b'
+            blue: '#0ea5e9'
+            magenta: '#8b5cf6'
+            cyan: '#06b6d4'
+            white: '#0f172a'
+# END GENERATED COLOR SCHEMES
+
 input_mapping:
     - { mods: [Alt]               , key: 'Enter'                 , action: ToggleFullscreen }
     - { mods: []                  , key: 'Escape'                , action: CancelSelection, mode: 'Insert|Select' }

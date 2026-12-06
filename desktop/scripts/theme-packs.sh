@@ -88,6 +88,7 @@ OPT_GDM=0
 OPT_FIREFOX=0
 OPT_FLATPAK=0
 OPT_COLOR="dark"
+RICE=0
 DRY_RUN=0
 ASSUME_YES=0
 IN_GUI=0
@@ -113,6 +114,7 @@ Options:
   --gdm             Opt-in: also apply/revert GDM login screen theme (uses sudo)
   --firefox         Opt-in: also apply/revert matching Firefox theme (MacTahoe/WhiteSur)
   --flatpak         Opt-in: also apply/revert Flatpak theme override
+  --rice            After install, apply the matching CLI rice (modular packs)
   -n, --dry-run     Preview commands without modifying files or cloning repos
   -y, --yes         Skip interactive confirmations
   -h, --help        Show this help and exit
@@ -197,6 +199,7 @@ while (($#)); do
     --gdm) OPT_GDM=1 ;;
     --firefox) OPT_FIREFOX=1 ;;
     --flatpak) OPT_FLATPAK=1 ;;
+    --rice) RICE=1 ;;
     -n | --dry-run) DRY_RUN=1 ;;
     -y | --yes) ASSUME_YES=1 ;;
     -h | --help)
@@ -1196,6 +1199,20 @@ if [[ -n $ACTION ]]; then
       fi
       ;;
   esac
+  if ((RICE)) && ((DRY_RUN == 0)) && [[ $ACTION == install ]]; then
+    case "$TARGET_PACK" in
+      modular-gruvbox) _rice=gruvbox ;;
+      modular-adwaita) _rice=secops ;;
+      *) _rice= ;;
+    esac
+    if [[ -n $_rice ]]; then
+      [[ $OPT_COLOR == light ]] && _rice="${_rice}-light"
+      bash "$REPO_ROOT/scripts/rice-theme" "$_rice" || exit $?
+    else
+      echo "○ --rice: no CLI mapping for $TARGET_PACK"
+    fi
+    unset _rice
+  fi
   exit 0
 fi
 

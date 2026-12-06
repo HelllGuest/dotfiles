@@ -19,6 +19,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 * **Headroom wrappers** (`hr-claude`, `hr-cursor`, `hr-opencode`, `hr-agy`, `hr-proxy`) live in `.shell-functions` — do not alias those names in `.shell-aliases`. Never place RTK inside `~/.headroom/bin`.
 * **x86-64-v3:** keep `zz-x86-64-v3.conf` at v3 (never v4; target ThinkPads lack AVX-512).
 * **`stow/` vs `system/`:** stow only `$HOME` packages (`stow -R -d stow -t "$HOME" <pkg>`). Root-owned `/etc` files live under `system/` and are installed by `system/scripts/system-setup.sh` (never symlink `/etc` into `$HOME`).
+* **Rice palettes:** edit `themes/*.toml` and run `python3 scripts/gen-themes.py`. Do not hand-edit generated theme files; `make themes-check` enforces this. `rice-theme` reads the generated `stow/zsh/.rice-colors`.
 * **Stow inventory:** regenerate after adding/removing tracked files under `stow/` (index-only — never bare `find stow`):
   ```bash
   git add stow/…
@@ -73,7 +74,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 | Security | `security/` | `security/scripts/{privacy-hardener,browser-hardening,firewalld-lab-zones,firewalld-tailscale,location-setup,vpn-location-sync,proton-connectivity-check,proton-seed-serverlist,network-dns-setup,dnscrypt-setup,usbguard-setup,ops-hygiene,secrets-bootstrap,personal-backup}.sh` |
 | Labs & VMs | `labs/` | `labs/scripts/{labs-setup,lab-detonate,lab-mcp,kali-disposable,kali-lan-host-prep}.sh` |
 | Local builds | `builds/` | `builds/scripts/build-st.sh` |
-| Diagnostics & Stage A | `scripts/`, `stage-a/` | `scripts/{check,drift,validate-configs,lint-docs,ci-arch-smoke,fmt,test-fmt-stable,terminals-check,list-stow-files,minimal-stow,arch-install*}.sh`, `scripts/check.d/*.sh`, `stage-a/` |
+| Diagnostics & Stage A | `scripts/`, `stage-a/` | `scripts/{check,drift,validate-configs,lint-docs,ci-arch-smoke,fmt,test-fmt-stable,terminals-check,list-stow-files,minimal-stow,arch-install*}.sh`, `scripts/gen-themes.py`, `scripts/rice-theme`, `scripts/check.d/*.sh`, `stage-a/` |
 
 ## Commit Messages & License
 

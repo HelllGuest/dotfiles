@@ -1,0 +1,196 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "kitty-direct",
+        "source": "~/.config/fastfetch/logos/gruvbox.png",
+        "width": 28,
+        "height": 14,
+        "padding": {
+            "top": 1,
+            "left": 1,
+            "right": 3
+        }
+    },
+    "display": {
+        "separator": "  ",
+        "color": {
+            "keys": "{{bright_yellow:ansi}}",
+            "title": "{{foreground:ansi}}",
+            "separator": "{{dim:ansi}}"
+        },
+        "key": {
+            "width": 17
+        },
+        "bar": {
+            "char": {
+                "elapsed": "█",
+                "total": "░"
+            },
+            "border": {
+                "left": "",
+                "right": ""
+            },
+            "color": {
+                "elapsed": "auto",
+                "total": "{{selection_background:ansi}}"
+            },
+            "width": 12
+        },
+        "percent": {
+            "type": 3,
+            "ndigits": 0,
+            "color": {
+                "green": "{{bright_green:ansi}}",
+                "yellow": "{{bright_yellow:ansi}}",
+                "red": "{{bright_red:ansi}}"
+            }
+        }
+    },
+    "modules": [
+        {
+            "type": "title",
+            "color": {
+                "user": "{{foreground:ansi}}",
+                "at": "{{orange:ansi}}",
+                "host": "{{bright_yellow:ansi}}"
+            }
+        },
+        {
+            "type": "custom",
+            "format": "{#{{bright_yellow:ansi}}}╭── 󰌽 System ──────────────────────────────────────"
+        },
+        {
+            "type": "os",
+            "key": "│ 󰣇 OS",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "host",
+            "key": "│ 󰌢 Host",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "kernel",
+            "key": "│  Kernel",
+            "keyColor": "{{bright_yellow:ansi}}",
+            "format": "{sysname} {release}"
+        },
+        {
+            "type": "uptime",
+            "key": "│ 󰅐 Uptime",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "packages",
+            "key": "│ 󰏖 Packages",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "shell",
+            "key": "│  Shell",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "de",
+            "key": "│ 󰇄 DE",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "wm",
+            "key": "│  WM",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "terminal",
+            "key": "│  Terminal",
+            "keyColor": "{{bright_yellow:ansi}}"
+        },
+        {
+            "type": "display",
+            "key": "│ 󰍹 Display",
+            "keyColor": "{{bright_yellow:ansi}}",
+            "format": "{width}x{height} @ {refresh-rate} Hz"
+        },
+        {
+            "type": "custom",
+            "format": "{#{{bright_blue:ansi}}}├── 󰍛 Hardware ────────────────────────────────────"
+        },
+        {
+            "type": "cpu",
+            "key": "│ 󰻠 CPU",
+            "keyColor": "{{bright_blue:ansi}}",
+            "temp": true
+        },
+        {
+            "type": "gpu",
+            "key": "│ 󰢮 GPU",
+            "keyColor": "{{bright_blue:ansi}}",
+            "temp": true,
+            "format": "{vendor} {name}{?temperature} - {temperature}{?}"
+        },
+        {
+            "type": "memory",
+            "key": "│ 󰍛 Memory",
+            "keyColor": "{{bright_blue:ansi}}",
+            "format": "{percentage-bar} {used} / {total} ({percentage})"
+        },
+        {
+            "type": "swap",
+            "key": "│ 󰓡 Swap",
+            "keyColor": "{{bright_blue:ansi}}",
+            "format": "{percentage-bar} {used} / {total} ({percentage})"
+        },
+        {
+            "type": "disk",
+            "key": "│ 󰋊 Disk /",
+            "keyColor": "{{bright_blue:ansi}}",
+            "folders": "/",
+            "format": "{size-percentage-bar} {size-used} / {size-total} ({size-percentage}) [{filesystem}]"
+        },
+        {
+            "type": "battery",
+            "key": "│ 󰁹 Battery",
+            "keyColor": "{{bright_blue:ansi}}",
+            "format": "{capacity-bar} {capacity} [{status}]"
+        },
+        {
+            "type": "custom",
+            "format": "{#{{aqua:ansi}}}├── 󰒃 Security & Net ──────────────────────────────"
+        },
+        {
+            "type": "localip",
+            "key": "│ 󰩟 Local IP",
+            "keyColor": "{{aqua:ansi}}",
+            "compact": true,
+            "showIpv6": false
+        },
+        {
+            "type": "command",
+            "key": "│ 󰒃 Firewall",
+            "keyColor": "{{aqua:ansi}}",
+            "text": "z=$(firewall-cmd --get-default-zone 2>/dev/null || awk -F= '/^DefaultZone=/{gsub(/[[:space:]]/,\"\",$2); print $2; exit}' /etc/firewalld/firewalld.conf 2>/dev/null); st=$(systemctl is-active firewalld 2>/dev/null || echo inactive); [ -n \"$z\" ] && printf '%s (%s)' \"$z\" \"$st\" || printf '%s' \"$st\""
+        },
+        {
+            "type": "command",
+            "key": "│ 󰖂 VPN / Mesh",
+            "keyColor": "{{aqua:ansi}}",
+            "text": "out=''; for d in /sys/class/net/proton* /sys/class/net/wg* /sys/class/net/tun* /sys/class/net/tailscale*; do [ -e \"$d\" ] || continue; n=${d##*/}; ip4=$(ip -4 -br addr show \"$n\" 2>/dev/null | awk '{print $3}'); if [ -n \"$ip4\" ]; then st=\"$ip4\"; else st=$(cat \"$d/operstate\" 2>/dev/null || echo down); [ \"$st\" = unknown ] && st=idle; fi; out=\"${out:+$out · }${n} (${st})\"; done; printf '%s' \"${out:-off}\""
+        },
+        {
+            "type": "command",
+            "key": "│ 󰢩 Lab net",
+            "keyColor": "{{aqua:ansi}}",
+            "text": "out=$(ip -br link show 2>/dev/null | awk '/^(virbr-malware|virbr-kali|virbr0)[[:space:]]/{s=s (s?\" · \":\"\") $1 \" \" $2} END{print s}'); printf '%s' \"${out:-none}\""
+        },
+        {
+            "type": "custom",
+            "format": "{#{{dim:ansi}}}╰──────────────────────────────────────────────────"
+        },
+        "break",
+        {
+            "type": "colors",
+            "paddingLeft": 2,
+            "symbol": "square"
+        }
+    ]
+}
