@@ -8,7 +8,7 @@ firewalld_kernel_guard() {
   local sysfs="${1:-/sys/module/nf_tables}" mod
   [[ -d $sysfs ]] && return 0
   mod="$(modinfo -n nf_tables 2>/dev/null || true)"
-  if [[ -z $mod || ( $mod != *builtin* && ! -e $mod ) ]]; then
+  if [[ -z $mod || ($mod != *builtin* && ! -e $mod) ]]; then
     echo "firewalld-lab-zones: running kernel $(uname -r) is missing nf_tables; reboot, then re-run" >&2
     return 1
   fi
