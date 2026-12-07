@@ -31,13 +31,13 @@ for _app in $(gsettings get org.gnome.shell favorite-apps | tr -d "[],'"); do
 done
 
 if ((${#_fav_keep[@]} > 0)); then
-  _fav_new="[$(IFS=,; echo "${_fav_keep[*]}")]"
+  _fav_new="[$(
+    IFS=,
+    echo "${_fav_keep[*]}"
+  )]"
   _fav_current="$(gsettings get org.gnome.shell favorite-apps)"
   # gsettings prints ', ' between entries; compare ignoring whitespace.
   if [[ "${_fav_current// /}" != "${_fav_new// /}" ]]; then
     gsettings set org.gnome.shell favorite-apps "$_fav_new" || true
   fi
 fi
-
-unset _fav_dirs _fav_roots _fav_keep _fav_new _fav_current _app _dir _root
-unset -f _fav_add_dir

@@ -10,19 +10,9 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
-# A package upgrade during this run removes the running kernel's modules;
-# nftables/firewalld cannot reload until the reboot. Fail with the real reason.
-# If nf_tables is already loaded, this boot can still apply rules. Built-in
-# kernels report "(builtin)" through modinfo and need no module file.
-_nft_sysfs="${NF_TABLES_SYSFS:-/sys/module/nf_tables}"
-if [[ ! -d $_nft_sysfs ]]; then
-  _nft_mod="$(modinfo -n nf_tables 2>/dev/null || true)"
-  if [[ -z $_nft_mod || ($_nft_mod != *builtin* && ! -e $_nft_mod) ]]; then
-    echo "firewalld-lab-zones: running kernel $(uname -r) is missing nf_tables; reboot, then re-run" >&2
-    exit 1
-  fi
-fi
-unset _nft_mod _nft_sysfs
+# shellcheck source=../lib/firewalld-kernel-guard.sh
+source "$REPO_ROOT/security/lib/firewalld-kernel-guard.sh"
+firewalld_kernel_guard
 
 # shellcheck source=../lib/lab-malware-zone.sh
 source "$REPO_ROOT/security/lib/lab-malware-zone.sh"

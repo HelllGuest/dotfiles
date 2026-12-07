@@ -32,7 +32,7 @@ fi
 
 # Drop dock favorites whose desktop file is not installed (e.g. --minimal
 # skips the AI IDEs but the baseline dconf list still names codium.desktop).
-if [[ -x "$REPO_ROOT/desktop/scripts/filter-dock-favorites.sh" ]]; then
+if [[ -f "$REPO_ROOT/desktop/scripts/filter-dock-favorites.sh" ]]; then
   bash "$REPO_ROOT/desktop/scripts/filter-dock-favorites.sh" || true
 fi
 
