@@ -74,7 +74,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 | Security | `security/` | `security/scripts/{privacy-hardener,browser-hardening,firewalld-lab-zones,firewalld-tailscale,location-setup,vpn-location-sync,proton-connectivity-check,proton-seed-serverlist,network-dns-setup,dnscrypt-setup,usbguard-setup,ops-hygiene,secrets-bootstrap,personal-backup}.sh` |
 | Labs & VMs | `labs/` | `labs/scripts/{labs-setup,lab-detonate,lab-mcp,kali-disposable,kali-lan-host-prep}.sh` |
 | Local builds | `builds/` | `builds/scripts/build-st.sh` |
-| Diagnostics & Stage A | `scripts/`, `stage-a/` | `scripts/{check,drift,validate-configs,lint-docs,ci-arch-smoke,fmt,test-fmt-stable,terminals-check,list-stow-files,minimal-stow,arch-install*}.sh`, `scripts/gen-themes.py`, `scripts/rice-theme`, `scripts/check.d/*.sh`, `stage-a/` |
+| Diagnostics & Stage A | `scripts/`, `stage-a/` | `scripts/{check,drift,validate-configs,lint-docs,ci-arch-smoke,fmt,test-fmt-stable,terminals-check,ensure-local-bin,list-stow-files,minimal-stow,arch-install*}.sh`, `scripts/gen-themes.py`, `scripts/rice-theme`, `scripts/check.d/*.sh`, `stage-a/` |
 
 ## Commit Messages & License
 

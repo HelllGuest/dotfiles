@@ -16,8 +16,9 @@ fi
 
 echo "Applying dotfiles..."
 
-# Ensure ~/.config exists
-mkdir -p "$HOME/.config"
+# Ensure ~/.config and a real ~/.local/bin exist (do not let stow fold it).
+bash scripts/ensure-local-bin.sh
+mkdir -p "$HOME/.config" "$HOME/.local/bin"
 
 STOW_CMD="stow"
 if ! command -v stow >/dev/null 2>&1; then

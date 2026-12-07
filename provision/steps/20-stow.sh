@@ -14,7 +14,8 @@ if section_on stow; then
 
   advance_progress "stow dotfiles"
   echo "Applying dotfiles..."
-  mkdir -p "$HOME/.config"
+  bash "$REPO_ROOT/scripts/ensure-local-bin.sh"
+  mkdir -p "$HOME/.config" "$HOME/.local/bin"
   # shellcheck source=provision/lib/skel.sh
   source provision/lib/skel.sh
   remove_unmodified_skel "$PWD/stow"

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- fix(install): migrate a stow-folded `~/.local/bin` into a real directory before stowing, moving installed tools out of `stow/contour/.local/bin`; future installs create the directory first so stow cannot fold it.
 - fix(ai,check): resolve Headroom through `PIPX_BIN_DIR` in setup, MCP registration and the `hr-proxy` unit; make `check.sh` search dock apps through `XDG_DATA_HOME`/`XDG_DATA_DIRS`.
 - fix(install,vm): drop dock favorites whose desktop file is missing (searching `XDG_DATA_HOME`/`XDG_DATA_DIRS`) and set the list only when it changes; log a skipped configure as `DOTFILES_STAGEB_CONFIGURE=skipped` and skip the firewalld post-check; fail firewalld lab setup only when `nf_tables` is a missing loadable module, so a built-in kernel is allowed; repair stale pipx Headroom installs and honor `PIPX_BIN_DIR`; add `STAGEB_SKIP_CONFIGURE=1` to isolate `install.sh` from `configure.sh` in the Stage B VM harness.
 - feat(rice): canonical `themes/*.toml` palettes with generated Kitty/Ghostty/Alacritty/Contour/Nvim/btop/Starship/Fastfetch/Text Editor files. Add gruvbox-light/secops-light, `rice-theme auto`, `--list`/`--json`/`--desktop`, GNOME-pack status/warning, kitty stub reset, generated fzf/htop/btm palette selection, `make themes-check`, and `theme-packs --rice`. SecOps keeps its own Fastfetch layout; its colors now follow the canonical palette, so some terminal and editor colors differ from the old hand-written secops files. bat/vivid still use the closest built-in light/dark theme.

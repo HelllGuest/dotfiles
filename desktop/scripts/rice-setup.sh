@@ -21,6 +21,9 @@ if ! install_pkgs libnotify btop fastfetch htop starship \
 fi
 
 echo "→ Stow rice packages..."
+# Real ~/.local/bin keeps stow from folding it into the contour package.
+bash "$REPO_ROOT/scripts/ensure-local-bin.sh"
+mkdir -p "$HOME/.local/bin"
 for pkg in ghostty alacritty kitty contour fastfetch htop btop starship vscode \
   gnome-text-editor applications nvim; do
   [[ -d "stow/$pkg" ]] || continue
