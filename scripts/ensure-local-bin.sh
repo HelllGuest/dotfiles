@@ -13,7 +13,10 @@ fi
 TARGET="$(readlink -f "$BIN" 2>/dev/null || true)"
 case "$TARGET" in
   "$REPO_ROOT"/stow/*/.local/bin) ;;
-  *) mkdir -p "$BIN"; exit 0 ;;
+  *)
+    mkdir -p "$BIN"
+    exit 0
+    ;;
 esac
 
 # Copy non-stow-managed tools out before replacing the folded directory link.
