@@ -9,7 +9,7 @@ if ! command -v pipx >/dev/null 2>&1; then
   sudo pacman -S --needed --noconfirm python-pipx
 fi
 
-export PATH="${HOME}/.local/bin:${PATH}"
+export PATH="${PIPX_BIN_DIR:-${HOME}/.local/bin}:${PATH}"
 
 # Pinned: headroom proxies every Anthropic/OpenAI request (ANTHROPIC_BASE_URL),
 # so it sees API keys. Never auto-upgrade to whatever PyPI serves; bump the pin
@@ -20,6 +20,8 @@ HEADROOM_VERSION="${HEADROOM_VERSION:-0.45.0}"
   exit 1
 }
 HEADROOM_SPEC="headroom-ai[all]==${HEADROOM_VERSION}"
+pipx_bin="$(pipx environment --value PIPX_BIN_DIR 2>/dev/null || true)"
+[[ -n $pipx_bin ]] && export PATH="${pipx_bin}:${PATH}"
 installed="$(pipx list --short 2>/dev/null | awk '$1 == "headroom-ai" {print $2}')"
 if [[ "$installed" == "$HEADROOM_VERSION" ]] && command -v headroom >/dev/null 2>&1; then
   echo "headroom-ai ${HEADROOM_VERSION} already installed (pinned)"

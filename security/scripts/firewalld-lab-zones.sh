@@ -12,10 +12,13 @@ REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # A package upgrade during this run removes the running kernel's modules;
 # nftables/firewalld cannot reload until the reboot. Fail with the real reason.
-if [[ ! -d "/usr/lib/modules/$(uname -r)" ]]; then
-  echo "firewalld-lab-zones: running kernel $(uname -r) has no modules (upgrade in progress); reboot, then re-run" >&2
+# Built-in kernels have no module path, so only refuse a path that is gone.
+_nft_mod="$(modinfo -n nf_tables 2>/dev/null || true)"
+if [[ -n $_nft_mod && $_nft_mod != *builtin* && ! -e $_nft_mod ]]; then
+  echo "firewalld-lab-zones: running kernel $(uname -r) is missing nf_tables ($_nft_mod); reboot, then re-run" >&2
   exit 1
 fi
+unset _nft_mod
 
 # shellcheck source=../lib/lab-malware-zone.sh
 source "$REPO_ROOT/security/lib/lab-malware-zone.sh"

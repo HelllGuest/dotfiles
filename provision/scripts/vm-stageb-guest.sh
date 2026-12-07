@@ -89,6 +89,7 @@ fi
 if [[ ${STAGEB_SKIP_CONFIGURE:-0} == 1 ]]; then
   echo "=== configure.sh skipped (STAGEB_SKIP_CONFIGURE=1) ==="
   cfg_rc=0
+  cfg_label=skipped
 else
   echo "=== configure.sh (defaults: SETUP_FIREWALLD) ==="
   # plain UI: empty line keeps checklist defaults (SETUP_FIREWALLD on)
@@ -96,6 +97,7 @@ else
   # Force plain UI: dialog/whiptail hang with no TTY on serial.
   printf '\n' | CONFIGURE_UI=plain bash provision/scripts/configure.sh
   cfg_rc=$?
+  cfg_label="$cfg_rc"
   set -e
   echo "configure.sh exit=$cfg_rc"
   ((cfg_rc == 0)) || {
@@ -104,10 +106,14 @@ else
   }
 fi
 
-echo "=== firewalld post-check ==="
-firewall-cmd --get-default-zone || true
-firewall-cmd --get-active-zones || true
-systemctl is-active firewalld || true
+if [[ ${cfg_label:-} == skipped ]]; then
+  echo "=== firewalld post-check skipped (configure skipped) ==="
+else
+  echo "=== firewalld post-check ==="
+  firewall-cmd --get-default-zone || true
+  firewall-cmd --get-active-zones || true
+  systemctl is-active firewalld || true
+fi
 
 # Host STAGEB_INSTALL_ARGS (flags only, checked by vm-stageb-run.sh).
 read -r -a install_args <<<"${STAGEB_INSTALL_ARGS:-}"
@@ -163,7 +169,7 @@ if [[ ${STAGEB_WALLPAPER:-0} == 1 ]]; then
 else
   echo "=== wallpaper: skipped (STAGEB_WALLPAPER=1 runs it) ==="
 fi
-echo "DOTFILES_STAGEB_CONFIGURE=$cfg_rc"
+echo "DOTFILES_STAGEB_CONFIGURE=${cfg_label:-$cfg_rc}"
 echo "DOTFILES_STAGEB_INSTALL=$inst_rc"
 
 # Remove NOPASSWD before RESULT so a later poweroff cannot leave it behind.
