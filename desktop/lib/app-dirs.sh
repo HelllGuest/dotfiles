@@ -14,7 +14,10 @@ app_dirs() {
   dirs_out=()
   for d in "${dirs[@]}"; do
     seen=0
-    for root in "${dirs_out[@]}"; do [[ $root == "$d" ]] && { seen=1; break; }; done
+    for root in "${dirs_out[@]}"; do [[ $root == "$d" ]] && {
+      seen=1
+      break
+    }; done
     ((seen)) || dirs_out+=("$d")
   done
   printf '%s\n' "${dirs_out[@]}"
