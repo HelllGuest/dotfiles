@@ -47,14 +47,11 @@ if command -v gsettings >/dev/null 2>&1 && gsettings list-schemas 2>/dev/null | 
   for _f in $(gsettings get org.gnome.shell favorite-apps | tr -d "[],'"); do
     _has_desktop "$_f" || _m+="$_f "
   done
-  unset _app_roots _root
   if [ -z "$_m" ]; then
     echo "✓ every dock favorite has an app"
   else
     check_fail "dock favorites with no installed app (empty icon): $_m"
   fi
-  unset _app_dirs
-  unset -f _has_desktop app_dirs
   _kb=org.gnome.settings-daemon.plugins.media-keys
   for _p in $(gsettings get "$_kb" custom-keybindings | tr -d "[],'" | sed 's/^@as//'); do
     _cmd="$(gsettings get "$_kb.custom-keybinding:$_p" command | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//')"
@@ -73,7 +70,6 @@ if command -v gsettings >/dev/null 2>&1 && gsettings list-schemas 2>/dev/null | 
     [ -d "$HOME/.local/share/gnome-shell/extensions/$_u" ] \
       || [ -d "/usr/share/gnome-shell/extensions/$_u" ] || _m+="$_u "
   done < <(list_entries "$REPO_ROOT/desktop/gnome/extensions.txt")
-  unset _app_roots _root
   if [ -z "$_m" ]; then
     echo "✓ all desktop/gnome/extensions.txt extensions installed"
   else
@@ -81,3 +77,4 @@ if command -v gsettings >/dev/null 2>&1 && gsettings list-schemas 2>/dev/null | 
   fi
 fi
 unset _fp _m _a _f _p _kb _cmd _name _bin _u _app_dirs
+unset -f _has_desktop app_dirs

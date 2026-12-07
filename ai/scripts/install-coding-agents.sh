@@ -93,8 +93,8 @@ source "$REPO_ROOT/ai/lib/pipx.sh"
 
 command -v npm >/dev/null 2>&1 || die "npm required (fnm install 22 first)"
 npm_prefix="$(ensure_user_npm_prefix)"
-pipx_path_prepend
 export PATH="${npm_prefix}/bin:${HOME}/.opencode/bin:${HOME}/.npm-global/bin:${HOME}/.local/bin:${PATH}"
+pipx_path_prepend
 HEADROOM_BIN="$(command -v headroom || true)"
 [[ -n $HEADROOM_BIN ]] || HEADROOM_BIN="${HOME}/.local/bin/headroom"
 

@@ -10,14 +10,16 @@ app_dirs() {
     dirs+=("$root/applications" "$root/flatpak/exports/share/applications")
   done
   dirs+=(/var/lib/flatpak/exports/share/applications)
-  local d seen
+  local d seen x
   dirs_out=()
   for d in "${dirs[@]}"; do
     seen=0
-    for root in "${dirs_out[@]}"; do [[ $root == "$d" ]] && {
-      seen=1
-      break
-    }; done
+    for x in "${dirs_out[@]}"; do
+      if [[ $x == "$d" ]]; then
+        seen=1
+        break
+      fi
+    done
     ((seen)) || dirs_out+=("$d")
   done
   printf '%s\n' "${dirs_out[@]}"
