@@ -395,6 +395,8 @@ setup_atuin() {
     "$C/home/.local/share/applications" "$C/home/.local/share/gnome-shell/extensions/good@ext"
   cp "$ROOT/provision/lib/pkg-lists.sh" "$ROOT/provision/lib/no-ai.sh" "$ROOT/provision/lib/dmi.sh" "$C/repo/provision/lib/"
   cp "$ROOT/desktop/scripts/theme-setup.sh" "$C/repo/desktop/scripts/"
+  mkdir -p "$C/repo/desktop/lib"
+  cp "$ROOT/desktop/lib/app-dirs.sh" "$C/repo/desktop/lib/"
   printf '%s\n' present missing-pkg >"$C/repo/packages/pacman.txt"
   printf '%s\n' aur-present >"$C/repo/packages/aur.txt"
   printf '%s\n' org.ok.App org.gone.App >"$C/repo/packages/flatpak.txt"

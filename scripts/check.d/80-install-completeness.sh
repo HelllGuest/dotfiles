@@ -34,8 +34,9 @@ if command -v flatpak >/dev/null 2>&1; then
 else
   check_fail "flatpak missing — sudo pacman -S flatpak"
 fi
-_app_dirs=("$HOME/.local/share/applications" /usr/share/applications
-  /var/lib/flatpak/exports/share/applications "$HOME/.local/share/flatpak/exports/share/applications")
+# shellcheck source=../../desktop/lib/app-dirs.sh
+source "$REPO_ROOT/desktop/lib/app-dirs.sh"
+mapfile -t _app_dirs < <(app_dirs)
 _has_desktop() {
   local _d
   for _d in "${_app_dirs[@]}"; do [ -f "$_d/$1" ] && return 0; done
@@ -46,11 +47,14 @@ if command -v gsettings >/dev/null 2>&1 && gsettings list-schemas 2>/dev/null | 
   for _f in $(gsettings get org.gnome.shell favorite-apps | tr -d "[],'"); do
     _has_desktop "$_f" || _m+="$_f "
   done
+  unset _app_roots _root
   if [ -z "$_m" ]; then
     echo "✓ every dock favorite has an app"
   else
     check_fail "dock favorites with no installed app (empty icon): $_m"
   fi
+  unset _app_dirs
+  unset -f _has_desktop app_dirs
   _kb=org.gnome.settings-daemon.plugins.media-keys
   for _p in $(gsettings get "$_kb" custom-keybindings | tr -d "[],'" | sed 's/^@as//'); do
     _cmd="$(gsettings get "$_kb.custom-keybinding:$_p" command | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//')"
@@ -69,6 +73,7 @@ if command -v gsettings >/dev/null 2>&1 && gsettings list-schemas 2>/dev/null | 
     [ -d "$HOME/.local/share/gnome-shell/extensions/$_u" ] \
       || [ -d "/usr/share/gnome-shell/extensions/$_u" ] || _m+="$_u "
   done < <(list_entries "$REPO_ROOT/desktop/gnome/extensions.txt")
+  unset _app_roots _root
   if [ -z "$_m" ]; then
     echo "✓ all desktop/gnome/extensions.txt extensions installed"
   else

@@ -9,6 +9,9 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # shellcheck source=../../provision/lib/dmi.sh
 source "$REPO_ROOT/provision/lib/dmi.sh"
+# shellcheck source=../lib/pipx.sh
+source "$REPO_ROOT/ai/lib/pipx.sh"
+pipx_path_prepend
 
 AI_FAILED=0
 if [[ ${AI_STACK_EXTRAS_ONLY:-0} != 1 ]]; then
@@ -83,6 +86,7 @@ PY
 fi
 
 # Hardened Headroom user unit bind 127.0.0.1:$HR_PORT (optional enable)
+HEADROOM_BIN="$(command -v headroom || echo "${HOME}/.local/bin/headroom")"
 UNIT_DIR="${HOME}/.config/systemd/user"
 mkdir -p "$UNIT_DIR"
 cat >"$UNIT_DIR/hr-proxy.service" <<EOF
@@ -92,7 +96,7 @@ After=network-online.target
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/headroom proxy --host 127.0.0.1 --port ${HR_PORT}
+ExecStart="${HEADROOM_BIN}" proxy --host 127.0.0.1 --port ${HR_PORT}
 Restart=on-failure
 Environment=HEADROOM_TELEMETRY=off
 

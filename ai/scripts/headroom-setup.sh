@@ -5,9 +5,12 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT="${HEADROOM_PORT:-8787}"
+# shellcheck source=../lib/pipx.sh
+source "$REPO_ROOT/ai/lib/pipx.sh"
 export PATH="${HOME}/.opencode/bin:${HOME}/.npm-global/bin:${HOME}/.local/bin:${PATH}"
 
 bash "$REPO_ROOT/ai/scripts/install-headroom.sh"
+pipx_path_prepend
 
 echo ""
 echo "Registering Headroom MCP server and proxy env for detected agents..."

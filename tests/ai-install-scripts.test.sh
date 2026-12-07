@@ -169,8 +169,9 @@ rm -rf "$_ica"
 
 # Behavioral: ai-stack keeps going after a coding-agents failure so Ponytail runs.
 _as="$(mktemp -d)"
-mkdir -p "$_as/ai/scripts" "$_as/provision/lib" "$_as/home"
+mkdir -p "$_as/ai/scripts" "$_as/ai/lib" "$_as/provision/lib" "$_as/home"
 cp "$ROOT/ai/scripts/ai-stack-setup.sh" "$_as/ai/scripts/"
+cp "$ROOT/ai/lib/pipx.sh" "$_as/ai/lib/"
 cp "$ROOT/provision/lib/dmi.sh" "$_as/provision/lib/"
 printf '#!/bin/sh\nexit 0\n' >"$_as/ai/scripts/sync-agent-skills.sh"
 printf '#!/bin/sh\nexit 0\n' >"$_as/ai/scripts/headroom-setup.sh"
@@ -189,8 +190,9 @@ rm -rf "$_as"
 
 # Behavioral: headroom-setup fails when MCP registration fails.
 _hr="$(mktemp -d)"
-mkdir -p "$_hr/ai/scripts" "$_hr/home/.local/bin"
+mkdir -p "$_hr/ai/scripts" "$_hr/ai/lib" "$_hr/home/.local/bin"
 cp "$ROOT/ai/scripts/headroom-setup.sh" "$_hr/ai/scripts/"
+cp "$ROOT/ai/lib/pipx.sh" "$_hr/ai/lib/"
 printf '#!/bin/sh\nexit 0\n' >"$_hr/ai/scripts/install-headroom.sh"
 printf '#!/bin/sh\n[ "$1" = mcp ] && exit 1\nexit 0\n' >"$_hr/home/.local/bin/headroom"
 chmod +x "$_hr/ai/scripts/install-headroom.sh" "$_hr/home/.local/bin/headroom"

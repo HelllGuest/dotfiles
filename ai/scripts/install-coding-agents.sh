@@ -31,7 +31,6 @@ OPENCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 JADX_JAR="${XDG_DATA_HOME:-$HOME/.local/share}/rea/jadx-headless-mcp-0.8.0-all.jar"
 GHIDRA_INSTALL_DIR="${GHIDRA_INSTALL_DIR:-/opt/ghidra}"
 HOPPER_LAUNCHER_PATH="${HOPPER_LAUNCHER_PATH:-/opt/hopper/bin/Hopper}"
-HEADROOM_BIN="${HOME}/.local/bin/headroom"
 
 die() {
   echo "error: $*" >&2
@@ -89,10 +88,15 @@ fi
 source "$REPO_ROOT/ai/lib/jdk.sh"
 # shellcheck source=../lib/npm.sh
 source "$REPO_ROOT/ai/lib/npm.sh"
+# shellcheck source=../lib/pipx.sh
+source "$REPO_ROOT/ai/lib/pipx.sh"
 
 command -v npm >/dev/null 2>&1 || die "npm required (fnm install 22 first)"
 npm_prefix="$(ensure_user_npm_prefix)"
+pipx_path_prepend
 export PATH="${npm_prefix}/bin:${HOME}/.opencode/bin:${HOME}/.npm-global/bin:${HOME}/.local/bin:${PATH}"
+HEADROOM_BIN="$(command -v headroom || true)"
+[[ -n $HEADROOM_BIN ]] || HEADROOM_BIN="${HOME}/.local/bin/headroom"
 
 say "npm install -g ${OPENCODE_NPM_SPEC}"
 npm install -g --allow-scripts=opencode-ai "${OPENCODE_NPM_SPEC}" \
