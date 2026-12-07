@@ -30,6 +30,34 @@ if [[ -f "$REPO_ROOT/desktop/gnome/dconf/user.conf" ]]; then
   dconf load / <"$REPO_ROOT/desktop/gnome/dconf/user.conf"
 fi
 
+# Drop dock favorites whose desktop file is not installed (e.g. --minimal
+# skips the AI IDEs but the baseline dconf list still names codium.desktop).
+if command -v gsettings >/dev/null 2>&1 \
+  && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.shell; then
+  _fav_dirs=("$HOME/.local/share/applications" /usr/share/applications
+    /var/lib/flatpak/exports/share/applications
+    "$HOME/.local/share/flatpak/exports/share/applications")
+  _fav_keep=()
+  for _app in $(gsettings get org.gnome.shell favorite-apps | tr -d "[],'"); do
+    for _dir in "${_fav_dirs[@]}"; do
+      if [[ -f "$_dir/$_app" ]]; then
+        _fav_keep+=("'$_app'")
+        break
+      fi
+    done
+  done
+  if ((${#_fav_keep[@]} > 0)); then
+    _fav_new="[$(
+      IFS=,
+      echo "${_fav_keep[*]}"
+    )]"
+    if [[ "$(gsettings get org.gnome.shell favorite-apps)" != "$_fav_new" ]]; then
+      gsettings set org.gnome.shell favorite-apps "$_fav_new" || true
+    fi
+  fi
+  unset _fav_dirs _fav_keep _fav_new _app _dir
+fi
+
 if [[ -f "$REPO_ROOT/desktop/scripts/reset-input-defaults.sh" ]]; then
   bash "$REPO_ROOT/desktop/scripts/reset-input-defaults.sh" || true
 fi

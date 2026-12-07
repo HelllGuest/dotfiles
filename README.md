@@ -293,6 +293,7 @@ Rehearses `configure.sh` + `./install.sh` on a throwaway qcow2 overlay over `~/a
 bash provision/scripts/vm-stageb-run.sh
 # overrides: OVERLAY=0 DISK=… WORK=… SSH_PORT=… RAM=4096 HOST_PKGCACHE=none
 # STAGEB_INSTALL_ARGS="--no-ai"   flags for the guest's install.sh
+# STAGEB_SKIP_CONFIGURE=1          isolate install.sh from configure.sh in the VM
 # STAGEB_WALLPAPER=1              also run `wallpaper` end to end (fetches gse-gdm-extension)
 # STAGEB_SCREENSHOT=1             plus GDM greeter PNGs in $WORK (implies STAGEB_WALLPAPER=1)
 ```

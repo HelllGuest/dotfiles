@@ -9,6 +9,14 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+
+# A package upgrade during this run removes the running kernel's modules;
+# nftables/firewalld cannot reload until the reboot. Fail with the real reason.
+if [[ ! -d "/usr/lib/modules/$(uname -r)" ]]; then
+  echo "firewalld-lab-zones: running kernel $(uname -r) has no modules (upgrade in progress); reboot, then re-run" >&2
+  exit 1
+fi
+
 # shellcheck source=../lib/lab-malware-zone.sh
 source "$REPO_ROOT/security/lib/lab-malware-zone.sh"
 # shellcheck source=../../provision/lib/pkg-lists.sh

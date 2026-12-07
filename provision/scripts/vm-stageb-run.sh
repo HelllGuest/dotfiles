@@ -5,6 +5,7 @@
 #   DISK=~/arch-vmtest/test-disk.qcow2 bash provision/scripts/vm-stageb-run.sh
 #   OVERLAY=0 bash provision/scripts/vm-stageb-run.sh   # write directly to DISK instead of a throwaway overlay
 #   STAGEB_INSTALL_ARGS="--no-ai" bash provision/scripts/vm-stageb-run.sh   # flags for the guest's install.sh
+#   STAGEB_SKIP_CONFIGURE=1 bash provision/scripts/vm-stageb-run.sh          # isolate install.sh from configure.sh
 #   STAGEB_WALLPAPER=1 bash provision/scripts/vm-stageb-run.sh   # also run vm-stageb-wallpaper.sh in the guest
 #     (fetches gse-gdm-extension from GitHub; DOTFILES_STAGEB_WALLPAPER=ok|FAILED, informational)
 #   STAGEB_SCREENSHOT=1 bash provision/scripts/vm-stageb-run.sh   # implies STAGEB_WALLPAPER=1; GDM greeter PNGs
@@ -206,6 +207,7 @@ say "logging in as $GUEST_USER"
   printf 'export STAGEB_VM_PKGCACHE=%s\r' "$use_pkgcache"
   sleep 1
   printf 'export STAGEB_INSTALL_ARGS=%q\r' "$STAGEB_INSTALL_ARGS"
+  printf 'export STAGEB_SKIP_CONFIGURE=%q\r' "${STAGEB_SKIP_CONFIGURE:-0}"
   sleep 1
   printf 'export STAGEB_SCREENSHOT=%q\r' "$STAGEB_SCREENSHOT"
   sleep 1

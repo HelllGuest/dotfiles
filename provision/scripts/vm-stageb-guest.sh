@@ -86,18 +86,23 @@ if [[ ${STAGEB_VM_PKGCACHE:-0} == 1 ]]; then
   fi
 fi
 
-echo "=== configure.sh (defaults: SETUP_FIREWALLD) ==="
-# plain UI: empty line keeps checklist defaults (SETUP_FIREWALLD on)
-set +e
-# Force plain UI: dialog/whiptail hang with no TTY on serial.
-printf '\n' | CONFIGURE_UI=plain bash provision/scripts/configure.sh
-cfg_rc=$?
-set -e
-echo "configure.sh exit=$cfg_rc"
-((cfg_rc == 0)) || {
-  echo DOTFILES_STAGEB_RESULT=FAIL
-  exit "$cfg_rc"
-}
+if [[ ${STAGEB_SKIP_CONFIGURE:-0} == 1 ]]; then
+  echo "=== configure.sh skipped (STAGEB_SKIP_CONFIGURE=1) ==="
+  cfg_rc=0
+else
+  echo "=== configure.sh (defaults: SETUP_FIREWALLD) ==="
+  # plain UI: empty line keeps checklist defaults (SETUP_FIREWALLD on)
+  set +e
+  # Force plain UI: dialog/whiptail hang with no TTY on serial.
+  printf '\n' | CONFIGURE_UI=plain bash provision/scripts/configure.sh
+  cfg_rc=$?
+  set -e
+  echo "configure.sh exit=$cfg_rc"
+  ((cfg_rc == 0)) || {
+    echo DOTFILES_STAGEB_RESULT=FAIL
+    exit "$cfg_rc"
+  }
+fi
 
 echo "=== firewalld post-check ==="
 firewall-cmd --get-default-zone || true

@@ -21,11 +21,20 @@ HEADROOM_VERSION="${HEADROOM_VERSION:-0.45.0}"
 }
 HEADROOM_SPEC="headroom-ai[all]==${HEADROOM_VERSION}"
 installed="$(pipx list --short 2>/dev/null | awk '$1 == "headroom-ai" {print $2}')"
-if [[ "$installed" == "$HEADROOM_VERSION" ]]; then
+if [[ "$installed" == "$HEADROOM_VERSION" ]] && command -v headroom >/dev/null 2>&1; then
   echo "headroom-ai ${HEADROOM_VERSION} already installed (pinned)"
 else
-  echo "Installing ${HEADROOM_SPEC} via pipx (pinned; was: ${installed:-none})..."
+  if [[ "$installed" == "$HEADROOM_VERSION" ]]; then
+    echo "pipx reports headroom-ai ${HEADROOM_VERSION}, but the headroom binary is missing; repairing"
+  else
+    echo "Installing ${HEADROOM_SPEC} via pipx (pinned; was: ${installed:-none})..."
+  fi
   pipx install --force "$HEADROOM_SPEC"
 fi
 
+command -v headroom >/dev/null 2>&1 \
+  || {
+    echo "error: headroom still missing after pipx install (PATH=${PATH})" >&2
+    exit 1
+  }
 echo "✓ headroom installed: $(headroom --version)"
