@@ -30,7 +30,7 @@ dotfiles/
 ├── scripts/             # Diagnostics & curl-able Stage A handoffs (check.sh, drift.sh, arch-install*.sh)
 ├── stage-a/             # Canonical Stage A Arch ISO installer (install.sh, lib/, tests/)
 ├── t14s-arch-install/   # Compatibility curl/local shim → stage-a/install.sh
-├── docs/                # hardened-arch-gnome.md, fresh-install-coding-re.md, SECURITY-AUDIT.md
+├── docs/                # hardened-arch-gnome.md, fresh-install-coding-re.md, agent-vm.md, SECURITY-AUDIT.md
 ├── themes/              # Canonical rice palettes (gruvbox, secops + light variants)
 └── tests/               # Unit tests (*.bats via bats-core; legacy *.test.sh)
 ```
@@ -44,6 +44,7 @@ dotfiles/
 | [stage-a/README.md](stage-a/README.md) | Canonical Stage A Arch ISO installer (T14s, P15, generic x86_64) |
 | [docs/hardened-arch-gnome.md](docs/hardened-arch-gnome.md) | Manual phase-by-phase Arch + GNOME reference |
 | [docs/fresh-install-coding-re.md](docs/fresh-install-coding-re.md) | Coding, reverse engineering, malware lab, and disposable Kali guide |
+| [docs/agent-vm.md](docs/agent-vm.md) | Run all AI agent CLIs and skills in one headless libvirt VM |
 | [desktop/gnome/keybindings.md](desktop/gnome/keybindings.md) | Shell aliases, terminal shortcuts, GNOME keys, Proton VPN panel |
 | [ai/rules/README.md](ai/rules/README.md) | Shared AI agent rules (`AGENTS.md`), skills, and global git hooks |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor invariants, tests, and subsystem script map |

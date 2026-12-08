@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- docs: add `docs/agent-vm.md`, a tested guide for running Claude Code, Cursor Agent, agy, OpenCode and their skills in one headless libvirt VM (Ubuntu cloud image, BIOS boot, no shared folders, git-only exchange), including the Docker `ip-forward-no-drop` fix for VM NAT and a passt fallback.
 - security(privacy): rewrite public history with `git filter-repo` to remove the real home coordinates from both geolocation paths, restore the placeholder, and force-push `main`. GitHub cache/raw views of the old `56634c1` remain until GitHub Support purges them; existing clones must be re-cloned.
 - fix(install): keep `~/.local/bin` a real directory. `scripts/ensure-local-bin.sh` runs before every stow: it stages untracked tools from a folded `stow/*/.local/bin`, keeps every original until the link swap succeeds, resumes from `~/.local/bin.dotfiles-migrate` after an interruption, and prunes package copies only when the real directory holds a separate file (never a stow-linked uncommitted source, and never a directory). The install, `stow-only.sh` and `rice-setup.sh` then create `~/.local/bin` first so stow cannot fold it again.
 - fix(ai,check): resolve Headroom through `PIPX_BIN_DIR` in setup, MCP registration and the `hr-proxy` unit; make `check.sh` search dock apps through `XDG_DATA_HOME`/`XDG_DATA_DIRS`.
