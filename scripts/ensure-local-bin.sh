@@ -9,6 +9,28 @@ BIN="${HOME}/.local/bin"
 # Fixed name so a rerun finds files staged by an interrupted run.
 TMP="${HOME}/.local/bin.dotfiles-migrate"
 
+# Stow ignores .gitignore and aborts when a package file would land on an
+# existing target. A crash between the swap and the delete leaves the copied
+# tool in the package, so drop untracked package files whose name is already
+# present in the real ~/.local/bin.
+prune_stow_leftovers() {
+  local pkg rel entry base
+  for pkg in "$REPO_ROOT"/stow/*/.local/bin; do
+    [[ -d $pkg ]] || continue
+    rel="${pkg#"$REPO_ROOT"/}"
+    for entry in "$pkg"/*; do
+      [[ -e $entry || -L $entry ]] || continue
+      base="${entry##*/}"
+      if git -C "$REPO_ROOT" ls-files --error-unmatch "$rel/$base" >/dev/null 2>&1; then
+        continue
+      fi
+      if [[ -e $BIN/$base || -L $BIN/$base ]]; then
+        rm -rf -- "${pkg:?}/$base"
+      fi
+    done
+  done
+}
+
 # Recover an interrupted run before anything touches the link.
 if [[ -d $TMP ]]; then
   if [[ ! -e $BIN && ! -L $BIN ]]; then
@@ -24,6 +46,7 @@ fi
 
 if [[ ! -L $BIN ]]; then
   mkdir -p "$BIN"
+  prune_stow_leftovers
   exit 0
 fi
 
@@ -42,22 +65,16 @@ esac
 mkdir -p "$TMP"
 shopt -s nullglob dotglob
 REL="${TARGET#"$REPO_ROOT"/}"
-moved=()
 for f in "$TARGET"/*; do
   base="${f##*/}"
   if git -C "$REPO_ROOT" ls-files --error-unmatch "$REL/$base" >/dev/null 2>&1; then
     continue
   fi
   cp -a -- "$f" "$TMP/"
-  moved+=("$base")
 done
 shopt -u nullglob dotglob
 
 rm -f "$BIN"
 mv "$TMP" "$BIN"
-
-# Originals are safe in the real directory now; remove them from the package.
-for base in ${moved[@]+"${moved[@]}"}; do
-  rm -rf -- "${TARGET:?}/$base"
-done
+prune_stow_leftovers
 echo "→ migrated ~/.local/bin out of the stow package (real directory)"

@@ -15,6 +15,10 @@ setup() {
   ln -s "$R/stow/contour/.local/bin" "$H/.local/bin"
 }
 
+teardown() {
+  chmod 700 "$H/.local/bin.dotfiles-migrate" 2>/dev/null || true
+}
+
 @test "migrates installed tools out of a stow-folded ~/.local/bin" {
   run env HOME="$H" bash "$R/scripts/ensure-local-bin.sh"
   [ "$status" -eq 0 ]
@@ -64,7 +68,25 @@ setup() {
   [ "$status" -ne 0 ]
   [ -L "$H/.local/bin" ]
   [ -f "$R/stow/contour/.local/bin/installed-tool" ]
-  chmod 700 "$H/.local/bin.dotfiles-migrate"
+}
+
+@test "prunes a leftover package copy already present in the real directory" {
+  rm -f "$H/.local/bin"
+  mkdir -p "$H/.local/bin"
+  : >"$H/.local/bin/installed-tool"
+  run env HOME="$H" bash "$R/scripts/ensure-local-bin.sh"
+  [ "$status" -eq 0 ]
+  [ -f "$H/.local/bin/installed-tool" ]
+  [ ! -e "$R/stow/contour/.local/bin/installed-tool" ]
+  [ -f "$R/stow/contour/.local/bin/contour" ]
+}
+
+@test "keeps untracked package files that are not in the real directory" {
+  rm -f "$H/.local/bin"
+  mkdir -p "$H/.local/bin"
+  run env HOME="$H" bash "$R/scripts/ensure-local-bin.sh"
+  [ "$status" -eq 0 ]
+  [ -f "$R/stow/contour/.local/bin/installed-tool" ]
 }
 
 @test "recovers a staged directory left by an interrupted migration" {
