@@ -43,7 +43,7 @@ This guide prioritizes:
 > ```
 > After first boot: `./install.sh` → `profiles/thinkpad-t14s.sh` or
 > `thinkpad-p15.sh`. Verify: `scripts/check.sh --stage-a` (Stage A, via the
-> installer's `tests/host-check.sh`), `scripts/check.sh` (post-install), `--all`
+> installer's `stage-a/tests/host-check.sh`), `scripts/check.sh` (post-install), `--all`
 > (both). Rehearse with
 > [`arch-install-vmtest.sh`](../provision/scripts/arch-install-vmtest.sh). Manual phases
 > below remain the reference for what Stage A does.

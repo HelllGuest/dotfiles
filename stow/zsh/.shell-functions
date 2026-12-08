@@ -668,7 +668,7 @@ ff-preset() {
 }
 
 # Unified theme switcher: terminals + CLI (bat/fzf) + Contour + GNOME accent/TextEditor.
-# Usage: rice-theme [--dry|-n] [gruvbox|secops|reset]
+# Usage: rice-theme [--dry|-n] [--desktop] [--list] [--json] [gruvbox|gruvbox-light|secops|secops-light|auto|reset]
 rice-theme() {
     local cfg="${XDG_CONFIG_HOME:-$HOME/.config}" st dry=0 name="" a desktop=0 list=0 json=0
     st=$(_rice_state)
@@ -683,7 +683,7 @@ rice-theme() {
                 echo "usage: rice-theme [--dry|-n] [--desktop] [--list] [--json] [gruvbox|gruvbox-light|secops|secops-light|auto|reset]"
                 return 0
                 ;;
-            *) echo "rice-theme: unknown arg '$a' (use: gruvbox | gruvbox-light | secops | secops-light | auto | reset | --dry)" >&2; return 1 ;;
+            *) echo "rice-theme: unknown arg '$a' (use: gruvbox | gruvbox-light | secops | secops-light | auto | reset | --dry | --desktop | --list | --json)" >&2; return 1 ;;
         esac
     done
     if (( list )); then
