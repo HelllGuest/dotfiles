@@ -89,6 +89,19 @@ teardown() {
   [ -f "$R/stow/contour/.local/bin/installed-tool" ]
 }
 
+@test "keeps an uncommitted package tool that stow linked into the real directory" {
+  rm -f "$H/.local/bin"
+  mkdir -p "$H/.local/bin"
+  printf '#!/bin/sh\n' >"$R/stow/contour/.local/bin/my-script"
+  chmod +x "$R/stow/contour/.local/bin/my-script"
+  ln -s "$R/stow/contour/.local/bin/my-script" "$H/.local/bin/my-script"
+  run env HOME="$H" bash "$R/scripts/ensure-local-bin.sh"
+  [ "$status" -eq 0 ]
+  [ -f "$R/stow/contour/.local/bin/my-script" ]
+  [ -L "$H/.local/bin/my-script" ]
+  [ "$(readlink -f "$H/.local/bin/my-script")" = "$R/stow/contour/.local/bin/my-script" ]
+}
+
 @test "recovers a staged directory left by an interrupted migration" {
   mkdir -p "$H/.local/bin.dotfiles-migrate"
   : >"$H/.local/bin.dotfiles-migrate/staged-tool"

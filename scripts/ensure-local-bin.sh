@@ -25,6 +25,11 @@ prune_stow_leftovers() {
         continue
       fi
       if [[ -e $BIN/$base || -L $BIN/$base ]]; then
+        # Stow may have linked an uncommitted package file into ~/.local/bin.
+        # Same real path means the package file is the only copy: keep it.
+        if [[ $(readlink -f "$BIN/$base" 2>/dev/null || true) == "$(readlink -f -- "$entry" 2>/dev/null || true)" ]]; then
+          continue
+        fi
         rm -rf -- "${pkg:?}/$base"
       fi
     done
