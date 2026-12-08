@@ -12,23 +12,32 @@ TMP="${HOME}/.local/bin.dotfiles-migrate"
 # Stow ignores .gitignore and aborts when a package file would land on an
 # existing target. A crash between the swap and the delete leaves the copied
 # tool in the package, so drop untracked package files whose name is already
-# present in the real ~/.local/bin.
+# present in the real ~/.local/bin. Never follow a migrated tool's own link:
+# comparing final targets would keep the leftover when both point at /usr/bin.
 prune_stow_leftovers() {
-  local pkg rel entry base
+  local pkg rel entry base t one_hop entry_path
   for pkg in "$REPO_ROOT"/stow/*/.local/bin; do
     [[ -d $pkg ]] || continue
     rel="${pkg#"$REPO_ROOT"/}"
     for entry in "$pkg"/*; do
       [[ -e $entry || -L $entry ]] || continue
+      # Directories are linked file-by-file by stow; leave them alone.
+      if [[ -d $entry && ! -L $entry ]]; then
+        continue
+      fi
       base="${entry##*/}"
       if git -C "$REPO_ROOT" ls-files --error-unmatch "$rel/$base" >/dev/null 2>&1; then
         continue
       fi
       if [[ -e $BIN/$base || -L $BIN/$base ]]; then
         # Stow may have linked an uncommitted package file into ~/.local/bin.
-        # Same real path means the package file is the only copy: keep it.
-        if [[ $(readlink -f "$BIN/$base" 2>/dev/null || true) == "$(readlink -f -- "$entry" 2>/dev/null || true)" ]]; then
-          continue
+        # Same one-hop target means the package file is the only copy: keep it.
+        if [[ -L $BIN/$base ]]; then
+          t="$(readlink -- "$BIN/$base")"
+          [[ $t == /* ]] || t="$BIN/$t"
+          one_hop="$(readlink -f -- "$(dirname -- "$t")" 2>/dev/null || true)/$(basename -- "$t")"
+          entry_path="$(readlink -f -- "$pkg" 2>/dev/null || true)/$base"
+          [[ $one_hop == "$entry_path" ]] && continue
         fi
         rm -rf -- "${pkg:?}/$base"
       fi
