@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- security(privacy): rewrite public history with `git filter-repo` to remove the real home coordinates from both geolocation paths, restore the placeholder, and force-push `main`. GitHub cache/raw views of the old `56634c1` remain until GitHub Support purges them; existing clones must be re-cloned.
 - fix(install): migrate a stow-folded `~/.local/bin` into a real directory before stowing, moving installed tools out of `stow/contour/.local/bin`; future installs create the directory first so stow cannot fold it.
 - fix(ai,check): resolve Headroom through `PIPX_BIN_DIR` in setup, MCP registration and the `hr-proxy` unit; make `check.sh` search dock apps through `XDG_DATA_HOME`/`XDG_DATA_DIRS`.
 - fix(install,vm): drop dock favorites whose desktop file is missing (searching `XDG_DATA_HOME`/`XDG_DATA_DIRS`) and set the list only when it changes; log a skipped configure as `DOTFILES_STAGEB_CONFIGURE=skipped` and skip the firewalld post-check; fail firewalld lab setup only when `nf_tables` is a missing loadable module, so a built-in kernel is allowed; repair stale pipx Headroom installs and honor `PIPX_BIN_DIR`; add `STAGEB_SKIP_CONFIGURE=1` to isolate `install.sh` from `configure.sh` in the Stage B VM harness.

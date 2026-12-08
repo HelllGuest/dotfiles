@@ -68,7 +68,7 @@ NetworkManager dispatcher, sysctl/logind/sleep drop-ins and the GeoClue config.
 
 | # | Sev | Issue |
 | --- | --- | --- |
-| U1 | HIGH | Commit `56634c1` (2026-06-07) added real home coordinates in `stow/system/etc/geolocation` (about 11 m precision); the same blob stays in 115 commits until `b2baa37` swapped in the placeholder (the file moved to `system/etc/geolocation` in `bca822f`). The current tree holds only the placeholder, but history keeps the real value. The repo is now **public** (verified 2026-12-05), so the real coordinates are exposed in public history. Fix requires rewriting history (`git filter-repo --path stow/system/etc/geolocation --invert-paths` or a blob replacement) and force-pushing, which is destructive and was not done without explicit approval. |
+| U1 | HIGH (history rewritten; cache purge pending) | Commit `56634c1` (2026-06-07) added real home coordinates in `stow/system/etc/geolocation` (about 11 m precision); the same blob stayed in 115 commits until `b2baa37` swapped in the placeholder. The repo is public. **History rewrite completed 2026-12-08:** `git filter-repo` removed both `stow/system/etc/geolocation` and `system/etc/geolocation` from all refs, the placeholder was restored, and `main` was force-pushed. GitHub still serves the old `56634c1` commit and raw file from its cache, so GitHub Support purge is pending; existing clones must be re-cloned. |
 
 ### Potential issues / info (documented, not changed)
 
@@ -155,4 +155,4 @@ Boot still needs BIOS Setup Mode before `sbctl enroll-keys -m`.
 5. `bash security/scripts/browser-hardening.sh`: WebRTC policies (C2); or via
    `privacy-hardener.sh` (continues layers 3–7 if browsers fail).
 6. `bash labs/scripts/labs-setup.sh`: rebuild `lab-capture` / `lab-web` (V5, V8).
-7. U1 is live (the repository is public): decide whether to rewrite history to drop the real coordinates.
+7. U1: history rewrite and force-push are done; contact GitHub Support to purge cached `56634c1` / raw views, and tell any clone owners to re-clone.
