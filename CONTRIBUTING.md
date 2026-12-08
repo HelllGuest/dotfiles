@@ -20,6 +20,7 @@ Guidelines and invariants for keeping this repository reproducible and CI-green.
 * **x86-64-v3:** keep `zz-x86-64-v3.conf` at v3 (never v4; target ThinkPads lack AVX-512).
 * **`stow/` vs `system/`:** stow only `$HOME` packages (`stow -R -d stow -t "$HOME" <pkg>`). Root-owned `/etc` files live under `system/` and are installed by `system/scripts/system-setup.sh` (never symlink `/etc` into `$HOME`).
 * **Rice palettes:** edit `themes/*.toml` and run `python3 scripts/gen-themes.py`. Do not hand-edit generated theme files; `make themes-check` enforces this. `rice-theme` reads the generated `stow/zsh/.rice-colors`.
+* **`~/.local/bin` stays real:** installed tools (`pipx`, `cursor-agent`, …) live there, so `scripts/ensure-local-bin.sh` runs before every stow and turns a folded `stow/*/.local/bin` back into a real directory. It stages untracked tools, keeps every original until the link swap succeeds, resumes from `~/.local/bin.dotfiles-migrate` after an interruption, and prunes a package copy only when the real directory holds a separate file or folder. A stow-linked uncommitted package file is never deleted. Do not add tool binaries to `stow/*/.local/bin`; only tracked wrappers (for example `stow/contour/.local/bin/contour`) belong there.
 * **Stow inventory:** regenerate after adding/removing tracked files under `stow/` (index-only — never bare `find stow`):
   ```bash
   git add stow/…
