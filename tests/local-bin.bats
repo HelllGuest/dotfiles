@@ -32,3 +32,47 @@ setup() {
   [ -d "$H/.local/bin" ]
   [ ! -L "$H/.local/bin" ]
 }
+
+@test "leaves a ~/.local/bin link outside the repo unchanged" {
+  rm -f "$H/.local/bin"
+  mkdir -p "$T/other/bin"
+  : >"$T/other/bin/keep-me"
+  ln -s "$T/other/bin" "$H/.local/bin"
+  run env HOME="$H" bash "$R/scripts/ensure-local-bin.sh"
+  [ "$status" -eq 0 ]
+  [ -L "$H/.local/bin" ]
+  [ "$(readlink "$H/.local/bin")" = "$T/other/bin" ]
+  [ -f "$T/other/bin/keep-me" ]
+}
+
+@test "migrates when the repo path goes through a symlink" {
+  ln -s "$R" "$T/repo-link"
+  rm -f "$H/.local/bin"
+  ln -s "$T/repo-link/stow/contour/.local/bin" "$H/.local/bin"
+  run env HOME="$H" bash "$T/repo-link/scripts/ensure-local-bin.sh"
+  [ "$status" -eq 0 ]
+  [ -d "$H/.local/bin" ]
+  [ ! -L "$H/.local/bin" ]
+  [ -f "$H/.local/bin/installed-tool" ]
+}
+
+@test "keeps originals when the copy fails partway" {
+  [[ $EUID -ne 0 ]] || skip "permission-based failure test does not work as root"
+  mkdir -p "$H/.local/bin.dotfiles-migrate"
+  chmod 500 "$H/.local/bin.dotfiles-migrate"
+  run env HOME="$H" bash "$R/scripts/ensure-local-bin.sh"
+  [ "$status" -ne 0 ]
+  [ -L "$H/.local/bin" ]
+  [ -f "$R/stow/contour/.local/bin/installed-tool" ]
+  chmod 700 "$H/.local/bin.dotfiles-migrate"
+}
+
+@test "recovers a staged directory left by an interrupted migration" {
+  mkdir -p "$H/.local/bin.dotfiles-migrate"
+  : >"$H/.local/bin.dotfiles-migrate/staged-tool"
+  rm -f "$H/.local/bin"
+  run env HOME="$H" bash "$R/scripts/ensure-local-bin.sh"
+  [ "$status" -eq 0 ]
+  [ -d "$H/.local/bin" ]
+  [ -f "$H/.local/bin/staged-tool" ]
+}
