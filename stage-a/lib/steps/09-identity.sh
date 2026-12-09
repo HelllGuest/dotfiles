@@ -299,31 +299,23 @@ else
         fi
         ;;
       7)
-        if ((${QUICK_VM:-0})); then
-          while :; do
-            _rc=0
-            SSH_PUBKEY="$(WIZARD_CAN_BACK=1 ui_input "Optional SSH public key for $USERNAME (empty=password only)" "${SSH_PUBKEY:-}")" || _rc=$?
-            if ((_rc == ${T14S_RC_BACK:-10})); then
-              unset -v _rc
-              _id_back=1
-              break
-            fi
-            if ((_rc != 0)); then die "aborted"; fi
+        while :; do
+          _rc=0
+          SSH_PUBKEY="$(WIZARD_CAN_BACK=1 ui_input "Optional SSH public key for $USERNAME (empty=password only; used if sshd is enabled)" "${SSH_PUBKEY:-}")" || _rc=$?
+          if ((_rc == ${T14S_RC_BACK:-10})); then
             unset -v _rc
-            [[ -z $SSH_PUBKEY ]] && break
-            if [[ $SSH_PUBKEY != *$'\n'* && $SSH_PUBKEY =~ ^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)[[:space:]]+[A-Za-z0-9+/=]+([[:space:]].*)?$ ]]; then
-              break
-            fi
-            ui_error "Invalid SSH public key (expected single-line ssh-ed25519 / ssh-rsa / ecdsa-* / sk-* key)."
-          done
-          if ((! _id_back)); then _id_step=8; fi
-        else
-          if [[ -n ${SSH_PUBKEY:-} ]]; then
-            [[ $SSH_PUBKEY != *$'\n'* && $SSH_PUBKEY =~ ^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)[[:space:]]+[A-Za-z0-9+/=]+([[:space:]].*)?$ ]] \
-              || die "invalid SSH_PUBKEY (expected single-line OpenSSH public key)"
+            _id_back=1
+            break
           fi
-          _id_step=8
-        fi
+          if ((_rc != 0)); then die "aborted"; fi
+          unset -v _rc
+          [[ -z $SSH_PUBKEY ]] && break
+          if [[ $SSH_PUBKEY != *$'\n'* && $SSH_PUBKEY =~ ^(ssh-(ed25519|rsa|dss)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)[[:space:]]+[A-Za-z0-9+/=]+([[:space:]].*)?$ ]]; then
+            break
+          fi
+          ui_error "Invalid SSH public key (expected single-line ssh-ed25519 / ssh-rsa / ecdsa-* / sk-* key)."
+        done
+        if ((! _id_back)); then _id_step=8; fi
         ;;
     esac
     if ((_id_back)); then

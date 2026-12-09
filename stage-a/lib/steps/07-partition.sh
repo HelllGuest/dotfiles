@@ -11,9 +11,51 @@ require_ni_erase() {
 
 # ── 2. partition strategy ───────────────────────────────────
 ui_step 5 Partition
-_part_step=mode
+_part_step=encrypt
 while :; do
-  if [[ $_part_step == mode ]]; then
+  if [[ $_part_step == encrypt ]]; then
+    if ((NONINTERACTIVE)); then
+      case ${ENCRYPT_ROOT:-Y} in
+        0 | n | N | no | NO | off | OFF | false | FALSE) ENCRYPT_ROOT=N ;;
+        1 | y | Y | yes | YES | on | ON | true | TRUE) ENCRYPT_ROOT=Y ;;
+        *) die "NONINTERACTIVE needs ENCRYPT_ROOT=0|1 (or N/Y), got: ${ENCRYPT_ROOT}" ;;
+      esac
+      if ! yn_on "$ENCRYPT_ROOT"; then
+        warn "root encryption disabled — data at rest is not protected"
+      fi
+      _part_step=mode
+      continue
+    elif ((${QUICK_VM:-0})); then
+      # Quick VM stays on the preset (unencrypted ext4).
+      _part_step=mode
+      continue
+    else
+      _enc_on=off
+      _enc_off=on
+      if yn_on "${ENCRYPT_ROOT:-Y}"; then
+        _enc_on=on
+        _enc_off=off
+      fi
+      _rc=0
+      ENCRYPT_ROOT="$(WIZARD_CAN_BACK=1 ui_radio "Encrypt the root filesystem?" \
+        Y "LUKS2 (argon2id) — passphrase at every boot" "$_enc_on" \
+        N "unencrypted — no passphrase (VM / test only)" "$_enc_off")" || _rc=$?
+      unset -v _enc_on _enc_off
+      if ((_rc == ${T14S_RC_BACK:-10})); then
+        unset -v _rc
+        WIZARD_BACK=1
+        return 0
+      elif ((_rc != 0)); then
+        die "aborted"
+      fi
+      unset -v _rc
+      if ! yn_on "$ENCRYPT_ROOT"; then
+        warn "root encryption disabled — data at rest is not protected"
+      fi
+      _part_step=mode
+      continue
+    fi
+  elif [[ $_part_step == mode ]]; then
     if ((NONINTERACTIVE)); then
       [[ ${MODE:-} == auto || ${MODE:-} == manual ]] \
         || die "NONINTERACTIVE needs MODE=auto|manual in answers"
@@ -33,9 +75,9 @@ while :; do
         manual "select existing partitions (EFI format or reuse)" "$_mode_man")" || _rc=$?
       unset -v _mode_auto _mode_man
       if ((_rc == ${T14S_RC_BACK:-10})); then
-        unset -v _rc _part_step
-        WIZARD_BACK=1
-        return 0
+        unset -v _rc
+        _part_step=encrypt
+        continue
       elif ((_rc != 0)); then
         die "aborted"
       fi

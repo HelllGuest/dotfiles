@@ -672,6 +672,19 @@ grep -qF 'T14S_IDENTITY_OVERRIDES' "$INSTALL_SH" \
 grep -qF 'cannot pick a timezone' "$INSTALL_SH" \
   || fail "pick_timezone must not invent UTC when zoneinfo is missing"
 grep -q 'LUKS_WIPE' "$INSTALL_SH" || fail "must offer optional LUKS mapper wipe"
+grep -qF 'Encrypt the root filesystem?' "$INSTALL_SH" \
+  || fail "partition step must offer the root-encryption choice"
+grep -qF 'NONINTERACTIVE needs ENCRYPT_ROOT=' "$INSTALL_SH" \
+  || fail "partition step must validate ENCRYPT_ROOT in NONINTERACTIVE"
+_ssh_key_block="$(awk '/^      7\)$/{f=1} f{print} f&&/^        ;;$/{exit}' "$ROOT/lib/steps/09-identity.sh")"
+printf '%s\n' "$_ssh_key_block" | grep -q 'Optional SSH public key' \
+  || fail "identity step must offer an SSH public key prompt"
+printf '%s\n' "$_ssh_key_block" | grep -q 'QUICK_VM' \
+  && fail "SSH public key prompt must not be Quick-VM-only" || true
+grep -qF 'Skip ucode + linux-firmware' "$INSTALL_SH" \
+  || fail "core checklist must offer VM fast packages"
+grep -qF 'VM_FAST_PKG skipped — not a VM' "$INSTALL_SH" \
+  || fail "VM_FAST_PKG must be refused outside a VM"
 grep -q 'PACMAN_PARALLEL' "$INSTALL_SH" || fail "must offer ParallelDownloads choice"
 # pacman_tune: behaviour on a stock-style pacman.conf (live ISO + target).
 _pt="$(mktemp)"
@@ -1291,6 +1304,29 @@ EOF
       && fail "ok target profile must not print after DMI mismatch" || true
   fi
   echo "ok NONINTERACTIVE dry-run on $_dry_disk"
+  # ENCRYPT_ROOT=N: no LUKS passphrase required, review says unencrypted.
+  _ans_n="$_drytmp/answers-n.env"
+  _pass_n="$_drytmp/pass-n.env"
+  _dry_log_n="$_drytmp/dryrun-n.log"
+  cp "$_ans" "$_ans_n"
+  printf 'ENCRYPT_ROOT=N\n' >>"$_ans_n"
+  printf 'USER_PASS=dryrun-user-pass\nROOT_PASS=dryrun-root-pass\n' >"$_pass_n"
+  chmod 600 "$_ans_n" "$_pass_n"
+  if ! T14S_DRYRUN=1 T14S_UI=plain T14S_NONINTERACTIVE=1 T14S_I_WILL_ERASE=1 \
+    T14S_IDENTITY_OVERRIDES=1 KEYMAP_DIR="$_drytmp/keymaps" \
+    T14S_ANSWERS="$_ans_n" T14S_PASS_FILE="$_pass_n" T14S_ANSWERS_OUT="$_out" \
+    T14S_LIB_DIR="$ROOT/lib" \
+    bash "$ORCH_SH" >"$_dry_log_n" 2>&1; then
+    tail -n 40 "$_dry_log_n" >&2 || true
+    fail "NONINTERACTIVE unencrypted dry-run exited non-zero (disk=$_dry_disk)"
+  fi
+  grep -q 'root encryption skipped (ENCRYPT_ROOT=N)' "$_dry_log_n" \
+    || fail "ENCRYPT_ROOT=N must skip the LUKS step"
+  grep -q 'unencrypted' "$_dry_log_n" \
+    || fail "ENCRYPT_ROOT=N must show an unencrypted root in review"
+  grep -q '^DRYRUN:' "$_dry_log_n" \
+    || fail "unencrypted dry-run must print DRYRUN summary line"
+  echo "ok NONINTERACTIVE dry-run unencrypted root"
 fi
 # Static: DRYRUN exit must precede every destructive write (log grep is useless:
 # those commands are not echoed, and start_log runs only after the exit).
@@ -2349,7 +2385,41 @@ EOF
   source "$ROOT/lib/steps/10-downloads.sh"
   [[ $WIZARD_BACK -eq 0 && $PACMAN_PARALLEL -eq 15 && $ROOT_FS == ext4 && $ZRAM_SIZE == quarter ]] \
     || { echo "10-downloads intra-step back failed: WB=$WIZARD_BACK PP=$PACMAN_PARALLEL FS=$ROOT_FS ZR=$ZRAM_SIZE" >&2; exit 1; }
-  # 4) 12-review.sh hides back when _t14s_hist is empty and hides skipped Quick VM steps in jump.
+  # 4) 07-partition.sh: Back on the mode question re-asks encryption, not Disk.
+  (
+    ENCRYPT_ROOT=Y DISK=/dev/vda MODE= NONINTERACTIVE=0 QUICK_VM=0 WIZARD_BACK=0 T14S_RC_BACK=10
+    unset -v ESP_MB FORMAT_EFI EFI_PART ROOT_PART
+    _calls="$tmp/part_calls"
+    : >"$_calls"
+    ui_step() { :; }; ok() { :; }; warn() { :; }; die() { echo "DIE: $*" >&2; exit 1; }
+    ui_critical() { :; }; ui_info() { :; }; ui_error() { :; }; ui_yesno() { return 0; }
+    yn_on() { [[ ${1,,} == y || ${1,,} == yes || ${1,,} == on || ${1,,} == 1 ]]; }
+    size_mb() { echo 20480; }
+    part_of() { if [[ $2 == 1 ]]; then echo /dev/vda1; else echo /dev/vda2; fi; }
+    ui_input() { echo /dev/vda; }
+    ui_radio() {
+      local n
+      n=$(wc -l <"$_calls")
+      printf "%s\n" "$*" >>"$_calls"
+      case $((n + 1)) in
+        1) echo Y ;;     # encrypt root
+        2) return 10 ;;  # Back on partition mode -> encryption again
+        3) echo Y ;;     # encrypt root
+        4) echo auto ;;  # partition mode
+        5) echo 2048 ;;  # ESP size
+        *) echo auto ;;
+      esac
+    }
+    source "$ROOT/lib/steps/07-partition.sh" >/dev/null 2>&1
+    [[ $WIZARD_BACK -eq 0 && ${ENCRYPT_ROOT:-} == Y && ${MODE:-} == auto && ${ESP_MB:-} == 2048 ]] \
+      || { echo "07-partition Back stayed wrong: WB=$WIZARD_BACK ER=${ENCRYPT_ROOT:-} MODE=${MODE:-} ESP=${ESP_MB:-}" >&2; exit 1; }
+    [[ $(wc -l <"$_calls") -eq 5 ]] \
+      || { echo "07-partition expected 5 prompts, got $(wc -l <"$_calls")" >&2; exit 1; }
+    grep -q "Encrypt the root filesystem?" "$_calls" \
+      || { echo "07-partition encryption prompt missing" >&2; exit 1; }
+    exit 0
+  ) || { echo "07-partition Back navigation check failed" >&2; exit 1; }
+  # 5) 12-review.sh hides back when _t14s_hist is empty and hides skipped Quick VM steps in jump.
   _t14s_hist=() QUICK_VM=1 ENCRYPT_ROOT=N _HW_PROMPTED=0 DRYRUN=0
   DISK=/dev/vda EFI_PART=/dev/vda1 ROOT_PART=/dev/vda2 MODE=auto FORMAT_EFI=1 ESP_MB=1024 CLEAN_ESP_ARCH=Y LUKS_WIPE=none
   size_mb() { echo 20480; }; yn_on() { [[ ${1:-N} == Y ]]; }; ui_info() { :; }; ui_yesno() { return 1; }

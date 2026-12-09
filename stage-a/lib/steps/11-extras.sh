@@ -40,6 +40,7 @@ else
           bluetooth "Bluetooth stack (bluez + bluez-utils)" "$(def_onoff "$INSTALL_BLUETOOTH")" \
           vm_guest "VM guest agent (qemu-guest-agent / open-vm-tools / vbox)" "$(def_onoff "${INSTALL_VM_GUEST:-N}")" \
           vm_serial "Serial console (console=ttyS0 + serial-getty@ttyS0)" "$(def_onoff "${VM_SERIAL_CONSOLE:-N}")" \
+          vm_fast "Skip ucode + linux-firmware (smaller/faster VM)" "$(def_onoff "${VM_FAST_PKG:-N}")" \
           nerd_fonts "JetBrainsMono Nerd + Inter/Noto fonts" "$(def_onoff "$INSTALL_NERD_FONTS")" \
           sbctl "Enroll Secure Boot keys now (Setup Mode)" "$(def_onoff "$ENROLL_SB")" \
           sshd "Enable SSH server (sshd) after install" "$(def_onoff "$ENABLE_SSHD")" \
@@ -124,6 +125,7 @@ else
         INSTALL_BLUETOOTH=N
         INSTALL_VM_GUEST=N
         VM_SERIAL_CONSOLE=N
+        VM_FAST_PKG=N
         INSTALL_NERD_FONTS=N
         ENROLL_SB=N
         ENABLE_SSHD=N
@@ -173,6 +175,7 @@ else
         flag_from_opts "$OPTS_CORE" bluetooth && INSTALL_BLUETOOTH=Y || true
         flag_from_opts "$OPTS_CORE" vm_guest && INSTALL_VM_GUEST=Y || true
         flag_from_opts "$OPTS_CORE" vm_serial && VM_SERIAL_CONSOLE=Y || true
+        flag_from_opts "$OPTS_CORE" vm_fast && VM_FAST_PKG=Y || true
         flag_from_opts "$OPTS_CORE" nerd_fonts && INSTALL_NERD_FONTS=Y || true
         flag_from_opts "$OPTS_CORE" sbctl && ENROLL_SB=Y || true
         flag_from_opts "$OPTS_CORE" sshd && ENABLE_SSHD=Y || true
@@ -354,6 +357,11 @@ fi
 # Re-apply VM/ThinkPad skip after checklist (thinkfan may have been re-enabled).
 if yn_on "$SKIP_THINKPAD_HW"; then
   INSTALL_THINKFAN=N
+fi
+# Skipping firmware/ucode is only safe in a VM (no physical hardware to drive).
+if yn_on "${VM_FAST_PKG:-N}" && ((! ${IS_VM:-0})); then
+  warn "VM_FAST_PKG skipped — not a VM (linux-firmware/ucode stay installed)"
+  VM_FAST_PKG=N
 fi
 # Ollama toggle applies to P15 and generic profiles (interactive + NONINTERACTIVE).
 if yn_on "${INSTALL_OLLAMA:-N}" && [[ ${HW_PROFILE:-} != p15 && ${HW_PROFILE:-} != generic ]]; then

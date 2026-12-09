@@ -2,7 +2,7 @@
 
 Hardened **Arch Linux** Stage A installer for **ThinkPad T14s Gen 3 AMD** (`21CQ`/`21CR`), **ThinkPad P15 Gen 1** (`20SU`, Optimus NVIDIA), and **generic x86_64 UEFI** (`HW_PROFILE=generic`, auto-detects CPU/GPU/`x86-64-v3`).
 
-* **Core stack:** UEFI + systemd-boot + UKIs (`linux-lts` default; optional `linux-hardened`/`linux`/`linux-zen`) + `sbctl` + LUKS2 (`argon2id`) + Btrfs subvolumes/Snapper (or ext4/XFS) + AppArmor + `firewalld` (`nftables`, default `drop`, UFW masked) + zram + `s2idle` + ThinkPad 70–80 charge window (skipped on VMs/non-ThinkPads).
+* **Core stack:** UEFI + systemd-boot + UKIs (`linux-lts` default; optional `linux-hardened`/`linux`/`linux-zen`) + `sbctl` + LUKS2 (`argon2id`, optional in the partition step) + Btrfs subvolumes/Snapper (or ext4/XFS) + AppArmor + `firewalld` (`nftables`, default `drop`, UFW masked) + zram + `s2idle` + ThinkPad 70–80 charge window (skipped on VMs/non-ThinkPads).
 * **Interactive & unattended:** TUI by default (`dialog` → `whiptail` → `plain`), or `T14S_NONINTERACTIVE=1` with answers + mode-`0600` secrets file.
 * **UX inspiration:** [archfi](https://github.com/MatMoul/archfi) and [archdi-pkg](https://github.com/MatMoul/archdi-pkg) (not ported: i18n packs, DE zoo, multi-bootloader, BIOS modes).
 * **Stage B (dotfiles):** lives in the parent repo ([../README.md](../README.md): `./install.sh` and `provision/scripts/configure.sh`).
@@ -41,7 +41,7 @@ Rehearse in a VM: `VM_BOOTSTRAP=tests/vm-dual-bootstrap.sh FRESH=1 bash tests/vm
 ### Always Installed (base)
 
 * `base`, `base-devel`, `linux-lts` (+ headers), `linux-firmware` + matching CPU ucode (`amd-ucode`/`intel-ucode`), `cryptsetup`, FS tools (`btrfs-progs`/`snapper`/`snap-pac` for `btrfs`, `e2fsprogs`, or `xfsprogs`), `networkmanager`, `sudo`, `zsh`, `git`, `vim`, `nano`, `reflector`, `pacman-contrib`, `mkinitcpio`, `zram-generator`, `apparmor`, `firewalld`, `sbctl`, `efibootmgr`, `xdg-user-dirs`, `wireless-regdb`.
-* Configures GPT/LUKS2, Btrfs subvolumes (`@`, `@home`, `@snapshots`, `@var_log`, `@var_cache`, `@tmp` with `nodatacow`, `compress=zstd:3`), UKIs under `/boot/EFI/Linux/`, kernel cmdline (`rd.luks.name`, `rd.luks.options=discard`, IOMMU/pstate, `mem_sleep_default=s2idle`, AppArmor LSM), `/etc/systemd/sleep.conf.d/s2idle.conf`, `99-security.conf` sysctl, `pacman.conf` (`Color`, `ILoveCandy`, `VerbosePkgLists`, `ParallelDownloads`, `DisableDownloadTimeout`), `/etc/makepkg.conf.d/t14s.conf` (`x86-64-v3`, `!debug`, `lto`), Snapper limits, `%wheel` sudoers, and ThinkPad charge/touchpad/lid rules (unless `SKIP_THINKPAD_HW=Y`).
+* Configures GPT/LUKS2 (or a plain root when the encryption choice is off), Btrfs subvolumes (`@`, `@home`, `@snapshots`, `@var_log`, `@var_cache`, `@tmp` with `nodatacow`, `compress=zstd:3`), UKIs under `/boot/EFI/Linux/`, kernel cmdline (`rd.luks.name`, `rd.luks.options=discard`, IOMMU/pstate, `mem_sleep_default=s2idle`, AppArmor LSM), `/etc/systemd/sleep.conf.d/s2idle.conf`, `99-security.conf` sysctl, `pacman.conf` (`Color`, `ILoveCandy`, `VerbosePkgLists`, `ParallelDownloads`, `DisableDownloadTimeout`), `/etc/makepkg.conf.d/t14s.conf` (`x86-64-v3`, `!debug`, `lto`), Snapper limits, `%wheel` sudoers, and ThinkPad charge/touchpad/lid rules (unless `SKIP_THINKPAD_HW=Y`).
 * Saves mode-`0600` answers (never passwords) to `/tmp/t14s-answers.env` and `/root/t14s-answers.env`; shreds `/root/.install-secrets` and chroot scripts; sets `SNAP_PAC_SKIP=y` during chroot.
 
 ### Optional Presets & Checklists
@@ -49,7 +49,7 @@ Rehearse in a VM: `VM_BOOTSTRAP=tests/vm-dual-bootstrap.sh FRESH=1 bash tests/vm
 Presets **`gnome`**, **`dev`**, **`minimal`**, and **`vm`** (Quick VM) seed the checklists:
 
 * **Quick VM (`PRESET=vm`, auto-selected in interactive VMs):** fast 4-screen path (Profile + Headless/GNOME → Disk → Identity/SSH key → Review). Defaults to unencrypted `ext4`, 1G ESP, skips `linux-firmware`/ucode (`VM_FAST_PKG=Y`), enables `sshd` + `ttyS0` serial console, and installs the matching VM guest agent (`qemu-guest-agent`/`spice-vdagent`, `open-vm-tools`, or `virtualbox-guest-utils`).
-* **Core:** minimal GNOME Wayland + hardened GDM + Flatpak/Flathub, opt-in first-boot Flatpak apps (`INSTALL_FLATPAK_APPS=Y`, off by default: Brave/Zen/LibreWolf/ProtonVPN via `t14s-flatpak-apps.timer`), Bluetooth, Nerd Fonts, `sbctl` enroll, `sshd`, CUPS, `skip_reflector`, `tuned` (+ `tuned-ppd`), TLP (console-only), thinkfan AUR note, Snapper `@home`, `btrfs-assistant`, `[multilib]`, `yay` (`yay-bin`, pinned `YAY_BIN_COMMIT`), extra UKI kernels (`linux-hardened`/`linux`/`linux-zen`), Plymouth, `/usr/local/bin/t14s-selftest`, `CLEAN_ESP_ARCH`, and Chrome Flatpak helper (`~/install-chrome-flatpak.sh`).
+* **Core:** minimal GNOME Wayland + hardened GDM + Flatpak/Flathub, opt-in first-boot Flatpak apps (`INSTALL_FLATPAK_APPS=Y`, off by default: Brave/Zen/LibreWolf/ProtonVPN via `t14s-flatpak-apps.timer`), Bluetooth, Nerd Fonts, `sbctl` enroll, `sshd`, CUPS, VM fast packages (`VM_FAST_PKG`: skip `linux-firmware` + ucode, VMs only), `skip_reflector`, `tuned` (+ `tuned-ppd`), TLP (console-only), thinkfan AUR note, Snapper `@home`, `btrfs-assistant`, `[multilib]`, `yay` (`yay-bin`, pinned `YAY_BIN_COMMIT`), extra UKI kernels (`linux-hardened`/`linux`/`linux-zen`), Plymouth, `/usr/local/bin/t14s-selftest`, `CLEAN_ESP_ARCH`, and Chrome Flatpak helper (`~/install-chrome-flatpak.sh`).
 * **Dev / CLI:** dev toolchains (`neovim`, `python`/`pipx`, `nodejs`, `go`, `rustup`, `clang`/`gdb`/`cmake`/`ninja`/`meson`, `gh`/`glab`/`lazygit`, `code` with GNOME), CLI bundle (`ripgrep`, `fd`, `fzf`, `bat`, `eza`, `jq`, `git-delta`, `btop`, `fastfetch`), Starship, rootless Podman, Docker, libvirt/QEMU, Ollama (P15/generic, `127.0.0.1:11434`), and common utilities (`tmux`, `htop`, `rsync`, `smartmontools`, …).
 * **Network:** Avahi/mDNS, WireGuard, Tailscale, fail2ban, `FW_SYNCTHING` / `FW_KDECONNECT` firewalld ports, plus free-form `T14S_EXTRA_PKGS`.
 
@@ -59,7 +59,7 @@ Presets **`gnome`**, **`dev`**, **`minimal`**, and **`vm`** (Quick VM) seed the 
 
 ### Screens (1–11)
 
-1. Welcome · 2. Hardware (DMI / profile) · 3. Profile preset · 4. Disk (+ SMART hint) · 5. Partition (`AUTO` / `MANUAL`) · 6. LUKS passphrase & wipe · 7. Identity (hostname, timezone, locale, keymap, user, passwords) · 8. Storage (`ParallelDownloads`, FS, Btrfs compress, zram) · 9. Extras checklists, reflector country, hook · 10. Review & Erase confirm · 11. Install (progress gauge + log).
+1. Welcome · 2. Hardware (DMI / profile) · 3. Profile preset · 4. Disk (+ SMART hint) · 5. Partition (encrypt root? then `AUTO` / `MANUAL`) · 6. LUKS passphrase & wipe (skipped when unencrypted) · 7. Identity (hostname, timezone, locale, keymap, user, passwords, optional SSH public key) · 8. Storage (`ParallelDownloads`, FS, Btrfs compress, zram) · 9. Extras checklists, reflector country, hook · 10. Review & Erase confirm · 11. Install (progress gauge + log).
 
 ### Message severity
 
