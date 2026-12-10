@@ -372,13 +372,16 @@ if [[ -n ${ZSH_VERSION:-} ]]; then
 else
     _rice_self="${BASH_SOURCE[0]}"
 fi
+# Follow the stowed symlink: ~/.shell-functions -> repo, where .rice-colors lives.
+_rice_self=$(readlink -f -- "$_rice_self" 2>/dev/null || printf '%s' "$_rice_self")
 _rice_colors="${_rice_self%/*}/.rice-colors"
 if [[ -r $_rice_colors ]]; then
     # shellcheck source=/dev/null
     source "$_rice_colors"
 fi
 unset _rice_self _rice_colors
-if ! declare -F _rice_apply_palette >/dev/null 2>&1; then
+# zsh's declare -F always succeeds; typeset -f works in both shells.
+if ! typeset -f _rice_apply_palette >/dev/null 2>&1; then
     _rice_apply_palette() {
         export BAT_THEME=gruvbox-dark
         export FZF_DEFAULT_OPTS="${_RICE_FZF_LAYOUT:-} --color=fg:#ebdbb2,bg:#282828,hl:#83a598,fg+:#ebdbb2,bg+:#504945,hl+:#8ec07c,info:#b8bb26,prompt:#8ec07c,pointer:#83a598,marker:#b8bb26,spinner:#fb4934,header:#928374"

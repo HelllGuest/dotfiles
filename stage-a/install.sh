@@ -26,6 +26,7 @@
 # UI: full-screen whiptail/dialog TUI on /dev/tty. dialog is installed from the
 # live repos if no backend exists; plain line prompts are the fallback.
 set -euo pipefail
+set -o errtrace # ERR trap inside functions/subshells: name the failing command
 
 # ── library loader ──────────────────────────────────────────
 # Prefer local lib/ (checkout or STAGE_A_LIB_DIR / T14S_LIB_DIR). Only then resolve
