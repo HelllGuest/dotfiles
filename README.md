@@ -261,6 +261,8 @@ Boot screen: `bootvine` (`bootvine.service` + `bootvine-shutdown.service`; LUKS 
 
 ```bash
 bash security/scripts/ops-hygiene.sh      # paccache -rk2, flatpak unused, paccache.timer (auto in install.sh)
+bash security/scripts/privacy-guard.sh status                # local traces: history, recents, thumbnails, Trash
+bash security/scripts/privacy-guard.sh clean --dry-run       # then: clean --yes [--atuin] [--system] [--all]
 mat2 ./file.pdf && exiftool ./photo.jpg   # strip/inspect metadata
 # Opt-in (do not enable blind on remote hosts):
 bash security/scripts/usbguard-setup.sh   # allowlists plugged USB devices, sets IPCAllowedGroups=wheel, enables usbguard + usbguard-dbus (GNOME USB protection)

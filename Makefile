@@ -1,7 +1,7 @@
 .PHONY: help ci ci-arch lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable terminals-check themes-check check check-all drift fix \
 	update update-full themes themes-gui uninstall uninstall-dry \
 	vm-a vm-b vm-desktop vm-dual vm-clean \
-	snapshot rollback backup restore secrets-init secrets-unlock
+	snapshot rollback backup restore secrets-init secrets-unlock privacy-guard privacy-clean
 
 SHELL := /usr/bin/env bash
 .SHELLFLAGS := -euo pipefail -c
@@ -143,6 +143,12 @@ rollback: ## Preview or run Snapper rollback (ID=... APPLY=1)
 
 backup: ## Encrypt personal state (~/.ssh, ~/.gnupg, secrets, *.local) to archive (OUT=...)
 	@bash security/scripts/personal-backup.sh backup $${OUT:+"$$OUT"}
+
+privacy-guard: ## Show local traces privacy-guard would remove
+	@bash security/scripts/privacy-guard.sh status
+
+privacy-clean: ## Remove shell history, recents, thumbnails, Trash, user journal (PRIVACY_ARGS=...)
+	@bash security/scripts/privacy-guard.sh clean $${PRIVACY_ARGS:-}
 
 restore: ## Preview or restore encrypted personal backup (ARCHIVE=... FORCE=1 DRY=1)
 	@bash security/scripts/personal-backup.sh restore "$${ARCHIVE:?set ARCHIVE=/path/to/backup}" \
