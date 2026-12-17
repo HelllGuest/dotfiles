@@ -1,0 +1,5 @@
+# Extends apparmor's /usr/bin/curl profile (include if exists <local/curl>).
+# Rootless Podman build steps run unconfined, so a container's /usr/bin/curl
+# attaches to the host profile, which only writes $HOME and /tmp. foxcage
+# downloads extension XPIs with `curl -o /opt/foxcage-extensions/<guid>.xpi`.
+/opt/foxcage-extensions/*.xpi w,

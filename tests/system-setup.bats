@@ -61,6 +61,12 @@ seed_root() {
   grep -qx "kernel.perf_event_paranoid = 2" "$R/etc/sysctl.d/99-perf.conf"
 }
 
+@test "the curl AppArmor override lets foxcage image builds write extension XPIs" {
+  system_setup SYSTEM_IS_AMDGPU=0
+  [[ $(stat -c %a "$R/etc/apparmor.d/local/curl") == 644 ]]
+  grep -qx '/opt/foxcage-extensions/\*.xpi w,' "$R/etc/apparmor.d/local/curl"
+}
+
 @test "files owned elsewhere are not installed (cmdline, geolocation)" {
   seed_root
   system_setup SYSTEM_IS_AMDGPU=0

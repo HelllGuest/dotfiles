@@ -161,6 +161,10 @@ fi
 if [[ "$changed_list" == *" etc/sysctl.d/"* ]]; then
   sudo sysctl --system >/dev/null || echo "WARN: sysctl --system failed; reboot to apply sysctl.d." >&2
 fi
+if [[ "$changed_list" == *" etc/apparmor.d/local/curl "* ]]; then
+  sudo apparmor_parser -r /etc/apparmor.d/curl \
+    || echo "WARN: apparmor_parser reload failed; reboot to apply the curl override." >&2
+fi
 if [[ "$changed_list" == *" etc/modprobe.d/"* ]]; then
   echo "Rebuilding UKIs (modprobe.d changed)..."
   sudo mkinitcpio -P
