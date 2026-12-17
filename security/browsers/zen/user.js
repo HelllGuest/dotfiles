@@ -40,3 +40,36 @@ user_pref("browser.theme.toolbar-theme", 0);
 // no host/LAN candidates, so sites cannot learn the ISP or LAN address.
 user_pref("media.peerconnection.ice.default_address_only", true);
 user_pref("media.peerconnection.ice.no_host", true);
+
+// Balanced hardening (few sites break). Not RFP: Chameleon spoofs instead
+// (security/browsers/chameleon/README.md). DNS stays with the system resolver.
+user_pref("dom.security.https_only_mode", true);
+user_pref("dom.security.https_only_mode_send_http_background_request", false);
+user_pref("network.trr.mode", 5);
+// Strict Enhanced Tracking Protection (Total Cookie Protection, fingerprinter blocking).
+user_pref("browser.contentblocking.category", "strict");
+// Cross-site referrer: scheme+host+port only.
+user_pref("network.http.referer.XOriginTrimmingPolicy", 2);
+// No prefetching or speculative connections.
+user_pref("network.prefetch-next", false);
+user_pref("network.dns.disablePrefetch", true);
+user_pref("network.dns.disablePrefetchFromHTTPS", true);
+user_pref("network.http.speculative-parallel-limit", 0);
+user_pref("browser.places.speculativeConnect.enabled", false);
+user_pref("browser.urlbar.speculativeConnect.enabled", false);
+// No search suggestions, form history or autofill.
+user_pref("browser.search.suggest.enabled", false);
+user_pref("browser.urlbar.suggest.searches", false);
+user_pref("browser.formfill.enable", false);
+user_pref("extensions.formautofill.addresses.enabled", false);
+user_pref("extensions.formautofill.creditCards.enabled", false);
+user_pref("signon.autofillForms", false);
+// Safe Browsing stays on; downloads are not sent to Google for remote checks.
+user_pref("browser.safebrowsing.downloads.remote.enabled", false);
+// Phishing: show IDN domains as punycode; no scripts in PDFs; no TLS 0-RTT replay.
+user_pref("network.IDN_show_punycode", true);
+user_pref("pdfjs.enableScripting", false);
+user_pref("security.tls.enable_0rtt_data", false);
+// Containers (Container Halo mod colors the window by container).
+user_pref("privacy.userContext.enabled", true);
+user_pref("privacy.userContext.ui.enabled", true);

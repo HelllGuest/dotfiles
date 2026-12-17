@@ -134,3 +134,6 @@ arch-vmtest/
 # Keep the tracked contour wrapper; ignore everything else (binaries + host symlinks).
 stow/contour/.local/bin/*
 !stow/contour/.local/bin/contour
+# ~/.config/foxcage is a folded stow link: keep only the tracked default cage config.
+stow/foxcage/.config/foxcage/*
+!stow/foxcage/.config/foxcage/config.toml

@@ -69,6 +69,16 @@ populate() {
   printf '// custom user prefs\n' >"$ZEN/prof2/user.js"
   printf '// Deployed by security/scripts/browser-hardening.sh\n' \
     >"$H/.var/app/io.gitlab.librewolf-community/.librewolf/librewolf.overrides.cfg"
+  # LibreWolf XDG layout: repo overrides, pinned (fixture) Chameleon vs an auto-updated one.
+  LWX="$H/.var/app/io.gitlab.librewolf-community/config/librewolf/librewolf"
+  mkdir -p "$LWX/p1/extensions" "$LWX/p2/extensions"
+  printf '// Deployed by security/scripts/browser-hardening.sh\n' >"$LWX/librewolf.overrides.cfg"
+  printf 'pinned' >"$LWX/p1/extensions/{3579f63b-d8ee-424f-bbb6-6d0ce3285e6a}.xpi"
+  printf 'updated' >"$LWX/p2/extensions/{3579f63b-d8ee-424f-bbb6-6d0ce3285e6a}.xpi"
+  printf 'user_pref("extensions.autoDisableScopes", 14); // browser-hardening.sh: Chameleon sideload\n' >"$LWX/p1/user.js"
+  printf 'user_pref("mine", 1);\nuser_pref("extensions.autoDisableScopes", 14); // browser-hardening.sh: Chameleon sideload\n' >"$LWX/p2/user.js"
+  CHAMELEON_XPI_SHA256="$(printf 'pinned' | sha256sum | awk '{print $1}')"
+  export CHAMELEON_XPI_SHA256
   cp "$ROOT/security/browsers/policies/zen-policies.json" "$ZEN_POL/x86_64/stable/policies/policies.json"
   printf '{"policies":{"custom":true}}\n' >"$ZEN_POL/custom/stable/policies/policies.json"
   mkdir -p "$R/etc/opt/chrome/policies/managed" "$R/etc/brave/policies/managed" "$R/etc/firefox/policies"
@@ -244,6 +254,10 @@ uninstall() {
   [[ ! -e $ZEN/prof1/user.js && -f $ZEN/prof2/user.js ]]
   [[ ! -e $ZEN_POL/x86_64/stable/policies/policies.json && -f $ZEN_POL/custom/stable/policies/policies.json ]]
   [[ ! -e $H/.var/app/io.gitlab.librewolf-community/.librewolf/librewolf.overrides.cfg ]]
+  [[ ! -e $LWX/librewolf.overrides.cfg ]]
+  [[ ! -e "$LWX/p1/extensions/{3579f63b-d8ee-424f-bbb6-6d0ce3285e6a}.xpi" ]]
+  [[ -f "$LWX/p2/extensions/{3579f63b-d8ee-424f-bbb6-6d0ce3285e6a}.xpi" ]]
+  [[ ! -e $LWX/p1/user.js && "$(cat "$LWX/p2/user.js")" == 'user_pref("mine", 1);' ]]
 }
 
 @test "the location section removes vpn-location-sync and /etc/geolocation*" {

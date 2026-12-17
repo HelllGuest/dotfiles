@@ -29,5 +29,12 @@
   "BackgroundModeEnabled": false,
   "EnableMediaRouter": false,
   "BlockThirdPartyCookies": true,
-  "WebRtcIPHandling": "default_public_interface_only"
+  "WebRtcIPHandling": "default_public_interface_only",
+  "HttpsOnlyMode": "force_enabled",
+  "SafeBrowsingProtectionLevel": 1,
+  "SafeBrowsingExtendedReportingEnabled": false,
+  "PrivacySandboxPromptEnabled": false,
+  "PrivacySandboxAdTopicsEnabled": false,
+  "PrivacySandboxSiteEnabledAdsEnabled": false,
+  "PrivacySandboxAdMeasurementEnabled": false
 }

@@ -82,7 +82,7 @@ fi
 if [[ -f "${HOME}/.var/app/app.zen_browser.zen/.zen/Profile Groups/user.js" ]]; then
   check_fail "stray Zen user.js under Profile Groups (re-run browser-hardening.sh)"
 fi
-lw_ov="${HOME}/.var/app/io.gitlab.librewolf-community/.librewolf/librewolf.overrides.cfg"
+lw_ov="$LIBREWOLF_OVERRIDES_DIR/librewolf.overrides.cfg"
 if [[ -f "$lw_ov" ]] && grep -q 'toolkit.telemetry.enabled' "$lw_ov"; then
   echo "✓ LibreWolf librewolf.overrides.cfg"
 elif flatpak list --app 2>/dev/null | grep -q 'io\.gitlab\.librewolf-community'; then
@@ -90,3 +90,53 @@ elif flatpak list --app 2>/dev/null | grep -q 'io\.gitlab\.librewolf-community';
 else
   echo "○ LibreWolf Flatpak not installed"
 fi
+
+echo "--- Zen mods ---"
+for zen_db in "$ZEN_PROFILE_ROOT"/*/zen-themes.json; do
+  [[ -f "$zen_db" && -f "${zen_db%/zen-themes.json}/prefs.js" ]] || continue
+  while read -r zen_mod zen_name; do
+    [[ $zen_mod =~ ^[0-9a-f-]{36}$ ]] || continue
+    zen_css="${zen_db%/zen-themes.json}/chrome/zen-themes/$zen_mod/chrome.css"
+    if ! jq -e --arg id "$zen_mod" 'has($id)' "$zen_db" >/dev/null 2>&1 || [[ ! -f "$zen_css" ]]; then
+      check_fail "Zen mod $zen_name missing in ${zen_db%/zen-themes.json} (run security/scripts/browser-hardening.sh)"
+    elif grep -qiE "$ZEN_MODS_REMOTE_RE" "$zen_css"; then
+      # Zen updates mods itself, past the deploy-time check.
+      check_fail "Zen mod $zen_name now loads remote resources: $zen_css (disable it in Zen settings)"
+    elif jq -e --arg id "$zen_mod" '.[$id].enabled == false' "$zen_db" >/dev/null 2>&1; then
+      echo "○ Zen mod $zen_name disabled in Zen"
+    elif ! grep -qF "/* Name: $zen_name */" "${zen_db%/zen-themes.json}/chrome/zen-themes.css" 2>/dev/null; then
+      check_fail "Zen mod $zen_name not in zen-themes.css, so inactive (run security/scripts/browser-hardening.sh)"
+    else
+      echo "✓ Zen mod $zen_name"
+    fi
+  done < <(grep -v '^[[:space:]]*#' "$ZEN_MODS_LIST")
+  if zen_missing="$(zen_mods_missing_defaults "${zen_db%zen-themes.json}" 2>&1)" && [[ -z $zen_missing ]]; then
+    echo "✓ Zen mod pref defaults set"
+  else
+    check_fail "Zen mod pref defaults missing in ${zen_db%/zen-themes.json}: ${zen_missing//$'\n'/; } (close Zen, run security/scripts/browser-hardening.sh)"
+  fi
+done
+unset zen_db zen_mod zen_name zen_css zen_missing
+
+echo "--- Chameleon ---"
+if [[ -f "$zen_pol" ]] && grep -qF "\"$CHAMELEON_GUID\"" "$zen_pol"; then
+  echo "✓ Zen policy force-installs Chameleon"
+elif [[ -f "$zen_pol" ]]; then
+  check_fail "Zen policy lacks Chameleon (run security/scripts/browser-hardening.sh)"
+fi
+for lw_prefs in "$LIBREWOLF_HOME"/*/prefs.js; do
+  [[ -f "$lw_prefs" ]] || continue
+  if [[ -f "${lw_prefs%/prefs.js}/extensions/$CHAMELEON_GUID.xpi" ]] \
+    && grep -qxF "$LIBREWOLF_SIDELOAD_PREF" "${lw_prefs%/prefs.js}/user.js" 2>/dev/null; then
+    echo "✓ LibreWolf Chameleon: ${lw_prefs%/prefs.js}"
+  else
+    check_fail "LibreWolf profile without Chameleon: ${lw_prefs%/prefs.js} (run security/scripts/browser-hardening.sh)"
+  fi
+done
+if [[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/foxcage/config.toml" ]] \
+  && grep -q 'chameleon-ext' "${XDG_CONFIG_HOME:-$HOME/.config}/foxcage/config.toml"; then
+  echo "✓ foxcage config lists chameleon-ext"
+elif command -v foxcage >/dev/null 2>&1; then
+  check_fail "foxcage config lacks chameleon-ext (stow foxcage)"
+fi
+unset lw_prefs

@@ -1,4 +1,4 @@
-.PHONY: help ci ci-arch lint lint-docs fmt fmt-check test test-stage-a test-fmt-stable terminals-check themes-check check check-all drift fix \
+.PHONY: help ci ci-arch lint lint-docs chameleon-validate chameleon-refresh fmt fmt-check test test-stage-a test-fmt-stable terminals-check themes-check check check-all drift fix \
 	update update-full themes themes-gui uninstall uninstall-dry \
 	vm-a vm-b vm-desktop vm-dual vm-clean \
 	snapshot rollback backup restore secrets-init secrets-unlock privacy-guard privacy-clean
@@ -47,6 +47,12 @@ lint: ## Run bash -n and ShellCheck on all scripts
 
 lint-docs: ## Run markdownlint on all repository markdown docs
 	@bash scripts/lint-docs.sh
+
+chameleon-validate: ## Check Chameleon import files against the pinned XPI's validator rules (offline)
+	@bash security/scripts/chameleon-validate.sh
+
+chameleon-refresh: ## After a Chameleon pin bump: download the XPI, re-extract validator-rules.json, validate
+	@bash security/scripts/chameleon-validate.sh --refresh
 
 FMT_BASE ?= origin/main
 

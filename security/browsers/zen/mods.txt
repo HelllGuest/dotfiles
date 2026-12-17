@@ -1,0 +1,8 @@
+# Zen mods (CSS-only, from zen-browser/theme-store) installed by browser-hardening.sh.
+# One mod id per line; the name after it must match the store name (check.sh uses it).
+# * Zen updates mods itself, past the deploy-time remote-resource check; check.sh re-scans.
+# * Disable a mod in Zen to keep it off. Removing it there gets it reinstalled on the next
+#   browser-hardening.sh run; delete its line here to drop it for good.
+58649066-2b6f-4a5b-af6d-c3d21d16fc00 Private Mode Highlighting
+cb5efa80-f1e1-43ce-8c0b-fece8462d225 Container Halo
+e122b5d9-d385-4bf8-9971-e137809097d0 No Top Sites

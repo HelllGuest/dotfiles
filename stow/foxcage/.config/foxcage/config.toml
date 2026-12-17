@@ -1,0 +1,6 @@
+# foxcage default cage. Extensions are resolved on addons.mozilla.org and
+# force-installed into the image; settings: security/browsers/chameleon/README.md
+extensions = ["chameleon-ext"]
+# Host ~/Downloads inside the cage (nosuid,noexec): saved files land on the host,
+# and Chameleon can import its settings file from here.
+downloads_dir = "~/Downloads"

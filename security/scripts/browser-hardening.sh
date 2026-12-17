@@ -17,13 +17,14 @@ cat <<'EOF'
 
 Browser telemetry debloat:
   • Google Chrome  — /etc/opt/chrome/policies/managed/00-privacy.json
-  • Brave          — /etc/brave/policies/managed/00-privacy.json (+ Flatpak override)
-  • Zen            — user.js per profile; Flatpak systemconfig policies; /etc/firefox/policies
-  • LibreWolf      — upstream policies + librewolf.overrides.cfg
+  • Brave          — /etc/brave/policies/managed/00-privacy.json (Flatpak launcher links it via host-etc)
+  • Zen            — user.js per profile (balanced hardening); mods from zen/mods.txt; Flatpak systemconfig policies; /etc/firefox/policies
+  • LibreWolf      — upstream policies + librewolf.overrides.cfg + Chameleon XPI per profile
+  • Chameleon      — import settings once per browser: security/browsers/chameleon/README.md
 
 Verify: chrome://policy  brave://policy  about:policies (Zen/LibreWolf)
 Restart browsers after policy deploy.
 EOF
 
-# Non-zero if /etc layer failed (user-layer still applied above).
+# Non-zero if the /etc layer or a user-layer step (Chameleon SHA-256) failed; the rest still ran.
 [[ "$etc_ok" -eq 1 ]]

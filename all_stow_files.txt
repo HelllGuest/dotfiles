@@ -35,6 +35,7 @@ stow/fastfetch/.config/fastfetch/minimal.jsonc
 stow/fastfetch/.config/fastfetch/secops-light.jsonc
 stow/fastfetch/.config/fastfetch/secops.jsonc
 stow/flutter/.dart-tool/dart-flutter-telemetry.config
+stow/foxcage/.config/foxcage/config.toml
 stow/ghostty/.config/ghostty/config
 stow/ghostty/.config/ghostty/theme.conf
 stow/ghostty/.config/ghostty/themes/gruvbox-light.conf

@@ -495,17 +495,61 @@ if section_on browsers; then
       rm_user_path "$_zpol"
     fi
   done
+  # Zen mods from mods.txt: drop their zen-themes.json entries and folders, then rebuild
+  # zen-themes.css (Zen loads it at startup and only rebuilds it on UI changes).
+  if command -v jq >/dev/null 2>&1; then
+    for _zjs in "$HOME/.var/app/app.zen_browser.zen/.zen"/*/zen-themes.json; do
+      _zmods_removed=0
+      while read -r _zmod _; do
+        [[ $_zmod =~ ^[0-9a-f-]{36}$ ]] || continue
+        jq -e --arg id "$_zmod" 'has($id)' "$_zjs" >/dev/null 2>&1 || continue
+        if ((DRY_RUN)); then
+          printf '[dry-run] remove Zen mod %s from %s\n' "$_zmod" "$_zjs"
+        else
+          jq --arg id "$_zmod" 'del(.[$id])' "$_zjs" >"$_zjs.tmp" && mv "$_zjs.tmp" "$_zjs"
+          rm -rf -- "$(dirname "$_zjs")/chrome/zen-themes/$_zmod"
+          _zmods_removed=1
+        fi
+      done < <(grep -v '^[[:space:]]*#' "$REPO_ROOT/security/browsers/zen/mods.txt")
+      if ((_zmods_removed)); then
+        # shellcheck source=security/lib/browsers.sh
+        (source "$REPO_ROOT/security/lib/browsers.sh" && zen_mods_apply "$(dirname "$_zjs")/") \
+          || echo "⚠ could not rebuild $(dirname "$_zjs")/chrome/zen-themes.css" >&2
+      fi
+    done
+  fi
   for _zjs in "$HOME/.var/app/app.zen_browser.zen/.zen"/*/user.js; do
     if [[ -f "$_zjs" ]] && grep -q 'browser-hardening\.sh' "$_zjs" 2>/dev/null; then
       rm_user_path "$_zjs"
     fi
   done
-  _lw="$HOME/.var/app/io.gitlab.librewolf-community/.librewolf/librewolf.overrides.cfg"
-  if [[ -f "$_lw" ]] && grep -q 'browser-hardening\.sh' "$_lw" 2>/dev/null; then
-    rm_user_path "$_lw"
-  fi
+  # .librewolf (live path) and the XDG dir older deploys wrote to (see security/lib/browsers.sh).
+  for _lw in "$HOME/.var/app/io.gitlab.librewolf-community"/{.librewolf,config/librewolf/librewolf}/librewolf.overrides.cfg; do
+    if [[ -f "$_lw" ]] && grep -q 'browser-hardening\.sh' "$_lw" 2>/dev/null; then
+      rm_user_path "$_lw"
+    fi
+  done
+  # Sideloaded Chameleon: only the unmodified pinned copy (an auto-updated one is the user's).
+  # shellcheck source=security/lib/browsers.sh
+  _cham_sha="$(source "$REPO_ROOT/security/lib/browsers.sh" && printf '%s' "$CHAMELEON_XPI_SHA256")"
+  for _lw in "$HOME/.var/app/io.gitlab.librewolf-community"/{.librewolf,config/librewolf/librewolf}/*/user.js; do
+    # Drop only the tagged sideload pref; delete user.js if nothing else is left.
+    if grep -q 'browser-hardening\.sh: Chameleon sideload' "$_lw" 2>/dev/null; then
+      if ((DRY_RUN)); then
+        printf '[dry-run] strip Chameleon sideload pref from %s\n' "$_lw"
+      else
+        sed -i '/browser-hardening\.sh: Chameleon sideload/d' "$_lw"
+        [[ -s "$_lw" ]] || rm_user_path "$_lw"
+      fi
+    fi
+  done
+  for _lw in "$HOME/.var/app/io.gitlab.librewolf-community"/{.librewolf,config/librewolf/librewolf}/*/extensions/'{3579f63b-d8ee-424f-bbb6-6d0ce3285e6a}.xpi'; do
+    if [[ -n "$_cham_sha" && "$(sha256sum "$_lw" | awk '{print $1}')" == "$_cham_sha" ]]; then
+      rm_user_path "$_lw"
+    fi
+  done
   shopt -u nullglob
-  unset _pol _zpol _zjs _lw _zen_pol_src
+  unset _pol _zpol _zjs _zmod _zmods_removed _lw _zen_pol_src _cham_sha
   echo "✓ Browser policies processed"
 fi
 

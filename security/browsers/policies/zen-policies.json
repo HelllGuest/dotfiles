@@ -36,6 +36,13 @@
         "Value": false,
         "Status": "locked"
       }
+    },
+    "ExtensionSettings": {
+      "{3579f63b-d8ee-424f-bbb6-6d0ce3285e6a}": {
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/chameleon-ext/latest.xpi",
+        "installation_mode": "force_installed",
+        "private_browsing": true
+      }
     }
   }
 }
