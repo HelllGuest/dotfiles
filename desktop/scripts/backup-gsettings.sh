@@ -38,7 +38,6 @@ DROPPED = {
 DROPPED_TREES = (
     "org/gnome/shell/extensions/user-theme",
     "org/gnome/shell/extensions/blur-my-shell",
-    "org/gnome/shell/extensions/custom-osd",
     "org/gnome/shell/extensions/hotedge",
     "org/gnome/shell/extensions/status-tray",
     "org/gnome/shell/extensions/tiling-assistant",

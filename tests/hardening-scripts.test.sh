@@ -202,7 +202,7 @@ grep -q 'Usage:' "$T/fe_bad.out" || fail "fetch-gnome-extensions.sh must print U
 _fbin="$T/fbin"
 _fhome="$T/fhome"
 mkdir -p "$_fbin" "$_fhome" "$T/zsrc"
-printf '{"uuid":"custom-osd@neuromorph","shell-version":["50"]}\n' >"$T/zsrc/metadata.json"
+printf '{"uuid":"restartto@tiagoporsch.github.io","shell-version":["50"]}\n' >"$T/zsrc/metadata.json"
 (cd "$T/zsrc" && python3 -c 'import zipfile; z=zipfile.ZipFile("../good.zip","w"); z.write("metadata.json"); z.close()')
 _good_sha="$(sha256sum "$T/good.zip" | awk '{print $1}')"
 cat >"$_fbin/curl" <<EOF
@@ -219,50 +219,24 @@ cp "$T/good.zip" "\$out"
 EOF
 chmod +x "$_fbin/curl"
 if XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" \
-  bash "$FE" --only custom-osd@neuromorph >"$T/fe.out" 2>&1; then
+  bash "$FE" --only restartto@tiagoporsch.github.io >"$T/fe.out" 2>&1; then
   fail "fetch-gnome-extensions.sh must reject SHA-256 mismatch"
 fi
 grep -q 'SHA-256 mismatch' "$T/fe.out" || fail "fetch-gnome-extensions must report SHA-256 mismatch"
-XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" CUSTOM_OSD_SHA256="$_good_sha" \
-  bash "$FE" --only custom-osd@neuromorph >/dev/null \
+XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" RESTARTTO_SHA256="$_good_sha" \
+  bash "$FE" --only restartto@tiagoporsch.github.io >/dev/null \
   || fail "fetch-gnome-extensions.sh failed with matching SHA-256"
-grep -q '"51"' "$_fhome/gnome-shell/extensions/custom-osd@neuromorph/metadata.json" \
-  || fail "fetch-gnome-extensions.sh --only custom-osd must patch shell-version 51"
+grep -q '"51"' "$_fhome/gnome-shell/extensions/restartto@tiagoporsch.github.io/metadata.json" \
+  || fail "fetch-gnome-extensions.sh --only restartto must patch shell-version 51"
 # Dash to Dock supports Shell 51 upstream: pinned, no metadata patch; the old animated
 # dock (own frame timer, judder) and wiggly stay out.
 grep -q 'install_ego_zip "dash-to-dock@micxgx.gmail.com" "${DASH_TO_DOCK_TAG:-[0-9]*}" "Dash to Dock" 0' "$FE" \
   || fail "fetch-gnome-extensions.sh must install Dash to Dock without the 51 patch"
-! grep -qE 'dash2dock-lite|wiggly@mojarch' "$FE" "$ROOT/desktop/gnome/extensions.txt" "$ROOT/desktop/gnome/dconf/user.conf" \
-  || fail "dash2dock-lite / wiggly must not be installed or enabled"
+! grep -qE 'dash2dock-lite|wiggly@mojarch|custom-osd@neuromorph' "$FE" "$ROOT/desktop/gnome/extensions.txt" "$ROOT/desktop/gnome/dconf/user.conf" \
+  || fail "dash2dock-lite / wiggly / custom-osd must not be installed or enabled"
 
-# Behavioral: Shell 51 JS compat patches for custom-osd and restartto are applied and idempotent.
-mkdir -p "$T/osd_src" "$T/rt_src"
-printf '{"uuid":"custom-osd@neuromorph","shell-version":["48"]}\n' >"$T/osd_src/metadata.json"
-cat >"$T/osd_src/extension.js" <<'EOF'
-const enabledFlags = Meta.get_clutter_debug_flags();
-  Meta.add_clutter_debug_flags(null, Clutter.DrawDebugFlag.DISABLE_CLIPPED_REDRAWS, null);
-  Meta.remove_clutter_debug_flags(null, Clutter.DrawDebugFlag.DISABLE_CLIPPED_REDRAWS, null);
-EOF
-(cd "$T/osd_src" && python3 -c 'import zipfile; z=zipfile.ZipFile("../osd.zip","w"); z.write("metadata.json"); z.write("extension.js"); z.close()')
-_osd_sha="$(sha256sum "$T/osd.zip" | awk '{print $1}')"
-cat >"$_fbin/curl_osd" <<EOF
-#!/bin/sh
-out=""
-while [ \$# -gt 0 ]; do [ "\$1" = -o ] && { out="\$2"; shift 2; continue; }; shift; done
-cp "$T/osd.zip" "\$out"
-EOF
-chmod +x "$_fbin/curl_osd"
-XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl_osd" CUSTOM_OSD_SHA256="$_osd_sha" \
-  bash "$FE" --only custom-osd@neuromorph >/dev/null \
-  || fail "fetch-gnome-extensions.sh --only custom-osd failed"
-_osd_js="$_fhome/gnome-shell/extensions/custom-osd@neuromorph/extension.js"
-grep -q "typeof Meta.get_clutter_debug_flags === 'function'" "$_osd_js" \
-  || fail "custom-osd patch must guard Meta.get_clutter_debug_flags"
-grep -q "typeof Meta.add_clutter_debug_flags === 'function'" "$_osd_js" \
-  || fail "custom-osd patch must guard Meta.add_clutter_debug_flags"
-grep -q "typeof Meta.remove_clutter_debug_flags === 'function'" "$_osd_js" \
-  || fail "custom-osd patch must guard Meta.remove_clutter_debug_flags"
-
+# Behavioral: Shell 51 JS compat patch for restartto is applied and idempotent.
+mkdir -p "$T/rt_src"
 printf '{"uuid":"restartto@tiagoporsch.github.io","shell-version":["50"]}\n' >"$T/rt_src/metadata.json"
 cat >"$T/rt_src/extension.js" <<'EOF'
         this.proxy = Gio.DBusProxy.makeProxyWrapper(`<node>

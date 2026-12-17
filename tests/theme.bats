@@ -11,7 +11,7 @@ setup() {
   TS="$ROOT/desktop/scripts/theme-setup.sh"
   EXT="$ROOT/desktop/gnome/extensions.txt"
   U="$ROOT/desktop/gnome/dconf/user.conf"
-  FULL_PACK=(blur-my-shell@aunetx custom-osd@neuromorph status-tray@keithvassallo.com
+  FULL_PACK=(blur-my-shell@aunetx status-tray@keithvassallo.com
     tiling-assistant@leleat-on-github hotedge@jonathan.jdoda.ca kiwimenu@kemma
     copyous@boerdereinar.dev restartto@tiagoporsch.github.io)
 }

@@ -59,26 +59,14 @@ patch_shell_51_compat() {
   local uuid="$1" ext_js="$EXT_ROOT/$1/extension.js"
   [[ -f $ext_js ]] || return 0
   python3 - "$uuid" "$ext_js" <<'PY'
-import re, sys
+import sys
 
 uuid, path = sys.argv[1], sys.argv[2]
 with open(path, encoding="utf-8") as f:
     src = f.read()
 orig = src
 
-if uuid == "custom-osd@neuromorph":
-    # Mutter 51 removed Meta.{get,add,remove}_clutter_debug_flags.
-    src = src.replace(
-        "const enabledFlags = Meta.get_clutter_debug_flags();",
-        "const enabledFlags = typeof Meta.get_clutter_debug_flags === 'function' ? Meta.get_clutter_debug_flags() : [];",
-    )
-    src = re.sub(
-        r"^([ \t]*)Meta\.(add|remove)_clutter_debug_flags\(([^;\n]+)\);",
-        r"\1if (typeof Meta.\2_clutter_debug_flags === 'function') Meta.\2_clutter_debug_flags(\3);",
-        src,
-        flags=re.MULTILINE,
-    )
-elif uuid == "restartto@tiagoporsch.github.io":
+if uuid == "restartto@tiagoporsch.github.io":
     # GJS requires `new` when instantiating a Gio.DBusProxy.makeProxyWrapper class.
     src = src.replace(
         "this.proxy = Gio.DBusProxy.makeProxyWrapper(",
@@ -156,9 +144,7 @@ install_ego_zip "copyous@boerdereinar.dev" "${COPYOUS_TAG:-76772}" "Copyous" 0 \
 # Animated" dock ran its own 15 ms GLib timer, out of phase with 60 Hz: judder).
 install_ego_zip "dash-to-dock@micxgx.gmail.com" "${DASH_TO_DOCK_TAG:-79422}" "Dash to Dock" 0 \
   "${DASH_TO_DOCK_SHA256:-570c4f6ffffee71c13c6f97bc3beddf0f0edc3d0cef01dbc79473ffa3b2c92fb}"
-# EGO lags Shell 51 on these two; zip + metadata patch.
-install_ego_zip "custom-osd@neuromorph" "${CUSTOM_OSD_TAG:-55755}" "Custom OSD" 1 \
-  "${CUSTOM_OSD_SHA256:-a5b497ba2ac846b8a78e1c3df9b2764d95886a4530630edb619b7745398a157a}"
+# EGO lags Shell 51 on this one; zip + metadata patch.
 install_ego_zip "restartto@tiagoporsch.github.io" "${RESTARTTO_TAG:-73214}" "Restart To" 1 \
   "${RESTARTTO_SHA256:-16edfd59e432f8bf1aed4e02e2d87a49512367537019d2c2acb1e8517fd410af}"
 

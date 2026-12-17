@@ -4,10 +4,13 @@ dash-to-dock@micxgx.gmail.com
 caffeine@patapon.info
 user-theme@gnome-shell-extensions.gcampax.github.com
 blur-my-shell@aunetx
-custom-osd@neuromorph
 status-tray@keithvassallo.com
 tiling-assistant@leleat-on-github
 hotedge@jonathan.jdoda.ca
 kiwimenu@kemma
 copyous@boerdereinar.dev
 restartto@tiagoporsch.github.io
+native-window-placement@gnome-shell-extensions.gcampax.github.com
+screenshot-window-sizer@gnome-shell-extensions.gcampax.github.com
+auto-move-windows@gnome-shell-extensions.gcampax.github.com
+windowsNavigator@gnome-shell-extensions.gcampax.github.com
