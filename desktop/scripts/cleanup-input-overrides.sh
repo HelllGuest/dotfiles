@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # cleanup-input-overrides.sh — remove legacy touchpad inhibit/udev rules only
-# GNOME mouse/touchpad/keyboard settings use stock defaults (not set in dconf).
+# GNOME mouse/touchpad/keyboard settings use stock defaults, except touchpad speed
+# (desktop/gnome/dconf/user.conf).
 
 set -euo pipefail
 
