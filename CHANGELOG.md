@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- fix(gnome): drop `QT_WAYLAND_DISABLE_WINDOWDECORATION=1` from `99-wayland.conf` (repo copy and Stage A generator). Mutter has no server-side decorations, so Qt Wayland apps (qBittorrent and others) lost their title bars; they now draw their own. Smoke test guards against the variable returning.
 - fix(stage-a): enable `set -o errtrace` so an ERR inside a helper names the failing command and line instead of the generic "stopped unexpectedly"; the first deep desktop run failed at the finish phase with no command name and did not reproduce.
 - fix(shell): restore CLI rice colors in zsh. `declare -F` always succeeds in zsh, so `_rice_apply_palette` was never defined when `.rice-colors` was unreachable; use `typeset -f` (works in both shells) and resolve `~/.shell-functions` through its stow symlink before sourcing `.rice-colors`. Add zsh regression tests for the fallback and the symlinked path.
 - feat(security): add `security/scripts/privacy-guard.sh` (`make privacy-guard` / `make privacy-clean`). Reports and removes local traces: zsh/bash/fish history, recent-files list, thumbnails, Trash, tracker search cache, and the user journal; `--atuin` also drops the Atuin DB, and `--system` vacuums the system journal, truncates wtmp/btmp/lastlog, and removes root history. Supports `--dry-run`, confirms unless `--yes`, refuses `HOME=/`, keeps XDG dirs inside `HOME`, skips symlinked cache dirs, and never touches browser profiles, secrets, packages, or the repo.

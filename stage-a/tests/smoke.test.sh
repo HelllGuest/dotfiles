@@ -1883,6 +1883,8 @@ grep -q 'LIBVA_DRIVER_NAME=iHD' "$_gtmp/g_generic_intel/etc/environment.d/99-way
   || fail "generic Intel must set LIBVA_DRIVER_NAME=iHD"
 ! grep -q 'LIBVA_DRIVER_NAME=' "$_gtmp/g_generic_nvidia/etc/environment.d/99-wayland.conf" \
   || fail "generic NVIDIA-only must not set bogus LIBVA_DRIVER_NAME"
+! grep -q 'QT_WAYLAND_DISABLE_WINDOWDECORATION' "$_gtmp/g_generic_intel/etc/environment.d/99-wayland.conf" \
+  || fail "99-wayland.conf must not disable Qt Wayland decorations (GNOME has no SSD; Qt apps lose title bars)"
 
 # Behavioral: FORMAT_EFI fails closed (N->0, 1->1, bogus->die).
 _fe_blk="$(awk '/case \$\{FORMAT_EFI:-1\} in/{f=1} f{print} f&&/esac/{exit}' "$ROOT/lib/steps/07-partition.sh")"
