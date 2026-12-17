@@ -152,16 +152,15 @@ install_ego_zip "kiwimenu@kemma" "${KIWIMENU_TAG:-77866}" "Kiwi Menu" 0 \
   "${KIWIMENU_SHA256:-a458d5229b2ea3dcaa8881c28c7b522a86904f80a6ae933398ef485e865f51e9}"
 install_ego_zip "copyous@boerdereinar.dev" "${COPYOUS_TAG:-76772}" "Copyous" 0 \
   "${COPYOUS_SHA256:-fe9eb3b039040b777228e578ebc6b66042f8781e0dae78abf69d9927f1695537}"
-install_ego_zip "wiggly@mojarch" "${WIGGLY_TAG:-76032}" "Wiggly" 0 \
-  "${WIGGLY_SHA256:-51d994ed3bd7b37a93d60b20fef40ae6356c8206dbad0beafa897e42dce09028}"
-# EGO lags Shell 51 on these three; zip + metadata patch.
+# Dash to Dock animates in step with the compositor frame clock (the old "Dash2Dock
+# Animated" dock ran its own 15 ms GLib timer, out of phase with 60 Hz: judder).
+install_ego_zip "dash-to-dock@micxgx.gmail.com" "${DASH_TO_DOCK_TAG:-79422}" "Dash to Dock" 0 \
+  "${DASH_TO_DOCK_SHA256:-570c4f6ffffee71c13c6f97bc3beddf0f0edc3d0cef01dbc79473ffa3b2c92fb}"
+# EGO lags Shell 51 on these two; zip + metadata patch.
 install_ego_zip "custom-osd@neuromorph" "${CUSTOM_OSD_TAG:-55755}" "Custom OSD" 1 \
   "${CUSTOM_OSD_SHA256:-a5b497ba2ac846b8a78e1c3df9b2764d95886a4530630edb619b7745398a157a}"
 install_ego_zip "restartto@tiagoporsch.github.io" "${RESTARTTO_TAG:-73214}" "Restart To" 1 \
   "${RESTARTTO_SHA256:-16edfd59e432f8bf1aed4e02e2d87a49512367537019d2c2acb1e8517fd410af}"
-install_ego_zip "dash2dock-lite@icedman.github.com" "${DASH2DOCK_VERSION_TAG:-71180}" "Dash2Dock Animated" 1 \
-  "${DASH2DOCK_SHA256:-14db6849ba6edcb63f25032007e182d2b7d842568e9c1386587d7a08c6c53abe}" \
-  "${DASH2DOCK_URL:-}"
 
 if [[ -n "$ONLY_UUID" && $MATCHED -eq 0 ]]; then
   echo "✗ unknown extension UUID: $ONLY_UUID" >&2

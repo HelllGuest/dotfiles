@@ -180,15 +180,10 @@ fi
 grep -q 'SHA-256 mismatch' "$T/pg.out" || fail "install-photogimp.sh must report SHA-256 mismatch"
 [[ ! -e "$T/pg_unzipped" ]] || fail "install-photogimp.sh ran unzip despite SHA-256 mismatch"
 
-# --- 8. fetch-gnome-extensions.sh + install-dash2dock.sh + install-extensions --
+# --- 8. fetch-gnome-extensions.sh + install-extensions --
 FE="$ROOT/desktop/scripts/fetch-gnome-extensions.sh"
-D2="$ROOT/desktop/scripts/install-dash2dock.sh"
 IE="$ROOT/desktop/scripts/install-extensions.sh"
 grep -q 'sha256sum' "$FE" || fail "fetch-gnome-extensions.sh must verify EGO zip SHA-256"
-grep -q 'fetch-gnome-extensions.sh' "$D2" \
-  || fail "install-dash2dock.sh must delegate zip fetch/patch to fetch-gnome-extensions.sh"
-! grep -q 'patched metadata shell-version' "$D2" \
-  || fail "install-dash2dock.sh must not duplicate patch_shell_51"
 
 # Behavioral: unknown --only UUID and invalid flags fail non-zero without touching disk.
 if XDG_DATA_HOME="$T/fe_unk_home" bash "$FE" --only nonexistent@example.invalid >"$T/fe_unk.out" 2>&1; then
@@ -207,7 +202,7 @@ grep -q 'Usage:' "$T/fe_bad.out" || fail "fetch-gnome-extensions.sh must print U
 _fbin="$T/fbin"
 _fhome="$T/fhome"
 mkdir -p "$_fbin" "$_fhome" "$T/zsrc"
-printf '{"uuid":"dash2dock-lite@icedman.github.com","shell-version":["50"]}\n' >"$T/zsrc/metadata.json"
+printf '{"uuid":"custom-osd@neuromorph","shell-version":["50"]}\n' >"$T/zsrc/metadata.json"
 (cd "$T/zsrc" && python3 -c 'import zipfile; z=zipfile.ZipFile("../good.zip","w"); z.write("metadata.json"); z.close()')
 _good_sha="$(sha256sum "$T/good.zip" | awk '{print $1}')"
 cat >"$_fbin/curl" <<EOF
@@ -224,15 +219,21 @@ cp "$T/good.zip" "\$out"
 EOF
 chmod +x "$_fbin/curl"
 if XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" \
-  bash "$FE" --only dash2dock-lite@icedman.github.com >"$T/fe.out" 2>&1; then
+  bash "$FE" --only custom-osd@neuromorph >"$T/fe.out" 2>&1; then
   fail "fetch-gnome-extensions.sh must reject SHA-256 mismatch"
 fi
 grep -q 'SHA-256 mismatch' "$T/fe.out" || fail "fetch-gnome-extensions must report SHA-256 mismatch"
-XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" DASH2DOCK_SHA256="$_good_sha" \
-  bash "$FE" --only dash2dock-lite@icedman.github.com >/dev/null \
+XDG_DATA_HOME="$_fhome" GNOME_EXT_CURL="$_fbin/curl" CUSTOM_OSD_SHA256="$_good_sha" \
+  bash "$FE" --only custom-osd@neuromorph >/dev/null \
   || fail "fetch-gnome-extensions.sh failed with matching SHA-256"
-grep -q '"51"' "$_fhome/gnome-shell/extensions/dash2dock-lite@icedman.github.com/metadata.json" \
-  || fail "fetch-gnome-extensions.sh --only dash2dock must patch shell-version 51"
+grep -q '"51"' "$_fhome/gnome-shell/extensions/custom-osd@neuromorph/metadata.json" \
+  || fail "fetch-gnome-extensions.sh --only custom-osd must patch shell-version 51"
+# Dash to Dock supports Shell 51 upstream: pinned, no metadata patch; the old animated
+# dock (own frame timer, judder) and wiggly stay out.
+grep -q 'install_ego_zip "dash-to-dock@micxgx.gmail.com" "${DASH_TO_DOCK_TAG:-[0-9]*}" "Dash to Dock" 0' "$FE" \
+  || fail "fetch-gnome-extensions.sh must install Dash to Dock without the 51 patch"
+! grep -qE 'dash2dock-lite|wiggly@mojarch' "$FE" "$ROOT/desktop/gnome/extensions.txt" "$ROOT/desktop/gnome/dconf/user.conf" \
+  || fail "dash2dock-lite / wiggly must not be installed or enabled"
 
 # Behavioral: Shell 51 JS compat patches for custom-osd and restartto are applied and idempotent.
 mkdir -p "$T/osd_src" "$T/rt_src"
@@ -286,31 +287,6 @@ grep -q 'this.proxy = new (Gio.DBusProxy.makeProxyWrapper(' "$_rt_js" \
   || fail "restartto patch must construct makeProxyWrapper with new"
 grep -q '</node>`))(' "$_rt_js" \
   || fail "restartto patch must close new (...) wrapper"
-
-# Behavioral: install-dash2dock.sh honors DASH2DOCK_URL and adds UUID to gsettings enabled-extensions.
-_d2bin="$T/d2bin"
-_d2home="$T/d2home"
-mkdir -p "$_d2bin" "$_d2home"
-cat >"$_d2bin/gsettings" <<EOF
-#!/bin/sh
-if [ "\$1" = get ]; then
-  printf "['other@ext']\n"
-elif [ "\$1" = set ]; then
-  printf '%s\n' "\$4" >"$T/d2_gs"
-fi
-EOF
-printf '#!/bin/sh\nexit 0\n' >"$_d2bin/gnome-extensions"
-chmod +x "$_d2bin/"*
-XDG_DATA_HOME="$_d2home" PATH="$_d2bin:$PATH" DASH2DOCK_CURL="$_fbin/curl" \
-  DASH2DOCK_URL="https://example.invalid/custom-d2d.zip" DASH2DOCK_SHA256="$_good_sha" \
-  bash "$D2" >/dev/null \
-  || fail "install-dash2dock.sh failed with custom DASH2DOCK_URL"
-[[ "$(cat "$T/d2_url")" == "https://example.invalid/custom-d2d.zip" ]] \
-  || fail "install-dash2dock.sh did not honor DASH2DOCK_URL (got: $(cat "$T/d2_url"))"
-grep -q "dash2dock-lite@icedman.github.com" "$T/d2_gs" \
-  || fail "install-dash2dock.sh did not add UUID to gsettings enabled-extensions"
-grep -q "other@ext" "$T/d2_gs" \
-  || fail "install-dash2dock.sh dropped existing enabled-extensions"
 
 # Behavioral: install-extensions.sh survives empty gsettings output (headless).
 _ibin="$T/ibin"

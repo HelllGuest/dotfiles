@@ -42,7 +42,6 @@ DROPPED_TREES = (
     "org/gnome/shell/extensions/hotedge",
     "org/gnome/shell/extensions/status-tray",
     "org/gnome/shell/extensions/tiling-assistant",
-    "org/gnome/shell/extensions/wiggly",
 )
 path = sys.argv[1]
 conf = configparser.ConfigParser(interpolation=None, strict=False, delimiters=("=",))

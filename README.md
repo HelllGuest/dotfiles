@@ -203,7 +203,7 @@ sudo systemctl disable --now docker.service docker.socket
 
 ```bash
 GNOME_EXT_FETCH=1 bash desktop/scripts/install-extensions.sh
-# or single extension: bash desktop/scripts/fetch-gnome-extensions.sh --only dash2dock-lite@icedman.github.com
+# or single extension: bash desktop/scripts/fetch-gnome-extensions.sh --only dash-to-dock@micxgx.gmail.com
 ```
 
 Downloads and SHA-256-verifies all 11 EGO zips (Caffeine, Blur My Shell, Dash2Dock Animated, and the Full pack) with GNOME 51 metadata patches where needed. Log out and back in on Wayland after installing. `install-extensions.sh` exits nonzero only when a listed extension is **not installed**; an extension unpacked in the current session is reported as a re-login warning, so log out/in and re-run it (the enabled state is kept by `gsettings`).

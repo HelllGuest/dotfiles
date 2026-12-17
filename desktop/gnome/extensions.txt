@@ -1,6 +1,6 @@
 Vitals@CoreCoding.com
 proton-vpn@helllguest
-dash2dock-lite@icedman.github.com
+dash-to-dock@micxgx.gmail.com
 caffeine@patapon.info
 user-theme@gnome-shell-extensions.gcampax.github.com
 blur-my-shell@aunetx
@@ -10,5 +10,4 @@ tiling-assistant@leleat-on-github
 hotedge@jonathan.jdoda.ca
 kiwimenu@kemma
 copyous@boerdereinar.dev
-wiggly@mojarch
 restartto@tiagoporsch.github.io
