@@ -63,6 +63,25 @@
   "whitelist": {
     "enabledContextMenu": false,
     "defaultProfile": "none",
-    "rules": []
+    "rules": [
+      {
+        "id": "db9f7d95-09b5-4b6e-a79e-1dd813c1bca9",
+        "name": "Proton (Pass sign-in needs the real Firefox UA)",
+        "sites": [{ "domain": "proton.me" }],
+        "lang": "default",
+        "profile": "default",
+        "spoofIP": "",
+        "options": {
+          "audioContext": false,
+          "clientRects": false,
+          "cssExfil": false,
+          "mediaDevices": false,
+          "name": false,
+          "ref": false,
+          "tz": false,
+          "ws": false
+        }
+      }
+    ]
   }
 }

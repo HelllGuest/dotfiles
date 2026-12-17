@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- fix(browsers): Chameleon settings whitelist `proton.me` with the real profile. Proton's sign-in page picks its extension handshake from the UA; a rotated Chrome/Safari UA made Proton Pass fail with "Extension timed out". `chameleon-validate` now checks whitelist rules (UUID ids, names, options) like Chameleon's import.
 - feat(gnome): touchpad pointer speed 0.4 in `user.conf` (stock 0.0 felt slow on the T14s ELAN touchpad); only input key the repo sets.
 - chore(gnome): remove Custom OSD (`custom-osd@neuromorph`) and its Shell 51 JS patch; sync `enabled-extensions` and `extensions.txt` with the live session (adds `native-window-placement`, `screenshot-window-sizer`, `auto-move-windows`, `windowsNavigator` from `gnome-shell-extensions`).
 - perf(gnome): replace the Dash2Dock Animated dock (`dash2dock-lite`) with Dash to Dock (EGO tag 79422, SHA-256 pinned, Shell 51 upstream). Dash2Dock drove its animations from its own 15 ms GLib timer, out of phase with the 60 Hz frame clock, which read as judder; Dash to Dock animates on the compositor clock. Bottom, autohide + intellihide, full width, 48 px icons in `extensions.conf`. Drop the Wiggly cursor extension. `install-dash2dock.sh` removed (`fetch-gnome-extensions.sh` owns all EGO downloads). Idle gnome-shell CPU measured at ~15-22% with the extension set vs 7% without.

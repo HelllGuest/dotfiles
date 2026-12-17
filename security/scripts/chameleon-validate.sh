@@ -100,6 +100,8 @@ UNCHECKED = {"version", "headers.spoofIP.rangeFrom", "headers.spoofIP.rangeTo",
 LISTS = {"excluded", "ipRules", "whitelist.rules"}
 # Validated if present; the import fills them in when absent.
 OPTIONAL = {"config.hasPrivacyPermission", "config.reloadIPStartupDelay"}
+UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+WL_OPTIONS = {"audioContext", "clientRects", "cssExfil", "mediaDevices", "name", "ref", "tz", "ws"}
 
 def leaves(d, prefix=""):
     for k, v in d.items():
@@ -136,6 +138,18 @@ for f in files:
             errors.append(f"{f}: {path} is not a Chameleon {version} setting")
         elif not ok(value, rules[path]):
             errors.append(f"{f}: {path}={value!r} not allowed")
+    # Whitelist rule checks hand-copied from Chameleon's import (not in the extracted rules).
+    ids = set()
+    for i, rule in enumerate(data.get("whitelist", {}).get("rules", [])):
+        rid = rule.get("id")
+        if not isinstance(rid, str) or not UUID.fullmatch(rid) or rid in ids:
+            errors.append(f"{f}: whitelist.rules[{i}].id={rid!r} must be a unique UUID")
+        ids.add(rid)
+        if not rule.get("name"):
+            errors.append(f"{f}: whitelist.rules[{i}].name is empty")
+        opts = rule.get("options", {})
+        if set(opts) != WL_OPTIONS or not all(isinstance(v, bool) for v in opts.values()):
+            errors.append(f"{f}: whitelist.rules[{i}].options must be booleans {sorted(WL_OPTIONS)}")
     for path in rules:
         if path not in seen and path not in OPTIONAL:
             errors.append(f"{f}: missing {path}")

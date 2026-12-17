@@ -48,7 +48,10 @@ How the privacy-permission options sync:
 * Removing the permission resets these prefs to browser defaults.
 
 Expect breakage: rotating profiles log some sites out, and WebRTC off breaks browser calls.
-Use Chameleon's whitelist for sites that need the real profile.
+Use Chameleon's whitelist for sites that need the real profile. Both files ship one
+rule: `proton.me` (and its subdomains) gets the real Firefox UA. Proton's sign-in page picks its
+extension handshake from the UA, so a spoofed Chrome/Safari UA makes Proton Pass fail with
+"Extension timed out".
 
 foxcage `@tmp` cages start from a fresh profile, so imported settings do not survive there.
 

@@ -169,13 +169,15 @@ PY
   [ "$status" -eq 0 ]
   [[ $output == PASS:* ]]
   jq '.options.webSockets = "nope" | .options.renamedKey = true | .profile.selected = "randomDesktp"
-      | .options.timeZone = "Mars/Base"' "$CHAM/chameleon-settings.json" >"$T/bad.json"
+      | .options.timeZone = "Mars/Base" | .whitelist.rules[0].id = "proton"' \
+    "$CHAM/chameleon-settings.json" >"$T/bad.json"
   run bash "$ROOT/security/scripts/chameleon-validate.sh" "$T/bad.json"
   [ "$status" -ne 0 ]
   [[ $output == *"options.webSockets='nope' not allowed"* ]]
   [[ $output == *"options.renamedKey is not a Chameleon"* ]]
   [[ $output == *"profile.selected='randomDesktp' not allowed"* ]]
   [[ $output == *"options.timeZone='Mars/Base' not allowed"* ]]
+  [[ $output == *"whitelist.rules[0].id='proton' must be a unique UUID"* ]]
 }
 
 @test "chameleon-validate: rules from another XPI than the pin are rejected" {
