@@ -160,6 +160,25 @@ EOF
   [[ $status -eq 1 ]]
 }
 
+@test "install-flatpaks.sh gives Android Studio X11 for the emulator's xcb-only Qt" {
+  setup_installers
+  printf '%s\n' com.google.AndroidStudio >"$T/repo/packages/flatpak.txt"
+  : >"$T/fpuser"
+  cat >"$T/bin/flatpak" <<EOF
+#!/bin/sh
+case "\$1" in
+  install) for a; do last="\$a"; done; echo "\$last" >>"$T/fp" ;;
+  list) case " \$* " in *" --user "*) cat "$T/fpuser" ;; *) cat "$T/fp" 2>/dev/null ;; esac ;;
+  override) echo "\$*" >>"$T/override.log" ;;
+esac
+EOF
+  chmod +x "$T/bin/flatpak"
+  run env PATH="$SP" bash "$T/repo/provision/scripts/install-flatpaks.sh"
+  echo "$output"
+  [[ $status -eq 0 ]]
+  grep -qx 'override --user --socket=x11 --env=QT_QPA_PLATFORM=xcb com.google.AndroidStudio' "$T/override.log"
+}
+
 @test "dock and shortcut apps are in the package lists" {
   local p
   for p in extension-manager gnome-tweaks gnome-characters nautilus gnome-text-editor wl-clipboard; do
@@ -468,7 +487,7 @@ flatpak_targets() { REPO_ROOT="$ROOT" bash -c 'source "$1"; flatpak_targets' _ "
   local K="$T/kit"
   mkdir -p "$K/home/.config/Code/User" "$K/src"
   # Outside the git checkout: no agentsync on the repo.
-  cp -r "$ROOT/ai/rules" "$K/src/ai-rules"
+  cp -R "$ROOT/ai/rules" "$K/src/ai-rules"
   core mkdir cp mv ln find chmod rmdir basename head tail sort cmp git realpath touch awk wc cut install diff ls date
   run env HOME="$K/home" XDG_CONFIG_HOME="$K/home/.config" XDG_DATA_HOME="$K/home/.local/share" \
     PATH="$T/core" bash "$K/src/ai-rules/install.sh" "$K/target"

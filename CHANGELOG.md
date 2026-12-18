@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- fix(flatpak): Android emulator aborted from Flatpak Android Studio ("no Qt platform plugin could be initialized"): it bundles only Qt's xcb plugin, `99-wayland.conf` sets `QT_QPA_PLATFORM=wayland`, and `fallback-x11` hides `DISPLAY` on Wayland. `install-flatpaks.sh` adds a user override with `--socket=x11` and `QT_QPA_PLATFORM=xcb` for `com.google.AndroidStudio`.
 - fix(security): `system/etc/apparmor.d/local/curl` lets curl write `/opt/foxcage-extensions/*.xpi`. apparmor 5 ships a `/usr/bin/curl` profile that also confines curl in rootless Podman builds (only `$HOME`, `/tmp` writable), so foxcage image builds with extensions failed with `curl: (23)`. `system-setup.sh` reloads the profile when the override changes.
 - fix(browsers): Chameleon settings whitelist `proton.me` with the real profile. Proton's sign-in page picks its extension handshake from the UA; a rotated Chrome/Safari UA made Proton Pass fail with "Extension timed out". `chameleon-validate` now checks whitelist rules (UUID ids, names, options) like Chameleon's import.
 - feat(gnome): touchpad pointer speed 0.4 in `user.conf` (stock 0.0 felt slow on the T14s ELAN touchpad); only input key the repo sets.

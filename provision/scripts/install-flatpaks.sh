@@ -41,6 +41,11 @@ if [[ ${#sys_refs[@]} -gt 0 ]] && ! sudo flatpak install --system --or-update -y
 fi
 
 installed="$(flatpak list --app --columns=application)"
+# The Android emulator bundles only Qt's xcb plugin, so it aborts under
+# QT_QPA_PLATFORM=wayland (99-wayland.conf); fallback-x11 also hides DISPLAY.
+if grep -qx com.google.AndroidStudio <<<"$installed"; then
+  flatpak override --user --socket=x11 --env=QT_QPA_PLATFORM=xcb com.google.AndroidStudio
+fi
 missing=()
 for ref in "${refs[@]}"; do
   grep -qx "$ref" <<<"$installed" || missing+=("$ref")
