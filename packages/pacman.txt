@@ -1,4 +1,3 @@
-acpi_call-dkms
 alsa-ucm-conf
 atuin
 bash-completion
@@ -79,7 +78,6 @@ papers
 # Wi-Fi regulatory.db (dmesg -2 without this)
 wireless-regdb
 gping
-grim
 htop
 hyperfine
 intel-media-driver
@@ -137,13 +135,10 @@ rclone
 ripgrep
 rtkit
 rust
-slurp
 sof-firmware
 tree-sitter-cli
 starship
 stow
-swappy
-awww
 # Mesh VPN (opt-in: nothing enables tailscaled). Setup: sudo systemctl enable
 # --now tailscaled && sudo tailscale up, then security/scripts/firewalld-tailscale.sh
 tailscale
